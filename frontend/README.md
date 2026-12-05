@@ -1,6 +1,6 @@
 # Frontend
 
-Next.js website. Requires Node.js 24.
+Next.js website. Docker runs it with the rest of the project. To run it alone, use Node.js 24:
 
 ```sh
 npm ci

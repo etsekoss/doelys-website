@@ -18,13 +18,12 @@ KIND_LABELS = {"contact": "contact", "quote": "devis"}
 # so echoing the message would let strangers send their own text from the DOELYS domain.
 ACKNOWLEDGEMENTS = {
     "fr": (
-        "Votre demande a bien été transmise",
-        "Bonjour,\n\nVotre demande a bien été transmise à DOELYS.\n\n"
-        "DOELYS\nThink higher. Build better.\n",
+        "Votre demande a bien été reçue",
+        "Bonjour,\n\nNous avons bien reçu votre demande.\n\nDOELYS\nThink higher. Build better.\n",
     ),
     "en": (
-        "Your request has been sent",
-        "Hello,\n\nYour request has been sent to DOELYS.\n\nDOELYS\nThink higher. Build better.\n",
+        "We have received your request",
+        "Hello,\n\nWe have received your request.\n\nDOELYS\nThink higher. Build better.\n",
     ),
 }
 

@@ -1,7 +1,8 @@
-# Development environment. See README.md for the commands.
+# Development environment. Start everything with: docker compose up --build --watch
 name: doelys
 
 x-backend: &backend
+  image: doelys-backend
   build: ./backend
   environment:
     DATABASE_URL: postgresql+psycopg://doelys@db:5432/doelys
@@ -17,8 +18,8 @@ services:
     volumes: ["db:/var/lib/postgresql"]
     healthcheck:
       test: pg_isready -U doelys -h localhost
-      interval: 2s
-      retries: 30
+      start_period: 60s
+      start_interval: 1s
 
   migrate:
     <<: *backend
@@ -28,10 +29,13 @@ services:
 
   api:
     <<: *backend
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: python -c "import urllib.request as r; r.urlopen('http://localhost:8000/health')"
+      start_period: 60s
+      start_interval: 1s
     develop: &watch
       watch:
         - { action: sync+restart, path: ./backend/app, target: /app/app }
@@ -40,25 +44,25 @@ services:
   worker:
     <<: *backend
     command: python -m app.worker
-    env_file: ./backend/.env
+    env_file:
+      - backend/.env.example
+      - { path: backend/.env, required: false }
     restart: unless-stopped
     depends_on:
       migrate: { condition: service_completed_successfully }
     develop: *watch
 
-  # Optional: `npm run dev` on the host is faster on macOS.
   frontend:
-    profiles: [frontend]
-    image: node:24-slim
-    working_dir: /app
-    command: sh -c "npm ci && npm run dev"
+    build: ./frontend
     ports: ["127.0.0.1:3000:3000"]
-    volumes:
-      - ./frontend:/app
-      - frontend-modules:/app/node_modules
-      - frontend-build:/app/.next
+    healthcheck:
+      test: node -e "fetch('http://localhost:3000').then(r => process.exit(+!r.ok))"
+      start_period: 60s
+      start_interval: 2s
+    develop:
+      watch:
+        - { action: sync, path: ./frontend, target: /app }
+        - { action: rebuild, path: ./frontend/package-lock.json }
 
 volumes:
   db:
-  frontend-modules:
-  frontend-build:
