@@ -1,0 +1,64 @@
+# Development environment. See README.md for the commands.
+name: doelys
+
+x-backend: &backend
+  build: ./backend
+  environment:
+    DATABASE_URL: postgresql+psycopg://doelys@db:5432/doelys
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: doelys
+      # Development only: no password to store, and the port is reachable from this machine only.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: pg_isready -U doelys -h localhost
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *backend
+    command: alembic upgrade head
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    develop: &watch
+      watch:
+        - { action: sync+restart, path: ./backend/app, target: /app/app }
+        - { action: rebuild, path: ./backend/requirements.txt }
+
+  worker:
+    <<: *backend
+    command: python -m app.worker
+    env_file: ./backend/.env
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    develop: *watch
+
+  # Optional: `npm run dev` on the host is faster on macOS.
+  frontend:
+    profiles: [frontend]
+    image: node:24-slim
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev"
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./frontend:/app
+      - frontend-modules:/app/node_modules
+      - frontend-build:/app/.next
+
+volumes:
+  db:
+  frontend-modules:
+  frontend-build:
