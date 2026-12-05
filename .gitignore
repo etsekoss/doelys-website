@@ -4,9 +4,7 @@
 .LSOverride
 ._*
 
-# Local agent instructions and settings
-/AGENTS.md
-/CLAUDE.md
+# Local agent settings
 .claude/
 .codex/
 
