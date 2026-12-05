@@ -22,7 +22,7 @@ ACKNOWLEDGEMENTS = {
         "Bonjour,\n\nNous avons bien reçu votre demande.\n\nDOELYS\nThink higher. Build better.\n",
     ),
     "en": (
-        "We have received your request",
+        "Your request has been received",
         "Hello,\n\nWe have received your request.\n\nDOELYS\nThink higher. Build better.\n",
     ),
 }

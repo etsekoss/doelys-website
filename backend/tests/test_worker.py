@@ -65,7 +65,7 @@ def test_acknowledges_in_the_language_of_the_inquiry(client, engine, payload):
     sender = FakeSender()
     drain(engine, sender)
 
-    assert "We have received your request" in {email.subject for email, _ in sender.sent}
+    assert "Your request has been received" in {email.subject for email, _ in sender.sent}
 
 
 def test_retries_later_with_the_same_key(engine, inquiry):
