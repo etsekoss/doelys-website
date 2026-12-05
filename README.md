@@ -16,4 +16,22 @@ The project is organized as a monorepo with two independent applications. The fr
 | `backend/` | API, business logic, and server-side services. |
 | `docs/` | Project specifications, design references, and approved editorial content. |
 
-The frontend and backend applications have yet to be initialized. The technical stack is pending final approval.
+## Development
+
+Requires Docker and Node.js 24.
+
+```sh
+cp -n backend/.env.example backend/.env
+docker compose up --watch             # PostgreSQL, API and email worker
+cd frontend && npm ci && npm run dev  # Website, in another terminal
+```
+
+To run the website in Docker too, use `docker compose --profile frontend up --watch`.
+
+| Service | Address |
+| --- | --- |
+| Website | http://localhost:3000 |
+| API documentation | http://localhost:8000/docs |
+| PostgreSQL | `localhost:5433`, user and database `doelys` |
+
+Emails are simulated by default. See [`frontend/`](frontend/README.md) and [`backend/`](backend/README.md) for checks, and [`docs/`](docs/README.md) for the project documentation.
