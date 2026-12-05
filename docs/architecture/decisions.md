@@ -11,6 +11,10 @@
 | E-mails | Resend pour l'envoi uniquement, avec une outbox et un worker dédié |
 | Formulaires | Transmis par le serveur Next.js, jamais par le navigateur |
 | Langues | Français et anglais dès le MVP, sur `/fr` et `/en`. La racine redirige selon le navigateur, vers le français par défaut |
+| Confirmation | La demande est réussie dès son enregistrement dans PostgreSQL. L'envoi des e-mails est asynchrone. Le message parle d'une demande « reçue » ou « enregistrée », jamais d'un e-mail envoyé |
+| Animations | F-24 est respectée : une commande accessible au clavier arrête et reprend les animations, et le réglage `prefers-reduced-motion` est pris en compte |
+| Abus | Aucune mise en production du formulaire sans les protections prévues au lot 3 |
+| Docker | Docker Compose lance tout le projet, frontend compris |
 
 ## Choisi pendant le lot 0
 

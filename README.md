@@ -18,15 +18,11 @@ The project is organized as a monorepo with two independent applications. The fr
 
 ## Development
 
-Requires Docker and Node.js 24.
+Only Docker is required. This starts the website, the API, the email worker and PostgreSQL, and reloads them when the code changes:
 
 ```sh
-cp -n backend/.env.example backend/.env
-docker compose up --watch             # PostgreSQL, API and email worker
-cd frontend && npm ci && npm run dev  # Website, in another terminal
+docker compose up --build --watch
 ```
-
-To run the website in Docker too, use `docker compose --profile frontend up --watch`.
 
 | Service | Address |
 | --- | --- |
@@ -34,4 +30,4 @@ To run the website in Docker too, use `docker compose --profile frontend up --wa
 | API documentation | http://localhost:8000/docs |
 | PostgreSQL | `localhost:5433`, user and database `doelys` |
 
-Emails are simulated by default. See [`frontend/`](frontend/README.md) and [`backend/`](backend/README.md) for checks, and [`docs/`](docs/README.md) for the project documentation.
+Emails are simulated by default. To change the settings, copy `backend/.env.example` to `backend/.env`. See [`frontend/`](frontend/README.md) and [`backend/`](backend/README.md) for checks, and [`docs/`](docs/README.md) for the project documentation.

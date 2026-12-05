@@ -23,6 +23,8 @@ flowchart LR
 
 Seul le worker reçoit la clé Resend.
 
+En développement, Docker Compose lance tous ces composants. L'API, le worker et les migrations partagent la même image. Les migrations s'exécutent à chaque démarrage, avant l'API et le worker.
+
 ## Parcours d'une demande
 
 1. Next.js envoie la demande à `POST /v1/inquiries`.
@@ -52,7 +54,7 @@ docker compose exec worker python -m app.worker --retry-failed
 
 ## Protection contre les doublons
 
-- **Demandes :** un contenu identique envoyé par la même adresse en moins de 24 heures renvoie la première demande.
+- **Demandes :** une demande ayant la même adresse e-mail, le même type et le même message qu'une autre reçue depuis moins de 24 heures renvoie la première.
 - **E-mails :** chaque e-mail porte une clé que Resend reconnaît pendant 24 heures. Une nouvelle tentative ne l'envoie donc pas deux fois.
 
 ## Contrat d'API

@@ -1,6 +1,6 @@
 # DOELYS — Traductions anglaises
 
-**Statut :** proposition à valider. Les textes français sont repris sans modification de la V9 et du cahier des charges. L'orthographe est américaine (*modernize*).
+**Statut :** proposition à valider. Les textes français sont repris sans modification de la V9 et du cahier des charges, sauf le message de confirmation, adapté à la [décision du 5 décembre](../architecture/decisions.md). L'orthographe est américaine (*modernize*).
 
 La signature « Think higher. Build better. » reste identique dans les deux langues.
 
@@ -79,7 +79,7 @@ Le dernier mot du titre, mis en couleur dans la V9, reste le verbe : « change. 
 | Présentez brièvement votre besoin... | Briefly describe your needs... |
 | Envoyer ma demande | Send my request |
 | Envoi en cours… | Sending… |
-| Votre demande a bien été transmise. | Your request has been sent. |
+| Votre demande a bien été reçue. | Your request has been received. |
 | Votre demande n’a pas pu être envoyée. Réessayez ou utilisez le moyen de contact indiqué. | Your request could not be sent. Please try again or use the contact details provided. |
 
 ## Pied de page et accessibilité
@@ -103,9 +103,9 @@ Le dernier mot du titre, mis en couleur dans la V9, reste le verbe : « change. 
 
 ## Accusé de réception par e-mail
 
-Ce texte est nouveau dans les deux langues. Il s'appuie sur le message de confirmation du cahier des charges.
+Ce texte est nouveau dans les deux langues.
 
 | | Français | Anglais |
 |---|---|---|
-| Objet | Votre demande a bien été transmise | Your request has been sent |
-| Message | Bonjour, votre demande a bien été transmise à DOELYS. | Hello, your request has been sent to DOELYS. |
+| Objet | Votre demande a bien été reçue | We have received your request |
+| Message | Bonjour, nous avons bien reçu votre demande. | Hello, we have received your request. |
