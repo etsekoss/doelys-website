@@ -11,7 +11,7 @@
 | E-mails | Resend pour l'envoi uniquement, avec une outbox et un worker dédié |
 | Formulaires | Transmis par le serveur Next.js, jamais par le navigateur |
 | Langues | Français et anglais dès le MVP, sur `/fr` et `/en`. La racine redirige selon le navigateur, vers le français par défaut |
-| Confirmation | La demande est réussie dès son enregistrement dans PostgreSQL. L'envoi des e-mails est asynchrone. Le message parle d'une demande « reçue » ou « enregistrée », jamais d'un e-mail envoyé |
+| Confirmation | La réception est confirmée dès l'enregistrement dans PostgreSQL, sans attendre les e-mails (F-16) |
 | Animations | F-24 est respectée : une commande accessible au clavier arrête et reprend les animations, et le réglage `prefers-reduced-motion` est pris en compte |
 | Abus | Aucune mise en production du formulaire sans les protections prévues au lot 3 |
 | Docker | Docker Compose lance tout le projet, frontend compris |
@@ -22,7 +22,7 @@
 
 **Ni Redis ni Celery.** PostgreSQL sait distribuer les e-mails entre plusieurs workers sans envoi en double. Le volume attendu ne justifie pas un service de plus.
 
-**Doublons repérés par leur contenu.** Une clé générée dans la page ne conviendrait pas : les pages sont statiques, donc tous les visiteurs sans JavaScript partageraient la même.
+**Requêtes rejouées repérées par leur contenu, pendant 10 minutes (à valider).** Une clé générée dans la page ne conviendrait pas : les pages sont statiques, donc tous les visiteurs sans JavaScript partageraient la même. Dix minutes couvrent un double clic, un rechargement ou une nouvelle tentative. La première version comparait moins de champs pendant 24 heures, ce qui pouvait écarter une relance légitime. Mieux vaut un doublon à trier qu'une demande perdue.
 
 **Accusé de réception sans contenu saisi.** N'importe qui peut entrer l'adresse d'un tiers. Reprendre son nom ou son message permettrait d'envoyer du texte libre depuis le domaine DOELYS.
 

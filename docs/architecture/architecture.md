@@ -52,10 +52,19 @@ Une fois la cause corrigée, cette commande remet les e-mails abandonnés en fil
 docker compose exec worker python -m app.worker --retry-failed
 ```
 
-## Protection contre les doublons
+## Idempotence
 
-- **Demandes :** une demande ayant la même adresse e-mail, le même type et le même message qu'une autre reçue depuis moins de 24 heures renvoie la première.
-- **E-mails :** chaque e-mail porte une clé que Resend reconnaît pendant 24 heures. Une nouvelle tentative ne l'envoie donc pas deux fois.
+Rejouer la même opération ne doit pas la produire deux fois. Cela ne protège pas contre les abus, traités au lot 3.
+
+**Demandes.** Un double clic, un rechargement de page ou une nouvelle tentative après une coupure réseau peuvent envoyer deux fois la même requête.
+
+1. L'API verrouille l'adresse e-mail le temps de la transaction. Deux requêtes simultanées sont ainsi traitées l'une après l'autre.
+2. Elle cherche une demande reçue depuis moins de 10 minutes dont **tous** les champs sont identiques : nom, adresse, message, type et langue.
+3. Si elle existe, l'API renvoie son identifiant avec le code 200, sans rien enregistrer ni envoyer. Sinon, elle crée la demande et répond 201.
+
+Le visiteur voit la même confirmation dans les deux cas. Un prospect peut envoyer autant de demandes différentes qu'il le souhaite, et renvoyer la même après 10 minutes.
+
+**E-mails.** Chaque e-mail porte une clé que Resend reconnaît pendant 24 heures. Les 16 tentatives tiennent dans ce délai : aucune ne peut envoyer l'e-mail une seconde fois.
 
 ## Contrat d'API
 

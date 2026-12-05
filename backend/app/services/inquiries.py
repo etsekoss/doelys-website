@@ -6,26 +6,24 @@ from sqlalchemy.orm import Session
 from app.models import Inquiry, OutboxEmail
 from app.schemas.inquiries import InquiryCreate
 
-DUPLICATE_WINDOW = timedelta(hours=24)
+# Covers a double click, a page reload or a retry after a lost response.
+# A later submission is deliberate, so it always creates a new inquiry.
+REPLAY_WINDOW = timedelta(minutes=10)
 
 
 def submit_inquiry(session: Session, data: InquiryCreate) -> tuple[Inquiry, bool]:
     """Store an inquiry and its emails together. Return it and whether it is new.
 
-    Resubmitting the same content within the window returns the first inquiry, which covers
-    double clicks, page reloads and retries after a lost response.
+    Submitting is idempotent: replaying an identical request returns the first inquiry.
+    This is not a protection against abuse, since changing one character is enough to avoid it.
     """
     with session.begin():
-        # Serialize submissions from one address so that simultaneous duplicates are detected.
+        # Serialize submissions from one address so that simultaneous replays are detected.
         session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(data.email, 0))))
         existing = session.scalar(
             select(Inquiry)
-            .where(
-                Inquiry.email == data.email,
-                Inquiry.kind == data.kind,
-                Inquiry.message == data.message,
-                Inquiry.created_at > func.now() - DUPLICATE_WINDOW,
-            )
+            .filter_by(**data.model_dump())
+            .where(Inquiry.created_at > func.now() - REPLAY_WINDOW)
             .limit(1)
         )
         if existing:

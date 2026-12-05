@@ -42,7 +42,7 @@ def test_stores_nothing_when_an_email_cannot_be_queued(client, engine, payload, 
     assert count(engine, Inquiry) == 0
 
 
-def test_resubmission_returns_the_first_inquiry(client, engine, payload):
+def test_replay_returns_the_first_inquiry(client, engine, payload):
     first = client.post("/v1/inquiries", json=payload)
     second = client.post("/v1/inquiries", json=payload)
 
@@ -51,7 +51,7 @@ def test_resubmission_returns_the_first_inquiry(client, engine, payload):
     assert count(engine, OutboxEmail) == 2
 
 
-def test_simultaneous_resubmissions_create_one_inquiry(client, engine, payload):
+def test_simultaneous_replays_create_one_inquiry(client, engine, payload):
     with ThreadPoolExecutor(8) as pool:
         responses = list(pool.map(lambda _: client.post("/v1/inquiries", json=payload), range(8)))
 
@@ -59,10 +59,25 @@ def test_simultaneous_resubmissions_create_one_inquiry(client, engine, payload):
     assert count(engine, Inquiry) == 1
 
 
-def test_same_content_is_accepted_again_after_the_window(client, engine, payload):
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"name": "Grace Hopper"},
+        {"message": "Nous avons aussi un second projet."},
+        {"kind": "quote"},
+        {"locale": "en"},
+    ],
+)
+def test_any_difference_creates_a_new_inquiry(client, payload, change):
+    client.post("/v1/inquiries", json=payload)
+
+    assert client.post("/v1/inquiries", json=payload | change).status_code == 201
+
+
+def test_identical_inquiry_is_accepted_again_after_the_window(client, engine, payload):
     client.post("/v1/inquiries", json=payload)
     with Session(engine) as session, session.begin():
-        session.execute(update(Inquiry).values(created_at=func.now() - timedelta(hours=25)))
+        session.execute(update(Inquiry).values(created_at=func.now() - timedelta(minutes=11)))
 
     assert client.post("/v1/inquiries", json=payload).status_code == 201
 
