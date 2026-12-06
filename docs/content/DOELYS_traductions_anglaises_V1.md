@@ -1,6 +1,6 @@
 # DOELYS — Traductions anglaises
 
-**Statut :** proposition à valider. Les textes français sont repris sans modification de la V9 et du cahier des charges, sauf le message de confirmation, adapté à la [décision du 5 décembre](../architecture/decisions.md). L'anglais est américain. Les formulations en gras ont été données par le responsable du projet.
+**Statut :** validé par le responsable du projet le 5 décembre 2026, sauf les [textes ajoutés pendant le développement](#textes-ajoutés-pendant-le-développement), qui restent à valider. Les textes français sont repris sans modification de la V9 et du cahier des charges, sauf le message de confirmation, adapté à la [décision du 5 décembre](../architecture/decisions.md). L'anglais est américain. Les formulations en gras ont été données par le responsable du projet.
 
 La signature « Think higher. Build better. » reste identique dans les deux langues.
 
@@ -22,7 +22,7 @@ La signature « Think higher. Build better. » reste identique dans les deux lan
 | La technologie ne vaut que par ce qu’elle change. | **Technology is defined by the change it creates.** |
 | Nous concevons et modernisons les plateformes de données sur lesquelles les entreprises s’appuient pour piloter leurs activités et prendre leurs décisions. | We design and modernize the data platforms businesses rely on to run their operations and make decisions. |
 
-La V9 met en couleur le dernier mot du titre, « change. ». En anglais, il est proposé de colorer « change », qui porte la même idée sans être le dernier mot.
+La V9 met en couleur le dernier mot du titre, « change. ». En anglais, « change » est mis en couleur, bien qu'il ne soit pas le dernier mot (validé le 5 décembre 2026).
 
 ## Pourquoi DOELYS ?
 
@@ -109,3 +109,57 @@ Ce texte est nouveau dans les deux langues.
 |---|---|---|
 | Objet | Votre demande a bien été reçue | Your request has been received |
 | Message | Bonjour, nous avons bien reçu votre demande. | Hello, we have received your request. |
+
+## Textes ajoutés pendant le développement
+
+**Statut :** à valider, en français comme en anglais. Ni la V9 ni le cahier des charges ne fournissent ces textes.
+
+### Interface
+
+| Français | Anglais |
+|---|---|
+| EN, lien vers l'autre langue dans l'en-tête | FR |
+| English, même lien dans le menu mobile | Français |
+| Arrêter les animations | Stop animations |
+| Reprendre les animations | Resume animations |
+| (nouvelle fenêtre), lu après « Restovaer » par les lecteurs d'écran | (opens in a new window) |
+| DOELYS — Think higher. Build better., titre de l'accueil dans l'onglet | Identique |
+
+### Formulaire
+
+| Français | Anglais |
+|---|---|
+| Indiquez votre nom (2 à 120 caractères). | Enter your name (2 to 120 characters). |
+| Indiquez une adresse e-mail valide. | Enter a valid email address. |
+| Décrivez votre projet en 10 à 3 000 caractères. | Describe your project in 10 to 3,000 characters. |
+| Vous avez envoyé plusieurs demandes en peu de temps. Réessayez plus tard. | You have submitted several requests in a short time. Please try again later. |
+| Vos données servent uniquement à traiter votre demande. | Your data is used only to handle your request. |
+
+### Page 404
+
+| Français | Anglais |
+|---|---|
+| Page introuvable | Page not found |
+| Cette page n’existe pas ou a été déplacée. | This page does not exist or has moved. |
+| Retour à l’accueil | Back to home |
+
+### Pages légales
+
+Les sections vides attendent les informations listées dans les [points ouverts](../architecture/points-ouverts.md).
+
+| Français | Anglais |
+|---|---|
+| À compléter avant la mise en ligne. | To be completed before launch. |
+| Éditeur du site | Site publisher |
+| Responsable de la publication | Publication manager |
+| Hébergement | Hosting |
+| Données collectées | Data we collect |
+| Lorsque vous nous contactez, nous enregistrons votre nom, votre adresse e-mail, votre message, la langue du site et la date de votre demande. Nous conservons aussi un code calculé à partir de votre adresse IP, sans enregistrer l’adresse elle-même. | When you contact us, we store your name, email address, message, site language, and the date of your request. We also keep a code derived from your IP address, without storing the address itself. |
+| Utilisation | How we use it |
+| Ces données servent uniquement à traiter votre demande et à protéger le formulaire contre les abus. Elles ne sont utilisées à aucune fin publicitaire. | We use this data only to handle your request and protect the form from abuse. It is never used for advertising. |
+| Destinataires | Recipients |
+| Votre demande est transmise à DOELYS par e-mail. Le service Resend assure l’envoi de ces messages. | Your request is sent to DOELYS by email. Resend delivers these messages. |
+| Durée de conservation | Retention period |
+| Vos droits | Your rights |
+| Cookies | Cookies |
+| Ce site n’utilise ni cookie ni outil de mesure d’audience. | This site uses no cookies and no audience measurement. |
