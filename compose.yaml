@@ -72,5 +72,15 @@ services:
         - { action: sync, path: ./frontend, target: /app }
         - { action: rebuild, path: ./frontend/package-lock.json }
 
+  # Browser tests. Run them with: docker compose run --rm --build e2e
+  e2e:
+    profiles: [test]
+    build: { context: ./frontend, dockerfile: e2e/Dockerfile }
+    # The site is then on localhost, as it is for a visitor.
+    network_mode: service:frontend
+    depends_on:
+      api: { condition: service_healthy }
+      frontend: { condition: service_healthy }
+
 volumes:
   db:
