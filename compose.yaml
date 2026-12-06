@@ -59,6 +59,9 @@ services:
 
   frontend:
     build: ./frontend
+    environment:
+      API_URL: http://api:8000
+      API_TOKEN: *api-token
     ports: ["127.0.0.1:3000:3000"]
     healthcheck:
       test: node -e "fetch('http://localhost:3000').then(r => process.exit(+!r.ok))"
