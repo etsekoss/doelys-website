@@ -26,8 +26,16 @@ docker compose up --build --watch
 
 | Service | Address |
 | --- | --- |
-| Website | http://localhost:3000 |
+| Website | http://localhost:3000, in French at `/fr` and in English at `/en` |
 | API documentation | http://localhost:8000/docs |
 | PostgreSQL | `localhost:5433`, user and database `doelys` |
 
-Emails are simulated by default. To change the settings, copy `backend/.env.example` to `backend/.env`. See [`frontend/`](frontend/README.md) and [`backend/`](backend/README.md) for checks, and [`docs/`](docs/README.md) for the project documentation.
+Port 3000 must be free: stop any `npm run dev` first.
+
+Run the browser tests in Chromium, Firefox and WebKit, inside Docker. This starts the stack if it is not running:
+
+```sh
+docker compose run --rm --build e2e
+```
+
+Emails are simulated by default: the worker logs each one instead of sending it (`docker compose logs worker`). To change the settings, copy `backend/.env.example` to `backend/.env`. See [`frontend/`](frontend/README.md) and [`backend/`](backend/README.md) for checks, and [`docs/`](docs/README.md) for the project documentation.
