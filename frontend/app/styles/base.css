@@ -1,0 +1,219 @@
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 70px;
+}
+
+body {
+  min-width: 320px;
+  background: var(--color-navy);
+  color: var(--color-ink);
+  font-size: 17px;
+  line-height: 1.62;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  word-spacing: 0.07em;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #a9dbff;
+  color: var(--color-navy);
+}
+
+:focus-visible {
+  border-radius: 4px;
+  outline: 3px solid var(--color-arctic);
+  outline-offset: 4px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -80px;
+  left: 12px;
+  z-index: 100;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-navy);
+  font-weight: 650;
+
+  &:focus {
+    top: 10px;
+  }
+}
+
+.wrap {
+  width: min(1320px, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+/* Short blue line above each section title. */
+.section-title {
+  font-size: clamp(30px, 3.9vw, 56px);
+  font-weight: 650;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+
+  &::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 2px;
+    margin-bottom: 20px;
+    border-radius: 2px;
+    background: var(--color-arctic);
+  }
+
+  @media (max-width: 600px) {
+    font-size: 29px;
+  }
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 0 28px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 620;
+  white-space: nowrap;
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+
+  svg {
+    flex: none;
+    width: 17px;
+    height: 17px;
+    transition: transform 0.4s var(--ease-out);
+  }
+
+  &:hover svg {
+    transform: translateX(4px);
+  }
+}
+
+.button-light {
+  background: #fff;
+  color: #0b2238;
+
+  &:hover {
+    background: var(--color-arctic-bright);
+  }
+}
+
+.button-outline {
+  border-color: rgb(228 240 250 / 0.5);
+  color: #fff;
+
+  &:hover {
+    border-color: #fff;
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+
+/* Halo that follows the pointer on cards. */
+[data-spot] {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      420px circle at var(--x, 50%) var(--y, 50%),
+      var(--spot, rgb(46 144 222 / 0.13)),
+      transparent 62%
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+}
+
+/* Content is visible by default: the script only hides what is still below the screen. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+.rise,
+[data-reveal="done"] {
+  animation: rise 1s var(--ease-out) backwards;
+  animation-delay: calc(var(--delay, 0) * 100ms);
+}
+
+@media screen {
+  [data-reveal="pending"] {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Legal, contact and error pages. */
+.simple-page {
+  min-height: 70svh;
+  padding: clamp(120px, 14vw, 190px) 0 clamp(70px, 8vw, 110px);
+  background: #fff;
+
+  > .wrap {
+    max-width: 760px;
+  }
+
+  h2 {
+    margin: 36px 0 8px;
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    color: var(--color-muted);
+  }
+
+  .section-title + p {
+    margin: 20px 0 32px;
+  }
+}
+
+/* Information the project owner still has to provide. */
+.to-complete {
+  padding: 10px 16px;
+  border-left: 3px solid var(--color-arctic);
+  background: var(--color-paper);
+}

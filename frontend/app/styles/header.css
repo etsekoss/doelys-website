@@ -1,0 +1,257 @@
+.header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  height: 72px;
+  color: #fff;
+  transition:
+    background-color 0.4s var(--ease-out),
+    color 0.4s var(--ease-out),
+    box-shadow 0.4s var(--ease-out);
+
+  &[data-scrolled="true"] {
+    background: rgb(7 19 33 / 0.6);
+    backdrop-filter: blur(16px) saturate(1.5);
+  }
+
+  &[data-theme="light"] {
+    color: var(--color-ink);
+  }
+
+  &[data-theme="light"][data-scrolled="true"] {
+    background: rgb(255 255 255 / 0.84);
+    box-shadow: 0 1px 0 #e4ebf1;
+  }
+
+  /* Without scripts, the header cannot adapt to the section behind it. */
+  @media (scripting: none) {
+    position: absolute;
+  }
+}
+
+.header-bar {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.progress {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--color-arctic);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 44px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+
+  /* Provisional mark, until the final logo is approved. */
+  &::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+    background: linear-gradient(
+      90deg,
+      var(--color-arctic) 8px,
+      transparent 8px 12px,
+      #9cdaff 12px
+    );
+    transform: skew(-21deg);
+  }
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.4vw, 36px);
+  margin-left: auto;
+
+  @media (max-width: 820px) {
+    display: none;
+  }
+}
+
+.nav-link {
+  position: relative;
+  padding: 10px 0;
+  font-size: 14.5px;
+  font-weight: 550;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 4px;
+    left: 0;
+    height: 1.5px;
+    border-radius: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s var(--ease-out);
+  }
+
+  &:hover,
+  &[aria-current] {
+    opacity: 1;
+  }
+
+  &:hover::after,
+  &[aria-current]::after {
+    transform: scaleX(1);
+  }
+}
+
+.nav-contact {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 620;
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+
+  &:hover {
+    background: #fff;
+    color: var(--color-navy);
+  }
+
+  [data-theme="light"] &:hover {
+    border-color: var(--color-navy);
+    background: var(--color-navy);
+    color: #fff;
+  }
+}
+
+.burger {
+  position: relative;
+  display: none;
+  width: 46px;
+  height: 46px;
+  margin-left: auto;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+
+  @media (max-width: 820px) and (scripting: enabled) {
+    display: block;
+  }
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 18px;
+    right: 13px;
+    left: 13px;
+    height: 1.6px;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform 0.35s var(--ease-out),
+      top 0.35s var(--ease-out);
+  }
+
+  &::after {
+    top: 26px;
+  }
+}
+
+.menu {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  background: var(--color-navy);
+  color: #fff;
+  opacity: 0;
+  transition:
+    opacity 0.35s var(--ease-out),
+    display 0.35s allow-discrete,
+    overlay 0.35s allow-discrete;
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .header-bar {
+    flex: none;
+    height: 72px;
+  }
+
+  /* The two lines of the menu button become a cross. */
+  .burger::before,
+  .burger::after {
+    top: 22px;
+    transform: rotate(45deg);
+
+    @starting-style {
+      top: 18px;
+      transform: none;
+    }
+  }
+
+  .burger::after {
+    transform: rotate(-45deg);
+
+    @starting-style {
+      top: 26px;
+      transform: none;
+    }
+  }
+
+  nav {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 32px var(--gutter) 34px;
+  }
+
+  nav a {
+    padding: 17px 0;
+    border-bottom: 1px solid rgb(118 199 255 / 0.16);
+    font-size: clamp(24px, 6.6vw, 32px);
+    font-weight: 620;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
+  nav p {
+    margin-top: auto;
+    padding-top: 28px;
+    color: #9cc4e2;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+}
+
+html:has(.menu[open]) {
+  overflow: hidden;
+}
