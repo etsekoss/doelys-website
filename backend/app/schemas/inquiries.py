@@ -1,7 +1,7 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from app.models import InquiryKind, Locale
 
@@ -27,6 +27,8 @@ class InquiryCreate(BaseModel):
     name: Name
     email: EmailStr
     message: Message
+    # Hidden field of the form: only a robot fills it in.
+    website: Annotated[Literal[""], Field(exclude=True)] = ""
 
 
 class InquiryCreated(BaseModel):

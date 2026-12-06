@@ -4,7 +4,7 @@ name: doelys
 x-backend: &backend
   image: doelys-backend
   build: ./backend
-  environment:
+  environment: &database
     DATABASE_URL: postgresql+psycopg://doelys@db:5432/doelys
 
 services:
@@ -29,6 +29,11 @@ services:
 
   api:
     <<: *backend
+    environment:
+      <<: *database
+      API_TOKEN: &api-token development-only
+      # Far above the default, so that the form can be tested freely.
+      MAX_INQUIRIES_PER_HOUR: 100
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }

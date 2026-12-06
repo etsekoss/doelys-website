@@ -12,6 +12,11 @@ class DatabaseSettings(Settings):
     database_url: str
 
 
+class ApiSettings(Settings):
+    api_token: SecretStr
+    max_inquiries_per_hour: int = 5
+
+
 class EmailSettings(Settings):
     """Only the worker loads these, so the API never holds the Resend key."""
 

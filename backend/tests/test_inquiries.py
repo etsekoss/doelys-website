@@ -93,6 +93,7 @@ def test_identical_inquiry_is_accepted_again_after_the_window(client, engine, pa
         ({"message": "caractère nul \x00"}, "message", "string_pattern_mismatch"),
         ({"locale": "de"}, "locale", "literal_error"),
         ({"status": "closed"}, "status", "extra_forbidden"),
+        ({"website": "https://spam.example"}, "website", "literal_error"),
     ],
 )
 def test_rejects_invalid_data(client, engine, payload, change, field, code):
@@ -104,6 +105,61 @@ def test_rejects_invalid_data(client, engine, payload, change, field, code):
         "fields": [{"field": field, "code": code}],
     }
     assert count(engine, Inquiry) == 0
+
+
+def send(client, payload, ip, email):
+    data = payload | {"email": email, "message": f"Une demande envoyée depuis {ip}"}
+    return client.post("/v1/inquiries", json=data, headers={"X-Client-IP": ip}).status_code
+
+
+@pytest.mark.parametrize(
+    "visitor",
+    [
+        lambda i: ("192.0.2.1", f"visitor{i}@example.com"),
+        lambda i: (f"192.0.2.{i}", "victim@example.com"),
+        # One IPv6 subscriber can use any address of their /64 network.
+        lambda i: (f"2001:db8::{i}", f"visitor{i}@example.com"),
+    ],
+    ids=["same address", "same recipient", "same IPv6 network"],
+)
+def test_limits_inquiries_per_hour(client, engine, payload, visitor):
+    statuses = [send(client, payload, *visitor(i)) for i in range(1, 7)]
+
+    assert statuses == [201] * 5 + [429]
+    assert count(engine, Inquiry) == 5
+    # Other visitors are not affected, even when a proxy writes IPv4 addresses as IPv6.
+    assert send(client, payload, "::ffff:198.51.100.1", "other@example.com") == 201
+
+    with Session(engine) as session, session.begin():
+        session.execute(update(Inquiry).values(created_at=func.now() - timedelta(minutes=61)))
+    assert send(client, payload, *visitor(6)) == 201
+
+
+def test_ipv4_visitors_behind_an_ipv6_proxy_are_distinct(client, payload):
+    statuses = [
+        send(client, payload, f"::ffff:192.0.2.{i}", f"visitor{i}@example.com") for i in range(7)
+    ]
+
+    assert statuses == [201] * 7
+
+
+@pytest.mark.parametrize("authorization", [None, "Bearer wrong", "Bearer é"])
+def test_refuses_callers_without_the_token(client, engine, payload, authorization):
+    del client.headers["Authorization"]
+    headers = {"Authorization": authorization.encode()} if authorization else {}
+
+    response = client.post("/v1/inquiries", json=payload, headers=headers)
+
+    assert (response.status_code, response.json()["code"]) == (401, "unauthorized")
+    assert count(engine, Inquiry) == 0
+
+
+def test_refuses_large_requests(client):
+    large = client.post("/v1/inquiries", content="x" * 40_000)
+    assert (large.status_code, large.json()["code"]) == (413, "content_too_large")
+
+    unknown_length = client.post("/v1/inquiries", content=iter([b"{}"]))
+    assert unknown_length.status_code == 411
 
 
 def test_errors_share_one_format(client):

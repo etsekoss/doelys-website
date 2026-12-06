@@ -44,6 +44,7 @@ class Inquiry(Base):
     name: Mapped[str]
     email: Mapped[str] = mapped_column(index=True)
     message: Mapped[str]
+    client_hash: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     emails: Mapped[list[OutboxEmail]] = relationship(

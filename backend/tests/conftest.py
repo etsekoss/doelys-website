@@ -10,6 +10,8 @@ from app.config import DatabaseSettings
 from app.db import get_engine
 from app.main import app
 
+os.environ |= {"API_TOKEN": "test-token", "MAX_INQUIRIES_PER_HOUR": "5"}
+
 
 @pytest.fixture(scope="session")
 def alembic_config():
@@ -43,7 +45,8 @@ def engine(migrated_engine):
 
 @pytest.fixture
 def client(engine):
-    with TestClient(app, raise_server_exceptions=False) as test_client:
+    headers = {"Authorization": "Bearer test-token", "X-Client-IP": "192.0.2.1"}
+    with TestClient(app, raise_server_exceptions=False, headers=headers) as test_client:
         yield test_client
 
 
