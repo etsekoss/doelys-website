@@ -1,4 +1,4 @@
-"""Sends the emails waiting in the outbox.
+"""Sends the emails waiting in the outbox and starts the scheduled campaigns.
 
 python -m app.worker                  run until stopped
 python -m app.worker --retry-failed   put abandoned emails back in the queue, then exit
@@ -8,50 +8,89 @@ import logging
 import signal
 import sys
 import threading
+import time
+from dataclasses import dataclass
 from datetime import timedelta
 
-from sqlalchemy import Engine, func, select, update
+from sqlalchemy import Engine, exists, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.config import EmailSettings
 from app.db import get_engine
-from app.models import OutboxEmail
-from app.services.emails import EmailSender, build_email, create_sender
+from app.models import NewsletterCampaign, OutboxEmail
+from app.services import campaigns, newsletter
+from app.services.emails import EmailSender, RateLimitedError, build_email, create_sender
+from app.services.newsletter_emails import compose
 
 logger = logging.getLogger(__name__)
 
 POLL_SECONDS = 5
+HOUSEKEEPING_SECONDS = 3600
 # Retries span about 18 hours. They must stay under 24 hours, the period during which Resend
 # recognizes an idempotency key and refuses to send the same email twice.
 MAX_ATTEMPTS = 16
 MAX_DELAY = timedelta(hours=2)
 
 
+@dataclass(frozen=True)
+class Processed:
+    """One row handled; `pause` is the time to wait before the next one."""
+
+    pause: float = 0.0
+
+
 def retry_delay(attempts: int) -> timedelta:
     return min(timedelta(minutes=2 ** (attempts - 1)), MAX_DELAY)
 
 
-def process_next(engine: Engine, sender: EmailSender, notification_email: str) -> bool:
-    """Send the next due email. Return False when there is nothing to send.
+def process_next(
+    engine: Engine, sender: EmailSender, notification_email: str, campaign_pause: float = 0.0
+) -> Processed | None:
+    """Send the next due email. Return None when there is nothing to send.
 
+    Contact and confirmation emails go before campaign emails; a paused campaign waits.
     The row stays locked while sending: other workers skip it, and a crash releases it.
     """
+    sending = exists().where(
+        NewsletterCampaign.id == OutboxEmail.campaign_id, NewsletterCampaign.status == "sending"
+    )
     with Session(engine) as session, session.begin():
         outbox = session.scalar(
             select(OutboxEmail)
-            .where(OutboxEmail.status == "pending", OutboxEmail.next_attempt_at <= func.now())
-            .order_by(OutboxEmail.next_attempt_at)
+            .where(
+                OutboxEmail.status == "pending",
+                OutboxEmail.next_attempt_at <= func.now(),
+                or_(OutboxEmail.kind != "campaign", sending),
+            )
+            .order_by(OutboxEmail.priority, OutboxEmail.next_attempt_at)
             .limit(1)
-            .with_for_update(skip_locked=True)
+            .with_for_update(skip_locked=True, of=OutboxEmail)
         )
         if outbox is None:
-            return False
+            return None
 
-        email = build_email(outbox, notification_email)
-        outbox.attempts += 1
+        if outbox.inquiry_id is not None:
+            email = build_email(outbox, notification_email)
+        else:
+            email = compose(session, outbox, notification_email)
+        if email is None:
+            outbox.status = "skipped"
+            outbox.secret = None
+            logger.info("Email %s skipped: recipient no longer concerned", outbox.id)
+            return Processed()
+
         try:
             outbox.provider_id = sender.send(email, idempotency_key=str(outbox.id))
+        except RateLimitedError as error:
+            # Nothing was sent: wait as asked, without counting a failed attempt.
+            outbox.next_attempt_at = func.now() + timedelta(seconds=error.retry_after)
+            outbox.last_error = "RateLimitedError"
+            logger.warning(
+                "Email %s: provider rate limit, retry in %ss", outbox.id, error.retry_after
+            )
+            return Processed(pause=error.retry_after)
         except Exception as error:  # One failing email must not block the others.
+            outbox.attempts += 1
             outbox.last_error = f"{type(error).__name__}: {error}"
             if outbox.attempts >= MAX_ATTEMPTS:
                 outbox.status = "failed"
@@ -59,11 +98,30 @@ def process_next(engine: Engine, sender: EmailSender, notification_email: str) -
                 outbox.next_attempt_at = func.now() + retry_delay(outbox.attempts)
             logger.warning("Email %s: attempt %d failed", outbox.id, outbox.attempts)
         else:
+            outbox.attempts += 1
             outbox.status = "sent"
             outbox.sent_at = func.now()
             outbox.last_error = None
+            # The token now lives only in the email; its hash keeps unsubscription working.
+            outbox.secret = None
             logger.info("Email %s sent", outbox.id)
-    return True
+        return Processed(pause=campaign_pause if outbox.kind == "campaign" else 0.0)
+
+
+def schedule_campaigns(engine: Engine) -> None:
+    """Start the campaigns that are due and close the finished ones."""
+    with Session(engine) as session:
+        while campaigns.launch_due(session):
+            pass
+        campaigns.complete_finished(session)
+
+
+def housekeeping(engine: Engine, sender: EmailSender) -> None:
+    with Session(engine) as session:
+        newsletter.housekeeping(session)
+    purge = getattr(sender, "purge", None)
+    if purge is not None:
+        purge()
 
 
 def retry_failed(engine: Engine) -> int:
@@ -83,15 +141,28 @@ def main() -> None:
         return
 
     settings = EmailSettings()
+    campaigns.site_url()  # Links need the public address: fail now rather than when sending.
     sender = create_sender(settings)
+    campaign_pause = settings.campaign_send_interval_ms / 1000
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
 
     logger.info("Worker started with the %s email backend", settings.email_backend)
+    scheduled_at = cleaned_at = 0.0
     while not stop.is_set():
-        if not process_next(engine, sender, settings.notification_email):
+        moment = time.monotonic()
+        if moment - cleaned_at >= HOUSEKEEPING_SECONDS:
+            housekeeping(engine, sender)
+            cleaned_at = moment
+        if moment - scheduled_at >= POLL_SECONDS:
+            schedule_campaigns(engine)
+            scheduled_at = moment
+        processed = process_next(engine, sender, settings.notification_email, campaign_pause)
+        if processed is None:
             stop.wait(POLL_SECONDS)
+        elif processed.pause:
+            stop.wait(processed.pause)
 
 
 if __name__ == "__main__":

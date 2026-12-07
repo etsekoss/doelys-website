@@ -11,9 +11,14 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from app.api import inquiries
+from app.api import admin_inquiries, auth, editorial, inquiries, newsletter
 from app.db import get_session
+from app.middleware import BodyLimitMiddleware
 from app.schemas.errors import ErrorResponse, FieldError
+from app.services.auth import AuthError
+from app.services.editorial import EditorialError
+from app.services.email_events import EventError
+from app.services.newsletter import NewsletterError
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -23,18 +28,24 @@ MAX_BODY_BYTES = 32 * 1024
 # No CORS middleware: only the Next.js server calls this API, never a browser.
 app = FastAPI(title="DOELYS API")
 app.include_router(inquiries.router)
+app.include_router(auth.router)
+app.include_router(admin_inquiries.router)
+app.include_router(editorial.private)
+app.include_router(editorial.public)
+app.include_router(newsletter.private)
+app.include_router(newsletter.public)
+app.add_middleware(BodyLimitMiddleware)
 
 
 @app.middleware("http")
 async def limit_body_size(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    length = request.headers.get("Content-Length")
-    if request.method == "POST" and length is None:
-        return error_response(411, "length_required")
-    if length and int(length) > MAX_BODY_BYTES:
-        return error_response(413, "content_too_large")
-    return await call_next(request)
+    response = await call_next(request)
+    if request.url.path.startswith(("/v1/admin", "/v1/editorial", "/v1/newsletter")):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 
 @app.get("/health", responses={503: {"model": ErrorResponse}})
@@ -64,10 +75,22 @@ def handle_http_error(_: Request, exc: HTTPException) -> JSONResponse:
 
 @app.exception_handler(OperationalError)
 def handle_database_unavailable(_: Request, exc: OperationalError) -> JSONResponse:
-    logger.error("Database unavailable: %s", exc)
+    logger.error("Database unavailable")
     return error_response(503, "service_unavailable")
 
 
 @app.exception_handler(Exception)
 def handle_unexpected_error(_: Request, __: Exception) -> JSONResponse:
     return error_response(500, "internal_server_error")
+
+
+@app.exception_handler(EditorialError)
+@app.exception_handler(NewsletterError)
+@app.exception_handler(EventError)
+@app.exception_handler(AuthError)
+def handle_domain_error(
+    _: Request, error: EditorialError | NewsletterError | EventError | AuthError
+) -> JSONResponse:
+    fields = [FieldError(field=name, code=code) for name, code in getattr(error, "fields", [])]
+    code = getattr(error, "code", None) or HTTPStatus(error.status_code).name.lower()
+    return error_response(error.status_code, code, fields)

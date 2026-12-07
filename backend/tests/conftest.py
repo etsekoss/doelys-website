@@ -10,7 +10,12 @@ from app.config import DatabaseSettings
 from app.db import get_engine
 from app.main import app
 
-os.environ |= {"API_TOKEN": "test-token", "MAX_INQUIRIES_PER_HOUR": "5"}
+os.environ |= {
+    "API_TOKEN": "test-token",
+    "MAX_INQUIRIES_PER_HOUR": "5",
+    "NEWSLETTER_SIGNUPS_PER_HOUR": "5",
+    "PUBLIC_SITE_URL": "http://localhost:3000",
+}
 
 
 @pytest.fixture(scope="session")
@@ -40,6 +45,21 @@ def migrated_engine(alembic_config):
 def engine(migrated_engine):
     with migrated_engine.begin() as connection:
         connection.execute(text("TRUNCATE inquiries CASCADE"))
+        connection.execute(
+            text(
+                "TRUNCATE publications, editorial_authors, "
+                "editorial_categories, editorial_media CASCADE"
+            )
+        )
+        connection.execute(
+            text("TRUNCATE admin_users, admin_login_buckets, admin_audit_events CASCADE")
+        )
+        connection.execute(
+            text(
+                "TRUNCATE newsletter_subscribers, newsletter_attempts, "
+                "newsletter_campaigns, outbox_emails, email_events CASCADE"
+            )
+        )
     return migrated_engine
 
 
