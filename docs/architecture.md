@@ -35,7 +35,7 @@ Next.js détient le jeton technique API ; aucun navigateur n’appelle directeme
 | Outbox transactionnelle et worker dédié | Enregistrer demande et e-mails ensemble, confirmer sans attendre le fournisseur |
 | Pas de Redis, Celery, CMS externe ou moteur de recherche supplémentaire | Couvrir le besoin sans infrastructure inutile |
 | Français/anglais avec préfixes de langue et dictionnaires typés | Fonctionnalités équivalentes, textes centralisés et validations explicites |
-| Pages publiques actuelles statiques, administration dynamique | Limiter le coût de rendu public tout en assurant des accès privés actualisés |
+| Pages institutionnelles statiques, modules de contenu et administration dynamiques | Limiter le coût du rendu tout en actualisant les contenus publiés et les accès privés |
 | Futurs contenus éditoriaux en PostgreSQL, rendus sans reconstruction | Publier ou retirer depuis le back-office sans modifier le code |
 | Authentification locale, Argon2id, TOTP et sessions révocables | Accès autonome sans fournisseur d’identité externe ni compte par défaut |
 | Permissions backend et navigation latérale progressive | Vérifier les droits et n’afficher que les modules livrés |
@@ -62,7 +62,7 @@ Les règles détaillées des modules futurs, dont les PDF de 5 Mo au maximum, so
 | `proxy.ts` | Choix initial de la langue |
 | `e2e/` | Parcours navigateur et contrôles d’accessibilité |
 
-L’accueil, les pages légales, le contact et l’état vide Carrières sont générés à la compilation. La liste et les pages des publications, leurs images et le sitemap sont rendus à chaque requête avec des données fraîches, sans reconstruction ni cache partagé. L’administration est rendue à chaque accès, sans cache partagé, avec `noindex` et sans entrée dans le sitemap.
+L’accueil, les pages légales et le contact sont générés à la compilation. Les pages Carrières et les offres individuelles, la liste et les pages des publications, leurs images et le sitemap sont rendus à chaque requête avec des données fraîches, sans reconstruction ni cache partagé. L’administration est rendue à chaque accès, sans cache partagé, avec `noindex` et sans entrée dans le sitemap.
 
 Le menu Entreprise utilise une divulgation native, transformée en accordéon dans le dialogue mobile. Les destinations et profils sociaux sont centralisés. Le sélecteur de langue conserve la page équivalente, y compris le détail d’un contact privé. Le menu compact s’applique jusqu’à 1100 px pour éviter les débordements FR/EN.
 
@@ -189,6 +189,16 @@ Next.js relaie les événements bruts de `/webhooks/resend` vers l’API ; celle
 
 Les formulaires de confirmation/désabonnement passent par `/{fr,en}/newsletter/submit`, avec lecture bornée à 2 Ko. Ils fonctionnent avec ou sans scripts. Une origine externe est refusée ; lorsque `no-referrer` rend l’origine d’une soumission native opaque, seuls les en-têtes navigateur indiquant une navigation depuis la même origine sont acceptés. Après POST natif, une redirection affiche un résultat sans propager le jeton ; ce résultat est un simple message d’interface et ne constitue jamais une preuve de consentement. Seule la base conserve l’état réel de l’abonnement.
 
+## Offres et Carrières — lot 5.1
+
+Le module ajoute uniquement `job_offers`, `job_translations` et un paramètre singleton `career_settings` par migration additive. Une offre possède une identité commune, une révision globale pour les écritures concurrentes, puis un brouillon et une copie publiée indépendants pour chaque langue. Intitulé, adresse, localisation, contrat et domaine sont des textes localisés ; description, missions et compétences utilisent les blocs éditoriaux existants, sans image ni import de fichier. L’éditeur propose les contrats CDI, CDD, Stage, Alternance et Freelance, traduits selon la langue du contenu, ainsi qu’Autre avec saisie libre. Les valeurs existantes sont conservées sans migration. Aucun catalogue de métiers ou d’offres fictives n’est prérempli.
+
+Contrat : `/v1/admin/careers/offers` (liste/recherche/filtres et création), `/offers/{id}` (lecture et suppression d’une archive), `/offers/{id}/{locale}` (enregistrement), `/offers/{id}/{locale}/publish`, `/offers/{id}/{locale}/preview` et `/offers/{id}/{close,archive,restore}`. Les écritures exigent révision attendue, session et CSRF ; publication et changements d’état demandent une confirmation explicite. `careers` autorise administrateur et recruteur ; `career_deletion`, réservée à l’administrateur, autorise la suppression définitive d’une archive. Les erreurs suivent les contrats existants : 401/403/404/409/413/422/503. JSON borné à 512 Ko dans l’API et 600 Ko dans Next.js.
+
+Enregistrer un brouillon ne modifie pas le public. Publier une langue exige l’approbation de cette version et tous les champs ainsi que les trois sections renseignés. Clôturer ou archiver retire toutes les versions du public, sans perdre les brouillons ; restaurer une archive revient au brouillon. Une nouvelle publication explicite peut rouvrir une offre clôturée. Les lectures serveur `/v1/careers/{locale}/offers`, `/offers/{slug}` et `/v1/careers/sitemap` exposent seulement les copies publiées d’offres ouvertes ; les anciennes adresses et offres retirées répondent 404. Aperçus, brouillons et administration restent authentifiés, sans cache et hors indexation.
+
+`GET/PUT /v1/admin/careers/settings` prépare le réglage de candidature spontanée, désactivé par défaut. Son activation est refusée tant que la capacité de candidature n’est pas livrée ; la réponse publique `/v1/careers/settings` reste désactivée. Aucun formulaire, bouton actif de candidature, fichier CV, candidat, notification ou service antivirus n’est ajouté dans ce lot. Les pages FR/EN et le sitemap sont actualisés sans reconstruction ; aucune donnée structurée `JobPosting` n’est émise avant qu’un parcours de candidature utilisable soit disponible.
+
 ## Exploitation locale
 
 ### Première configuration
@@ -260,9 +270,9 @@ Suite navigateur complète, ou administration seule :
 ./scripts/test-admin.ps1 -PlaywrightArgs 'e2e/admin.spec.ts'
 ```
 
-Le script prépare 42 comptes aléatoires pour administration, contacts, publications et rôles newsletter dans chaque langue/navigateur, ainsi que six demandes temporaires sans outbox ni envoi. Les comptes newsletter sont distincts afin que leur connexion par récupération ne révoque pas les sessions d’une autre suite. Les comptes de publications créent leurs propres catégories, auteurs, images et articles, tous marqués par l’identifiant du compte ; aucun article n’est mis à la une, pour ne pas modifier une sélection réelle. Le manifeste privé reste dans `.cache/admin-tests/accounts.json`, hors images et Git. Les tests exercent les vraies routes sans raccourci d’authentification.
+Le script prépare 60 comptes aléatoires pour administration, contacts, publications, newsletter et offres dans chaque langue/navigateur, ainsi que six demandes temporaires sans outbox ni envoi. Les comptes des modules sont distincts afin que leur connexion par récupération ne révoque pas les sessions d’une autre suite. Les comptes de publications créent leurs propres catégories, auteurs, images et articles, tous marqués par l’identifiant du compte ; aucun article n’est mis à la une, pour ne pas modifier une sélection réelle. Les parcours Offres utilisent uniquement des offres de test identifiées par leur compte temporaire. Le manifeste privé reste dans `.cache/admin-tests/accounts.json`, hors images et Git. Les tests exercent les vraies routes sans raccourci d’authentification.
 
-Un bloc `finally` supprime uniquement ces comptes, leurs sessions/événements, les demandes dont UUID et marqueur correspondent au manifeste et les contenus éditoriaux créés par ces comptes selon leur journal (catégories, auteurs et images portant aussi le marqueur, fichiers compris), puis le manifeste. Les comptes réels et autres demandes restent conservés. Si le nettoyage échoue, le script échoue et conserve le manifeste ; le reprendre avec :
+Un bloc `finally` supprime uniquement ces comptes, leurs sessions/événements, les demandes dont UUID et marqueur correspondent au manifeste, les offres créées par ces comptes selon leur journal et les contenus éditoriaux créés par ces comptes selon leur journal (catégories, auteurs et images portant aussi le marqueur, fichiers compris), puis le manifeste. Les comptes réels et autres données restent conservés. Si le nettoyage échoue, le script échoue et conserve le manifeste ; le reprendre avec :
 
 ```powershell
 ./scripts/test-admin.ps1 -CleanupOnly

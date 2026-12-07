@@ -40,6 +40,7 @@ PERMISSIONS: dict[AdminRole, frozenset[str]] = {
             "newsletter",
             "newsletter_deletion",
             "careers",
+            "career_deletion",
         }
     ),
     "editor": frozenset({"publications", "media"}),

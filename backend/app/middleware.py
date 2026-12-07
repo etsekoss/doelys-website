@@ -14,7 +14,7 @@ class BodyLimitMiddleware:
             return
         path = scope["path"]
         limit = 32 * 1024
-        if path.startswith(("/v1/admin/editorial/", "/v1/admin/newsletter/")):
+        if path.startswith(("/v1/admin/editorial/", "/v1/admin/newsletter/", "/v1/admin/careers/")):
             limit = 512 * 1024
             if path == "/v1/admin/editorial/media" and scope["method"] == "POST":
                 limit = 5 * 1024 * 1024 + 16 * 1024

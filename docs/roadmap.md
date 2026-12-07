@@ -10,10 +10,11 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 |---|---|---|
 | Cadrage | Architecture, sécurité, langues et séparation public/privé | Validé |
 | 1 | Comptes, double authentification, sessions, permissions et audit | Socle technique validé après recette du responsable |
-| 2 | Navigation, footer, pages vides et gestion des contacts | Implémenté en local ; recette du responsable à effectuer |
-| 3 | Publications et médias éditoriaux | Implémenté en local, espace de rédaction enrichi le 7 décembre 2026 ; recette du responsable à effectuer |
-| 4 | Newsletter, outbox généralisée et gestion des campagnes | Finalisé et vérifié en local ; validation locale du responsable attendue |
-| 5 | Offres, candidatures et CV privés | À développer |
+| 2 | Navigation, footer, pages vides et gestion des contacts | Réalisé ; recette locale terminée par le responsable |
+| 3 | Publications et médias éditoriaux | Réalisé ; recette locale terminée par le responsable |
+| 4 | Newsletter, outbox généralisée et gestion des campagnes | Réalisé ; recette locale terminée par le responsable |
+| 5.1 | Page Carrières et gestion des offres d’emploi et de stage | Réalisé et vérifié ; validation locale du responsable attendue |
+| 5.2 | Formulaires de candidature, candidats, CV et notifications | Non commencé ; hors lot 5.1 |
 | 6 | Campagnes newsletter | Périmètre intégré au lot 4 lors de la reprise demandée par le responsable ; pas de second développement prévu |
 | 7 | Recette transversale et préparation de l’exploitation | Après intégration des modules |
 
@@ -91,6 +92,10 @@ Validation : absence de consentement, jetons expirés/rejoués, réinscription, 
 
 ## Carrières, candidatures et CV
 
+Le lot 5.1 est limité à la page Carrières publique (introduction et arguments fournis par le responsable, opportunités publiées, pages individuelles) et à la gestion FR/EN des offres : création, rédaction Tiptap, aperçu privé, publication, clôture, archivage/restauration, recherche/filtres et suppression d’une archive par un administrateur. Le rôle recruteur peut gérer les offres sans pouvoir les supprimer définitivement. Une traduction est publiée seulement après son approbation explicite. Les brouillons et offres clôturées/archivées ne sont pas publics ; restaurer ne republie rien. Aucune offre réelle ou fictive n’est ajoutée par défaut.
+
+La candidature spontanée est préparée dans les réglages, mais reste désactivée et son activation est refusée tant que le formulaire n’est pas opérationnel. Aucun bouton de candidature actif, formulaire, candidat, CV, stockage de pièce jointe, notification de recrutement ni ClamAV n’entre dans le lot 5.1. Les textes français approuvés et propositions anglaises sont référencés dans [contenus](contenus.md#carrières--lot-51). Le développement s’arrête après cette livraison et attend sa validation locale.
+
 Présenter la philosophie de travail approuvée, offres d’emploi, stages et alternances réels, pages individuelles, fermeture d’une offre, candidatures ciblées et spontanées. Prévoir brouillons/publication FR/EN, formulaires, dépôt sécurisé, confirmation de réception et traitement des dossiers dans l’administration. Une page sans offre reste transparente ; tout nouveau texte de philosophie demande validation.
 
 Séparer médias éditoriaux et documents candidats dans les métadonnées, volumes et routes. Les CV PDF de 5 Mo au maximum sont privés : jamais dans `frontend/public`, une URL publique, `next/image`, le sitemap, un cache partagé ou une pièce jointe aux notifications.
@@ -127,7 +132,6 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
 
 - Valider les textes d’interface et propositions anglaises signalés dans les [contenus](contenus.md). Une validation technique ne vaut pas approbation de toutes les formulations.
 - Fournir les profils sociaux officiels, premiers articles/auteurs et offres réelles. Aucun contenu fictif ne doit devenir public.
-- Fournir un éventuel nouveau texte de philosophie de travail ; le texte institutionnel approuvé est utilisé en attendant.
 - Préciser puis valider les consentements et confirmations newsletter/candidatures avant ouverture des modules.
 - Fournir le logo final, la police définitive et les captures réelles de Restovaer si disponibles. Le visuel de marque actuel ne constitue pas une capture du produit.
 

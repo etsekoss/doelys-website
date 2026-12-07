@@ -391,3 +391,48 @@ class PublicationRedirect(Base):
         ForeignKey("publications.id", ondelete="CASCADE"), index=True
     )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class JobOffer(Base):
+    __tablename__ = "job_offers"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    revision: Mapped[int] = mapped_column(server_default="1")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    closed_at: Mapped[datetime | None]
+    archived_at: Mapped[datetime | None]
+    versions: Mapped[list[JobTranslation]] = relationship(
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="selectin",
+        order_by="JobTranslation.locale",
+    )
+
+
+class JobTranslation(Base):
+    __tablename__ = "job_translations"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    offer_id: Mapped[UUID] = mapped_column(ForeignKey("job_offers.id", ondelete="CASCADE"))
+    locale: Mapped[Locale] = mapped_column(choices("locale", "fr", "en"))
+    draft: Mapped[dict] = mapped_column(JSONB)
+    published: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    published_slug: Mapped[str | None]
+    published_at: Mapped[datetime | None]
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("offer_id", "locale"),
+        UniqueConstraint("locale", "published_slug"),
+    )
+
+
+class CareerSettings(Base):
+    __tablename__ = "career_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    revision: Mapped[int] = mapped_column(server_default="1")
+    spontaneous_enabled: Mapped[bool] = mapped_column(server_default="false")
+
+    __table_args__ = (CheckConstraint("id = 1", name="singleton"),)

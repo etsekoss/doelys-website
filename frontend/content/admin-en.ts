@@ -41,9 +41,11 @@ export const adminEn: AdminContent = {
   permissions: {
     accounts: "Accounts and permissions", audit: "Security log", inquiries: "Contact inquiries",
     publications: "Publications", publication_deletion: "Permanent deletion of publications", media: "Editorial media",
-    newsletter: "Newsletter", newsletter_deletion: "Erasing subscribers and deleting campaigns", careers: "Recruitment",
+    newsletter: "Newsletter", newsletter_deletion: "Erasing subscribers and deleting campaigns", careers: "Recruitment", career_deletion: "Permanent deletion of openings",
   },
   events: {
+    job_offer_created: "Opening created", job_offer_saved: "Opening draft saved", job_offer_published: "Opening published",
+    job_offer_closed: "Opening closed", job_offer_archived: "Opening archived", job_offer_restored: "Opening restored", job_offer_deleted: "Opening deleted", career_settings_saved: "Careers settings saved",
     account_created: "Account created", login_succeeded: "Successful sign-in", login_failed: "Sign-in refused",
     recovery_used: "Recovery code used", logout: "Session closed", logout_all: "Sessions closed",
     set_password: "Password changed", reset_mfa: "Second factor reset",

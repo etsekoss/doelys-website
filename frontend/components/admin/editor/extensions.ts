@@ -85,10 +85,10 @@ const EditorialTable = Table.extend({
  * refs and read only when a node view renders or a file arrives.
  */
 type Options = Omit<NodeViewOptions, "mediaIds"> & {
-  placeholder: string; mediaIds: RefObject<Set<string>>; onFiles: RefObject<(files: File[], position: number | null) => unknown>;
+  placeholder: string; mediaIds: RefObject<Set<string>>; onFiles: RefObject<(files: File[], position: number | null) => unknown>; allowImages?: boolean;
 };
 
-export function editorExtensions({ placeholder, mediaIds: mediaRef, onFiles: filesRef, ...options }: Options) {
+export function editorExtensions({ placeholder, mediaIds: mediaRef, onFiles: filesRef, allowImages = true, ...options }: Options) {
   const views: NodeViewOptions = { ...options, mediaIds: () => mediaRef.current };
   const onFiles = (files: File[], position: number | null) => void filesRef.current(files, position);
   return [
@@ -108,7 +108,7 @@ export function editorExtensions({ placeholder, mediaIds: mediaRef, onFiles: fil
     TableRow,
     TableHeader.extend({ content: "paragraph+" }),
     TableCell.extend({ content: "paragraph+" }),
-    EditorialImage.configure(views),
+    ...(allowImages ? [EditorialImage.configure(views)] : []),
     Placeholder.configure({ placeholder, includeChildren: false }),
     Extension.create({
       name: "editorialBlocks",
@@ -116,16 +116,18 @@ export function editorExtensions({ placeholder, mediaIds: mediaRef, onFiles: fil
         return { "Alt-Shift-ArrowUp": () => moveBlock(this.editor, -1), "Alt-Shift-ArrowDown": () => moveBlock(this.editor, 1) };
       },
       addProseMirrorPlugins() {
-        const images = (list?: FileList | null) => [...(list ?? [])].filter(file => /^image\/(jpeg|png|webp)$/.test(file.type));
+        const images = (list?: FileList | null) => allowImages ? [...(list ?? [])].filter(file => /^image\/(jpeg|png|webp)$/.test(file.type)) : [];
         return [new Plugin({ props: {
           // Pasted or dropped image files go through the media upload pipeline, never inline data.
           handlePaste: (_view, event) => {
+            if (!allowImages && event.clipboardData?.files.length) { event.preventDefault(); return true; }
             const files = images(event.clipboardData?.files);
             if (!files.length) return false;
             onFiles(files, null);
             return true;
           },
           handleDrop: (view, event, _slice, moved) => {
+            if (!allowImages && event.dataTransfer?.files.length) { event.preventDefault(); return true; }
             const files = moved ? [] : images(event.dataTransfer?.files);
             if (!files.length) return false;
             event.preventDefault();

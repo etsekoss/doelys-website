@@ -29,6 +29,7 @@ from app.models import (
     EditorialCategory,
     EditorialMedia,
     Inquiry,
+    JobOffer,
     NewsletterCampaign,
     NewsletterSubscriber,
     OutboxEmail,
@@ -53,7 +54,7 @@ if len(sys.argv) > 1:
     if not names or not all(
         re.fullmatch(
             r"e2e_[a-f0-9]{16}_(chromium|firefox|webkit)_(fr|en)"
-            r"(_(contacts|editor|publications|newsletter|campaigns|newsletter_editor))?",
+            r"(_(contacts|editor|publications|newsletter|campaigns|newsletter_editor|offers|offers_admin|offers_viewer))?",
             n,
         )
         for n in names
@@ -84,6 +85,7 @@ if len(sys.argv) > 1:
         session.execute(
             delete(Publication).where(Publication.id.in_(created("publication_created")))
         )
+        session.execute(delete(JobOffer).where(JobOffer.id.in_(created("job_offer_created"))))
         # Test campaigns also exist only through these accounts; test subscribers carry the marker.
         campaigns = created("newsletter_campaign_created")
         subscribers = list(
@@ -179,6 +181,9 @@ else:
                     ("_newsletter", "marketing"),
                     ("_campaigns", "admin"),
                     ("_newsletter_editor", "editor"),
+                    ("_offers", "recruiter"),
+                    ("_offers_admin", "admin"),
+                    ("_offers_viewer", "editor"),
                 ]:
                     username = f"{prefix}_{project}_{locale}{suffix}"
                     password = secrets.token_urlsafe(32)

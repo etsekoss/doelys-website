@@ -11,11 +11,12 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from app.api import admin_inquiries, auth, editorial, inquiries, newsletter
+from app.api import admin_inquiries, auth, careers, editorial, inquiries, newsletter
 from app.db import get_session
 from app.middleware import BodyLimitMiddleware
 from app.schemas.errors import ErrorResponse, FieldError
 from app.services.auth import AuthError
+from app.services.careers import CareerError
 from app.services.editorial import EditorialError
 from app.services.email_events import EventError
 from app.services.newsletter import NewsletterError
@@ -34,6 +35,8 @@ app.include_router(editorial.private)
 app.include_router(editorial.public)
 app.include_router(newsletter.private)
 app.include_router(newsletter.public)
+app.include_router(careers.private)
+app.include_router(careers.public)
 app.add_middleware(BodyLimitMiddleware)
 
 
@@ -42,7 +45,7 @@ async def limit_body_size(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     response = await call_next(request)
-    if request.url.path.startswith(("/v1/admin", "/v1/editorial", "/v1/newsletter")):
+    if request.url.path.startswith(("/v1/admin", "/v1/editorial", "/v1/newsletter", "/v1/careers")):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Pragma"] = "no-cache"
     return response
@@ -85,11 +88,12 @@ def handle_unexpected_error(_: Request, __: Exception) -> JSONResponse:
 
 
 @app.exception_handler(EditorialError)
+@app.exception_handler(CareerError)
 @app.exception_handler(NewsletterError)
 @app.exception_handler(EventError)
 @app.exception_handler(AuthError)
 def handle_domain_error(
-    _: Request, error: EditorialError | NewsletterError | EventError | AuthError
+    _: Request, error: EditorialError | NewsletterError | EventError | AuthError | CareerError
 ) -> JSONResponse:
     fields = [FieldError(field=name, code=code) for name, code in getattr(error, "fields", [])]
     code = getattr(error, "code", None) or HTTPStatus(error.status_code).name.lower()

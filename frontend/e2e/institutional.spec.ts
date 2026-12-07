@@ -4,6 +4,8 @@ import { fr } from "../content/fr";
 import { en } from "../content/en";
 import { newsletterEn } from "../content/newsletter-en";
 import { newsletterFr } from "../content/newsletter-fr";
+import { careersFr } from "../content/careers-fr";
+import { careersEn } from "../content/careers-en";
 import { institutionalContents, expertiseNames, expertiseAnchor } from "../lib/navigation";
 
 for (const content of [fr, en]) {
@@ -66,8 +68,8 @@ for (const content of [fr, en]) {
     for (const name of ["publications", "careers"] as const) {
       const route = `/${locale}/${texts[name].slug}`;
       expect((await page.goto(route))!.status()).toBe(200);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(texts[name].title);
-      const emptyState = page.getByRole("heading", { name: texts[name].emptyTitle, exact: true });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(name === "careers" ? (locale === "fr" ? careersFr : careersEn).heading : texts[name].title);
+      const emptyState = name === "careers" ? page.getByRole("heading", { name: (locale === "fr" ? careersFr : careersEn).opportunities, exact: true }) : page.getByRole("heading", { name: texts[name].emptyTitle, exact: true });
       // Publications become a live index as soon as one article is published (including by a parallel test).
       await expect(name === "publications" ? emptyState.or(page.getByRole("search")) : emptyState).toBeVisible();
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${route}$`));

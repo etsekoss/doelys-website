@@ -7,14 +7,17 @@ import { editorialFr } from "@/content/editorial-fr";
 import { editorialEn } from "@/content/editorial-en";
 import { newsletterEn } from "@/content/newsletter-en";
 import { newsletterFr } from "@/content/newsletter-fr";
+import { careersFr } from "@/content/careers-fr";
+import { careersEn } from "@/content/careers-en";
 
 export function AdminWorkspace({ children, locale, session, active }: {
   children: ReactNode; locale: Locale; session: AdminSession;
-  active: "overview" | "inquiries" | "publications" | "catalog" | "media" | "subscribers" | "campaigns";
+  active: "overview" | "inquiries" | "publications" | "catalog" | "media" | "subscribers" | "campaigns" | "offers";
 }) {
   const texts = locale === "fr" ? inquiriesFr : inquiriesEn;
   const editorial = locale === "fr" ? editorialFr : editorialEn;
   const newsletter = (locale === "fr" ? newsletterFr : newsletterEn).admin;
+  const careers = (locale === "fr" ? careersFr : careersEn).admin;
   return <div className="admin-workspace">
     <aside className="admin-sidebar">
       <nav aria-label={texts.navigation}>
@@ -29,6 +32,10 @@ export function AdminWorkspace({ children, locale, session, active }: {
           <a href={`/${locale}/admin/editorial`} aria-current={active === "catalog" ? "page" : undefined}>{editorial.catalog}</a>
         </>}
         {session.user.permissions.includes("media") && <a href={`/${locale}/admin/editorial?tab=media`} aria-current={active === "media" ? "page" : undefined}>{editorial.media}</a>}
+        {session.user.permissions.includes("careers") && <>
+          <p>{careers.group}</p>
+          <a href={`/${locale}/admin/offers`} aria-current={active === "offers" ? "page" : undefined}>{careers.title}</a>
+        </>}
         {session.user.permissions.includes("newsletter") && <>
           <p>{newsletter.group}</p>
           <a href={`/${locale}/admin/newsletter`} aria-current={active === "subscribers" ? "page" : undefined}>{newsletter.subscribers}</a>

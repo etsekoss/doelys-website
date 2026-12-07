@@ -44,7 +44,7 @@ function ButtonGroup({ actions, first }: { actions: Action[]; first: boolean }) 
 }
 
 export function EditorToolbar({ editor, texts, controls, onLink, onImage }: {
-  editor: Editor; texts: EditorialContent; controls: string; onLink: () => void; onImage: () => void;
+  editor: Editor; texts: EditorialContent; controls: string; onLink: () => void; onImage?: () => void;
 }) {
   const t = texts.toolbar, toolbar = useRef<HTMLDivElement>(null);
   const state = useEditorState({ editor, selector: ({ editor: current }) => ({
@@ -74,7 +74,7 @@ export function EditorToolbar({ editor, texts, controls, onLink, onImage }: {
       { key: "ordered", label: t.orderedList, icon: "orderedList", pressed: state.ordered, disabled: off || !!state.table, run: () => chain().toggleOrderedList().run() },
       { key: "quote", label: t.quote, icon: "quote", pressed: state.quote, disabled: off || !!state.table, run: () => chain().toggleBlockquote().run() },
       { key: "codeBlock", label: t.codeBlock, icon: "codeBlock", pressed: state.codeBlock, disabled: off || !!state.table, run: () => chain().toggleCodeBlock().run() },
-      { key: "image", label: t.image, icon: "image", disabled: off, run: onImage },
+      ...(onImage ? [{ key: "image", label: t.image, icon: "image" as const, disabled: off, run: onImage }] : []),
       { key: "table", label: t.table, icon: "table", disabled: off || !!state.table, run: () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
     ],
     [

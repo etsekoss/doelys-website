@@ -184,9 +184,37 @@ La confirmation expire après 48 heures ; ouvrir le lien seul n’active rien. L
 
 ## Interfaces complémentaires
 
+### Carrières — lot 5.1
+
+Les textes français suivants sont fournis et approuvés par le responsable. Les versions anglaises de `frontend/content/careers-en.ts` restent proposées pour validation locale, sans autorisation de déploiement. Les deux dictionnaires `careers-fr.ts` / `careers-en.ts` centralisent aussi les libellés, états et erreurs du back-office des offres.
+
+| Français approuvé | Anglais proposé |
+|---|---|
+| Construisons ensemble la suite. | Let’s build what comes next. |
+| Chez DOELYS, nous réunissons des compétences et des perspectives différentes autour d’une même exigence : construire des solutions technologiques utiles, fiables et durables. | At DOELYS, we bring together different skills and perspectives with a shared commitment: building useful, reliable, and lasting technology solutions. |
+| Pourquoi rejoindre DOELYS ? | Why join DOELYS? |
+| Des projets concrets | Meaningful projects |
+| Travailler sur des problématiques technologiques qui répondent aux besoins réels des entreprises. | Work on technology challenges that address real business needs. |
+| L’exigence technique | Technical excellence |
+| Développer ses compétences dans un environnement qui valorise la rigueur, la curiosité et la qualité du travail. | Develop your skills in an environment that values rigor, curiosity, and quality work. |
+| L’esprit d’initiative | A spirit of initiative |
+| Contribuer aux décisions, proposer des idées et participer activement à la construction de nos solutions. | Contribute to decisions, share ideas, and play an active part in building our solutions. |
+| Opportunités professionnelles | Career opportunities |
+| Découvrir nos opportunités | Explore our opportunities |
+| Voir l’offre | View opening |
+| Nous n’avons actuellement aucun poste ouvert. Consultez régulièrement cette page pour découvrir nos prochaines opportunités. | We currently have no open positions. Check this page regularly to discover our upcoming opportunities. |
+| Présentez-nous votre parcours. | Tell us about your experience. |
+| Vous souhaitez rejoindre DOELYS et aucune offre ne correspond à votre profil ? Adressez-nous votre candidature spontanée. | Would you like to join DOELYS, but none of our openings match your profile? Send us an unsolicited application. |
+| Soumettre ma candidature. | Submit my application. |
+
+La section de candidature spontanée et son bouton ne sont pas affichés dans le lot 5.1 : le parcours de candidature n’est pas encore livré. Aucun texte d’offre, métier ou employeur fictif n’est injecté dans les données publiques.
+
+### Autres interfaces
+
 | Textes | Emplacements de référence | Statut |
 |---|---|---|
-| Navigation Entreprise, footer, Publications et Carrières vides | `frontend/content/institutional-fr.ts`, `institutional-en.ts` | Libellés français demandés conservés ; nouvelles phrases d’interface et anglais proposés |
+| Navigation Entreprise et footer | `frontend/content/institutional-fr.ts`, `institutional-en.ts` | Libellés français demandés conservés ; nouvelles phrases d’interface et anglais proposés |
+| Carrières publiques, offres et gestion administrative | `frontend/content/careers-fr.ts`, `careers-en.ts` | Textes publics français approuvés ci-dessus ; anglais et nouveaux libellés administratifs proposés |
 | Connexion, compte, session, permissions et audit | `frontend/content/admin-fr.ts`, `admin-en.ts` | FR/EN proposés |
 | Liste, détail, statuts et erreurs des contacts | `frontend/content/inquiries-fr.ts`, `inquiries-en.ts` | FR/EN proposés |
 | Administration des publications, auteurs, catégories et médias ; liste publique, recherche, article, suggestions, prévisualisation et états vides/erreurs | `frontend/content/editorial-fr.ts`, `editorial-en.ts` | FR/EN proposés |

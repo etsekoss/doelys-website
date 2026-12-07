@@ -1,0 +1,21 @@
+import type { EditorialBlock } from "./editorial-types";
+import type { Locale } from "./locales";
+
+export const offerStatuses = ["draft", "published", "changed", "closed", "archived"] as const;
+export type OfferStatus = typeof offerStatuses[number];
+export const jobSections = ["description", "missions", "skills"] as const;
+export type JobSection = typeof jobSections[number];
+export const jobLabels = ["title", "slug", "location", "contract", "domain"] as const;
+export type JobLabel = typeof jobLabels[number];
+export type JobBlock = Exclude<EditorialBlock, { type: "image" }>;
+export type JobDraft = Record<JobLabel, string> & Record<JobSection, JobBlock[]>;
+export type JobVersion = { locale: Locale; status: OfferStatus; draft: JobDraft; published_at: string | null };
+export type JobOffer = { id: string; revision: number; created_at: string; updated_at: string; closed_at: string | null; archived_at: string | null; versions: JobVersion[] };
+export type JobSummary = { id: string; updated_at: string; versions: ({ locale: Locale; status: OfferStatus } & Pick<JobDraft, "title" | "location" | "contract" | "domain">)[] };
+export type JobPage = { items: JobSummary[]; total: number; page: number; page_size: number };
+export type PublicJob = JobDraft & { id: string; locale: Locale; published_at: string | null; translations: Partial<Record<Locale, string>> };
+export type PublicJobCard = Pick<JobDraft, "title" | "slug" | "location" | "contract" | "domain"> & { id: string };
+export type PublicJobPage = { items: PublicJobCard[]; total: number; page: number; page_size: number };
+export type CareerConfig = { revision: number; spontaneous_enabled: boolean; applications_available: false };
+export const emptyJob = (): JobDraft => ({ title: "", slug: "", location: "", contract: "", domain: "", description: [], missions: [], skills: [] });
+export const careersPath = (locale: Locale, slug?: string) => `/${locale}/${locale === "fr" ? "carrieres" : "careers"}${slug ? `/${encodeURIComponent(slug)}` : ""}`;

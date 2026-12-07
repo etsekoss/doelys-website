@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { en } from "@/content/en";
 import { fr } from "@/content/fr";
 import { publicSitemap } from "@/lib/editorial-api";
+import { jobSitemap } from "@/lib/careers-api";
+import { careersPath } from "@/lib/careers-types";
 import type { SitemapEntry } from "@/lib/editorial-types";
 import type { Locale } from "@/lib/locales";
 import { institutionalPaths, publicationPath } from "@/lib/navigation";
@@ -37,5 +39,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const languages = { fr: `${siteUrl}/fr${path.fr}`, en: `${siteUrl}/en${path.en}` };
     return Object.values(languages).map((url) => ({ url, alternates: { languages } }));
   });
-  return [...pages, ...(await articles())];
+  let jobs: SitemapEntry[] = [];
+  try { jobs = await jobSitemap(); } catch { /* Preserve fixed pages when the API is unavailable. */ }
+  const versions = new Map<string, Partial<Record<Locale, string>>>();
+  for (const entry of jobs) versions.set(entry.id, { ...versions.get(entry.id), [entry.locale]: `${siteUrl}${careersPath(entry.locale, entry.slug)}` });
+  return [...pages, ...(await articles()), ...jobs.map(entry => ({
+    url: `${siteUrl}${careersPath(entry.locale, entry.slug)}`, lastModified: entry.updated_at,
+    alternates: { languages: versions.get(entry.id) },
+  }))];
 }
