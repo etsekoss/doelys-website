@@ -1,6 +1,8 @@
 # Backend
 
-API and email worker. See the [architecture](../docs/architecture/architecture.md) for how they work.
+API and email worker. See the [architecture](../docs/architecture.md) for how they work.
+
+Local administrator setup and recovery: [operations](../docs/architecture.md#exploitation-locale).
 
 ## Setup
 

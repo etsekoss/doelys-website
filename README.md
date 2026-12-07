@@ -32,10 +32,20 @@ docker compose up --build --watch
 
 Port 3000 must be free: stop any `npm run dev` first.
 
-Run the browser tests in Chromium, Firefox and WebKit, inside Docker. This starts the stack if it is not running:
+Start the stack, then run all browser tests in Chromium, Firefox and WebKit with temporary local administrator accounts (PowerShell):
 
 ```sh
-docker compose run --rm --build e2e
+docker compose up -d --build
+./scripts/test-admin.ps1
 ```
 
-Emails are simulated by default: the worker logs each one instead of sending it (`docker compose logs worker`). To change the settings, copy `backend/.env.example` to `backend/.env`. See [`frontend/`](frontend/README.md) and [`backend/`](backend/README.md) for checks, and [`docs/`](docs/README.md) for the project documentation.
+The script removes only its temporary accounts and inquiry fixtures. `docker compose run --rm --build e2e` can also run the public tests, but explicitly skips authenticated scenarios when no fixture manifest is supplied. See [operations](docs/architecture.md#exploitation-locale) for setup and cleanup.
+
+Emails are simulated by default: the worker logs each one instead of sending it (`docker compose logs worker`). To change the settings, copy `backend/.env.example` to `backend/.env`. See [`frontend/`](frontend/README.md) and [`backend/`](backend/README.md) for checks.
+
+## Project documentation
+
+- [Architecture](docs/architecture.md): technical decisions, security and operations.
+- [Roadmap](docs/roadmap.md): functional scope, delivered/planned features and open questions.
+- [Editorial content](docs/contenus.md): French/English reference and approval status.
+- [OpenAPI contract](docs/api/openapi.json): API schemas and responses.

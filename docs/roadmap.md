@@ -1,0 +1,155 @@
+# Roadmap
+
+Périmètre fonctionnel approuvé du site institutionnel, état de réalisation et fonctionnalités prévues. Les décisions techniques, la sécurité et les procédures sont centralisées dans [architecture.md](architecture.md).
+
+Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend. Le développement et les vérifications sont locaux. Aucun commit, push ni déploiement sans autorisation explicite. Les résultats des tests et propositions de commits sont communiqués dans la conversation.
+
+## État et ordre de réalisation
+
+| Étape | Périmètre | État |
+|---|---|---|
+| Cadrage | Architecture, sécurité, langues et séparation public/privé | Validé |
+| 1 | Comptes, double authentification, sessions, permissions et audit | Socle technique validé après recette du responsable |
+| 2 | Navigation, footer, pages vides et gestion des contacts | Implémenté en local ; recette du responsable à effectuer |
+| 3 | Publications et médias éditoriaux | Implémenté en local, espace de rédaction enrichi le 7 décembre 2026 ; recette du responsable à effectuer |
+| 4 | Newsletter, outbox généralisée et gestion des campagnes | Finalisé et vérifié en local ; validation locale du responsable attendue |
+| 5 | Offres, candidatures et CV privés | À développer |
+| 6 | Campagnes newsletter | Périmètre intégré au lot 4 lors de la reprise demandée par le responsable ; pas de second développement prévu |
+| 7 | Recette transversale et préparation de l’exploitation | Après intégration des modules |
+
+Chaque module doit être administrable et vérifié avant d’être considéré comme terminé. Les tests pertinents accompagnent chaque évolution ; ils ne sont pas reportés à la recette finale.
+
+## Règles communes
+
+- Conserver les applications existantes et leur indépendance. Toute dépendance ou infrastructure supplémentaire doit répondre à un besoin technique justifié.
+- Conserver Marine & Arctic Blue, logo provisoire, typographie et globe approuvés. Ne pas inventer de clients, chiffres, témoignages, fonctionnalités produit, articles ou offres.
+- Utiliser les trois photos validées, sans retouche ni recadrage, comme illustrations décoratives. Elles ne représentent pas les véritables bureaux ou collaborateurs de DOELYS.
+- Préférer des compositions éditoriales compactes et variées, avec sections adaptées au contenu, plutôt que des cartes SaaS génériques ou de grands espaces vides.
+- Préserver responsive, accessibilité clavier, performances, réduction des mouvements et SEO. Garder les traductions, formulaires, métadonnées et erreurs dans les deux langues.
+- Conserver le sens et les formulations françaises approuvées ; ne publier aucune proposition anglaise avant approbation. Référence unique : [contenus](contenus.md).
+- Les données administratives, brouillons et documents candidats ne doivent jamais être publics. Vérifier les permissions dans l’API, même si le lien est masqué.
+- Affiner progressivement le back-office avec une navigation latérale structurée, sans liens fictifs vers des modules non livrés.
+
+## Navigation, vitrine et footer
+
+L’ordre de l’accueil est Accueil, Nos expertises, À propos de DOELYS, Nos produits, Travailler avec nous, puis Parlons de votre projet. Les photos accompagnent respectivement expertises, présentation et collaboration. Restovaer est un produit DOELYS, avec son lien de découverte et des captures réelles seulement si disponibles. Le parcours de contact est conservé.
+
+Le menu principal contient Nos expertises, Nos produits, Publications, Entreprise, langue et Contact. Entreprise regroupe À propos de DOELYS, Travailler avec nous et Carrières. Les deux premières entrées rejoignent les sections existantes. La divulgation est utilisable au clic, au clavier et avec Échap ; le mobile utilise un accordéon.
+
+Le footer reprend la maquette approuvée en quatre colonnes :
+
+- DOELYS : logo, signature et newsletter compacte.
+- Expertises : architecture data, ingénierie des données, modernisation des systèmes, analytique et décision, intelligence artificielle, gouvernance et qualité des données.
+- Produits et ressources : Restovaer et Publications.
+- Entreprise : À propos de DOELYS, Travailler avec nous, Carrières et Nous contacter.
+
+Conserver bandeau contact, langue, copyright, mentions légales et confidentialité. Préparer Instagram, Facebook, TikTok et YouTube avec URL centralisées ; afficher les icônes uniquement lorsque des URL officielles valides sont fournies. S’inspirer de la simplicité du menu Cohere, de la structure du footer Dropbox et de la newsletter compacte ClickHouse, en gardant l’identité DOELYS.
+
+Aucune destination factice. Publications et Carrières ont des états vides FR/EN tant que leurs contenus réels ne sont pas publiés. Le footer contient désormais le formulaire newsletter fonctionnel. En local, les e-mails sont simulés ; une demande d’inscription ne devient active qu’après confirmation.
+
+## Administration
+
+L’accès est local, avec mots de passe Argon2id, TOTP obligatoire, récupération à usage unique et sessions opaques révocables. Quatre rôles : administrateur, éditeur, communication et recrutement. Les contacts sont réservés à l’administrateur. Contrats et permissions : [Architecture, sécurité et exploitation](architecture.md).
+
+L’administration doit permettre progressivement de gérer publications/catégories, brouillons et traductions, images/médias, abonnés et campagnes, offres, candidatures/CV et demandes de contact, sans modifier le code source.
+
+## Publications et médias
+
+La page indépendante comprend une publication à la une, une liste structurée, une recherche, un filtre par catégorie, une pagination, les pages d’articles et des suggestions associées. Au maximum une publication est mise à la une par langue. Aucune fausse une ni suggestion si aucun article n’est publié.
+
+Catégories de référence : Ingénierie des données ; Architecture et infrastructures ; Intelligence artificielle ; Analyses et perspectives ; Actualités DOELYS ; Retours d’expérience. Noms anglais fournis par le responsable : Data Engineering ; Architecture & Infrastructure ; Artificial Intelligence ; Insights & Perspectives ; DOELYS News ; Lessons Learned. Adresses anglaises validées le 7 décembre 2026 : `data-engineering`, `architecture-infrastructure`, `artificial-intelligence`, `insights-perspectives`, `doelys-news`, `lessons-learned`.
+
+Chaque article possède titre, description, couverture et alternative, auteur, catégorie, date de publication, contenu structuré et métadonnées SEO. Auteurs (personne ou organisation), catégories et médias sont administrables. DOELYS signe en tant qu’auteur institutionnel de type organisation.
+
+L’espace de rédaction offre une zone d’écriture centrale avec barre d’outils, un panneau latéral de réglages et une barre d’actions accessible. Il propose la mise en forme en ligne, les titres, listes, citations, liens, images importées directement, tableaux, code coloré et le réordonnancement des blocs. S’y ajoutent l’enregistrement automatique avec indicateur, la protection contre la perte de modifications, un aperçu fidèle, des adresses et champs SEO proposés à partir du titre et de la description, la création d’auteurs et de catégories sans quitter l’éditeur et des erreurs affichées au niveau des champs. Statuts par langue : brouillon, publié, modifications non publiées, archivé.
+
+Gestion : modifier, retirer, mettre ou non à la une, archiver et restaurer ; suppression définitive d’une publication archivée, réservée aux administrateurs, après confirmation et résumé de ses dépendances ; suppression des auteurs et catégories inutilisés ; recherche et filtres par statut, catégorie et langue. Une adresse publiée modifiée est redirigée définitivement vers la nouvelle par un code 308, retenu par le responsable.
+
+Une identité commune relie les versions FR/EN, avec slugs et statuts distincts. Préserver la version publique pendant l’édition d’un nouveau brouillon. Une traduction incomplète ou non approuvée reste privée ; si la traduction équivalente n’est pas publiée, le sélecteur rejoint la liste dans l’autre langue avec une indication adaptée.
+
+PostgreSQL conserve les contenus administrables. Les nouvelles pages alimentées par ces contenus sont rendues côté serveur avec des données fraîches, sans reconstruction ni cache partagé initialement. Recherche et pagination restent dans PostgreSQL ; tout cache futur exige mesure et invalidation explicite.
+
+Le corps utilise des blocs validés : paragraphes et citations avec gras, italique, code et liens, titres, listes, images avec alternatives, code et tableaux. L’éditeur refuse HTML libre, scripts et protocoles dangereux ; le rendu échappe le texte. Les lectures publiques n’exposent que les versions publiées et leurs champs publics ; brouillons, prévisualisations et médias non publiés restent authentifiés et hors sitemap/cache.
+
+Validation : créer, publier et retirer sans build ; recherche et filtres combinés ; refus d’accès aux brouillons/médias privés ; contrôles XSS, métadonnées, canonical, hreflang, sitemap et données structurées. Introduire les seules dépendances nécessaires à la validation des images et au stockage éditorial.
+
+## Newsletter et e-mails
+
+Intégrer uniquement le formulaire compact du footer avec le [texte fourni](contenus.md#newsletter), sans grande section indépendante.
+
+Exiger adresse e-mail et consentement explicite non précoché, puis double confirmation par e-mail. Conserver version du consentement, date, langue et confirmation. Dédoublonner les adresses selon une politique documentée et une contrainte unique ; ne pas inventer d’équivalences propres aux fournisseurs. Les réponses publiques ne révèlent pas l’inscription d’une adresse.
+
+Les états proposés sont `pending`, `active`, `unsubscribed` et `suppressed`. Une nouvelle demande après désabonnement exige un nouveau consentement et une confirmation. Seuls les abonnés confirmés peuvent recevoir une campagne.
+
+Les jetons aléatoires sont hachés, limités dans le temps et à usage unique. La confirmation affiche une page avant l’action pour éviter une activation par un robot de prévisualisation. Le désabonnement fonctionne sans compte, avec jeton opaque révocable et traitement idempotent ; exclure immédiatement les envois encore en attente. Un appel déjà transmis au fournisseur ne peut pas être rappelé. Prévoir lien visible et en-têtes de désabonnement adaptés.
+
+Généraliser l’outbox par migration additive en préservant les anciennes lignes, références de contact et clés d’idempotence. Les e-mails de contact et de candidature sont prioritaires. Chaque destinataire de campagne possède état et clé propres, sans liste exposée dans To/Cc. Le worker revérifie l’abonnement juste avant envoi et gère reprises, limitation fournisseur, pause et reprise.
+
+`EMAIL_BACKEND=log` reste le défaut local. Un dispositif local explicitement activé, exclu de production, donnera accès aux liens de confirmation de test sans divulguer leurs secrets dans les journaux généraux. Préparer Resend n’autorise aucun envoi réel.
+
+Validation : absence de consentement, jetons expirés/rejoués, réinscription, doublons et concurrence, désabonnement, reprise du worker, panne du fournisseur sans faux message de confirmation et conservation des e-mails de contact. Tester le transport avec un faux serveur local, jamais un destinataire réel.
+
+## Carrières, candidatures et CV
+
+Présenter la philosophie de travail approuvée, offres d’emploi, stages et alternances réels, pages individuelles, fermeture d’une offre, candidatures ciblées et spontanées. Prévoir brouillons/publication FR/EN, formulaires, dépôt sécurisé, confirmation de réception et traitement des dossiers dans l’administration. Une page sans offre reste transparente ; tout nouveau texte de philosophie demande validation.
+
+Séparer médias éditoriaux et documents candidats dans les métadonnées, volumes et routes. Les CV PDF de 5 Mo au maximum sont privés : jamais dans `frontend/public`, une URL publique, `next/image`, le sitemap, un cache partagé ou une pièce jointe aux notifications.
+
+Vérifier extension, contenu, structure et taille pendant la lecture, utiliser des noms générés et contrôler les PDF chiffrés ou à contenu actif selon les règles retenues. Ajouter quarantaine et ClamAV dans Docker local, seul service supplémentaire approuvé. Le document reste inaccessible si l’analyse est absente, échoue ou détecte une menace. Distinguer reçu, en analyse, accepté et rejeté ; ne pas annoncer un CV validé avant analyse.
+
+Le téléchargement exige une session autorisée à chaque accès, `Cache-Control: no-store` et `Content-Disposition: attachment`. Prévoir stockage local par volumes, nettoyage des orphelins et purge contrôlée lors d’une suppression métier. Stockage, chiffrement des sauvegardes et restauration en production seront arrêtés avec l’hébergement avant ouverture réelle.
+
+Validation : offre fermée, fichier falsifié/trop gros/malveillant/non analysé, identifiant privé connu, panne et reprise, purge, absence de fuite et données JobPosting uniquement sur offres publiques adaptées. Champs candidats et conservation restent dans les [points ouverts](#points-ouverts).
+
+## Campagnes
+
+Le back-office permet brouillon FR/EN, composition, aperçu, envoi de test simulé, choix de langue, récapitulatif des destinataires, lancement explicite, suivi, pause et reprise. Figer le contenu envoyé pour garder les reprises cohérentes. Aucun pixel de suivi, segmentation avancée ni automatisation marketing non demandée.
+
+Vérifier signature et déduplication des événements Resend de remise, rebond et plainte avec des événements locaux ; aucune configuration de service externe pendant ce développement.
+
+Validation : abonnés actifs et langue choisie, destinataires isolés, lancement concurrent, désabonnement en campagne, redémarrage du worker, 429/5xx/timeouts, événements valides/invalides/rejoués et priorité des contacts. Ne pas promettre la remise d’un message seulement accepté par le fournisseur. Les clés d’idempotence fournisseur ont une fenêtre limitée : ne pas garantir l’absence de doublon après son expiration.
+
+## Dépendances et recette finale
+
+L’authentification existante utilise les dépendances verrouillées du backend. Introduire au moment utile une bibliothèque de validation d’images, une lecture multipart bornée et un inspecteur PDF si nécessaires ; vérifier versions, compatibilité Python et licences avant ajout. Aucun CMS externe, Redis, Celery ou nouveau moteur de recherche n’est prévu.
+
+Adapter les limites des corps de requête à chaque parcours, avec lecture bornée, sans appliquer la même limite aux petits formulaires et aux transferts de fichiers.
+
+La recette finale couvre harmonisation graphique, clavier, FR/EN, accessibilité, SEO, mesures de performance, redémarrage Compose, migrations depuis les schémas antérieurs avec données et restauration dans un environnement de test. Vérifier lint, types, compilation, tests backend, production et navigateurs. Les opérations destructives de recette restent confinées aux bases et volumes de test identifiés.
+
+La publication exige la résolution des [points ouverts](#points-ouverts), la validation des contenus, HTTPS/secrets, hébergement, sauvegardes, règles de conservation et configuration Resend. Elle n’est pas comprise dans le développement local.
+
+## Points ouverts
+
+Retirer les questions une fois tranchées et mettre à jour la référence concernée. Ne pas créer de compte rendu séparé.
+
+### Contenus et validations
+
+- Valider les textes d’interface et propositions anglaises signalés dans les [contenus](contenus.md). Une validation technique ne vaut pas approbation de toutes les formulations.
+- Fournir les profils sociaux officiels, premiers articles/auteurs et offres réelles. Aucun contenu fictif ne doit devenir public.
+- Fournir un éventuel nouveau texte de philosophie de travail ; le texte institutionnel approuvé est utilisé en attendant.
+- Préciser puis valider les consentements et confirmations newsletter/candidatures avant ouverture des modules.
+- Fournir le logo final, la police définitive et les captures réelles de Restovaer si disponibles. Le visuel de marque actuel ne constitue pas une capture du produit.
+
+### Fonctionnement à préciser
+
+- Le backend accepte le type `quote`, mais les champs propres à une demande de devis ne sont pas définis. Le formulaire public reste un contact.
+- Les limites retenues sont celles du cahier des charges : nom de 2 à 120 caractères et message de 10 à 3 000 caractères. La V9 conserve des valeurs différentes ; harmoniser cette référence lors d’une révision autorisée.
+- Sans JavaScript, la page 404 localisée reste blanche malgré le statut 404 et `noindex`. Une solution doit préserver les deux langues sans recopier toutes les routes ni introduire une option expérimentale sans justification.
+- Définir les champs candidats nécessaires, les durées de conservation, la suppression et les modalités de stockage/sauvegarde avant l’ouverture réelle du recrutement. Le PDF de 5 Mo et ClamAV local sont déjà validés.
+
+### Avant mise en ligne
+
+- Fournir le moyen de contact de secours auquel renvoie le message d’échec du formulaire.
+- Compléter éditeur, responsable de publication, hébergeur, droits des personnes et durées de conservation des contacts/empreintes réseau. Définir aussi la conservation des événements de sécurité et des dossiers candidats.
+- Revoir la mention de confidentialité « aucun cookie » : l’administration utilise des cookies techniques. Le texte en place reste proposé, sans modification du code dans le cadre du nettoyage documentaire.
+- Arrêter hébergement, domaine/`SITE_URL`, HTTPS, secrets et sauvegarde/restauration de la base avec la clé de chiffrement administrateur. Le proxy doit ajouter l’adresse du visiteur à la fin de `X-Forwarded-For`.
+- Configurer domaine vérifié Resend, expéditeur et destinataires professionnels ; prévoir la validation des événements de remise, rebond et plainte. Aucun envoi réel en développement.
+
+### Références initiales
+
+Le cahier des charges Word présente encore l’anglais comme ultérieur et exclut des modules désormais demandés. La direction artistique et la V9 décrivent l’ancienne composition. La [feuille de route](#état-et-ordre-de-réalisation), les [contenus actuels](contenus.md) et les décisions approuvées prévalent sur ces points ; les documents d’origine ne sont pas réécrits silencieusement.
+
+Les fichiers cités autrefois `DOELYS_charte_visuelle_direction_07_v1.md` et `DOELYS_tokens_direction_07.css` ne sont pas présents. L’identité V9 et les jetons existants servent de référence ; ne pas recréer des documents sans besoin réel.
+
+Documents d’origine conservés : [cahier des charges](specifications/DOELYS_CDC_fonctionnel_V1.1.docx), [direction artistique](design/DOELYS_Direction_artistique_V1.docx) et [prototype V9](prototypes/DOELYS_vitrine_complete_V9_affinee.html). Les exigences actuelles et décisions approuvées dans les trois références Markdown prévalent lorsqu’elles les remplacent explicitement.

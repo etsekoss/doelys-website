@@ -1,0 +1,212 @@
+# Contenus éditoriaux FR/EN
+
+Référence éditoriale consolidée. Conserver les formulations françaises approuvées sans réécriture et le statut propre à chaque traduction. L’anglais est américain. Une validation technique ou une présence dans la version locale ne vaut pas autorisation de publication.
+
+## Statuts et sources
+
+| Contenu | Statut |
+|---|---|
+| Signature, accroche et textes inchangés de Restovaer/contact | Validations conservées du 5 décembre 2026 ; exceptions ci-dessous |
+| Textes français de l’évolution éditoriale du 6 décembre 2026 | Fournis/approuvés par le responsable ; remplacent les formulations antérieures correspondantes |
+| Anglais de cette évolution | Propositions à valider avant publication |
+| Nouveaux textes techniques, formulaires, 404 et pages légales | Propositions FR/EN à valider |
+| Nouvelles interfaces d’administration, contacts et états vides | Propositions FR/EN à valider dans les dictionnaires indiqués ci-dessous |
+| Noms anglais des six catégories de référence | Fournis par le responsable le 7 décembre 2026 ; adresses anglaises validées le même jour |
+
+La référence plus ancienne avec « Pourquoi DOELYS ? », « Ce que nous construisons », « Nos réalisations », « Notre approche » et l’expertise « Exploitation » est remplacée sur ce périmètre. Le paragraphe actuel « À propos de DOELYS » a été fourni explicitement par le responsable : l’incertitude de transcription de l’ancien audit ne s’y applique pas.
+
+La [feuille de route](roadmap.md) définit l’ordre des sections, la navigation et la composition du footer. Les dictionnaires TypeScript portent les valeurs rendues ; ce document porte les textes de référence et leurs statuts, sans recopier chaque libellé administratif.
+
+## Signature et accroche
+
+La signature validée reste identique dans les deux langues : **Think higher. Build better.** Elle ne remplace pas l’accroche principale.
+
+| Français | Anglais validé |
+|---|---|
+| La technologie ne vaut que par ce qu’elle change. | **Technology is defined by the change it creates.** |
+
+
+L’accent visuel porte sur « change. » en français et « change » en anglais, même si ce mot n’est pas le dernier en anglais.
+
+## Textes institutionnels actuels
+
+**Français approuvé ; anglais proposé.** La description d’accueil sert également aux métadonnées.
+
+| Français | Anglais proposé |
+|---|---|
+| À propos | About us |
+| Nos expertises | Our expertise |
+| Nos produits | Our products |
+| Travailler avec nous | Work with us |
+| Découvrir nos expertises | Explore our expertise |
+| Nous concevons et modernisons les plateformes de données sur lesquelles votre entreprise s’appuie pour piloter ses activités et prendre ses décisions. | We design and modernize the data platforms your business relies on to run its operations and make decisions. |
+| À propos de DOELYS | About DOELYS |
+| Nous abordons chaque projet avec une vision qui dépasse sa seule mise en service. Notre exigence repose sur des choix techniques réfléchis, une exécution rigoureuse et la volonté de construire des systèmes fiables, durables et capables d’évoluer avec les besoins de votre entreprise. | We approach every project with a vision that extends beyond deployment. Our standards are built on sound technical decisions, rigorous execution, and a commitment to building reliable, lasting systems that can evolve with the needs of your business. |
+| Architecture data | Data architecture |
+| Des architectures de données conçues pour répondre aux exigences de votre entreprise et accompagner durablement son évolution. | Data architectures designed to meet your business requirements and support its long-term development. |
+| Ingénierie des données | Data engineering |
+| Des plateformes, des produits et des pipelines de données modernes, développés pour fonctionner à l’échelle de votre organisation. | Modern data platforms, products, and pipelines built to operate at the scale of your organization. |
+| Modernisation des systèmes | Systems modernization |
+| La refonte et la migration de vos systèmes de données existants, avec une maîtrise des performances et de la continuité des opérations. | Redesigning and migrating your existing data systems while maintaining performance and operational continuity. |
+| Analytique et décision | Analytics and decision-making |
+| Des solutions d’analyse qui permettent à votre entreprise d’exploiter pleinement ses données, d’améliorer son pilotage opérationnel et d’éclairer ses décisions stratégiques. | Analytics solutions that help your business get full value from its data, improve operational management, and inform strategic decisions. |
+| Intelligence artificielle | Artificial intelligence |
+| Des applications d’intelligence artificielle conçues pour vos environnements professionnels et intégrées à vos systèmes de production. | Artificial intelligence applications designed for your business environments and integrated into your production systems. |
+| Gouvernance et qualité des données | Data governance and quality |
+| Des pratiques et des outils pour garantir la fiabilité, la cohérence et la maîtrise de vos données au sein de votre organisation. | Practices and tools to ensure the reliability, consistency, and effective management of data across your organization. |
+| Confiez-nous votre projet | Entrust us with your project |
+| Nous prenons en charge la conception, le développement et la réalisation de votre projet, avec une responsabilité sur l’ensemble de la mission. | We take care of your project’s design, development, and delivery, taking responsibility for the entire engagement. |
+| Renforcez vos équipes | Strengthen your teams |
+| Nous mobilisons notre expertise technique pour accompagner vos équipes et intervenir sur des missions ciblées. | We bring our technical expertise to support your teams and take on targeted assignments. |
+
+## Restovaer
+
+| Français | Anglais |
+|---|---|
+| Plateforme d’analyse commerciale pour la restauration | Restaurant sales analytics platform |
+| Restovaer est une plateforme développée par DOELYS qui permet aux restaurateurs d’exploiter leurs données de caisse pour mieux comprendre leurs ventes, suivre leurs performances et piloter leur activité. | Restovaer is a platform developed by DOELYS that helps restaurant owners use their point-of-sale data to better understand sales, track performance, and run their business. |
+| Découvrir Restovaer | **Explore Restovaer** |
+| Produit DOELYS | DOELYS product |
+| Plateforme d’analyse commerciale | Sales analytics platform |
+
+## Parlons de votre projet
+
+| Français | Anglais |
+|---|---|
+| Parlons de votre projet | Let’s talk about your project |
+| Échangeons sur vos ambitions et donnons forme à votre projet. | **Let’s discuss your ambitions and bring your project to life.** |
+| Votre nom | Your name |
+| Votre adresse e-mail | Your email address |
+| vous@entreprise.com | you@company.com |
+| En quelques mots, votre projet | Tell us briefly about your project |
+| Présentez brièvement votre besoin... | Briefly describe what you need... |
+| Envoyer ma demande | **Submit request** |
+| Envoi en cours… | Submitting… |
+| Votre demande a bien été reçue. | **Your request has been received.** |
+| Votre demande n’a pas pu être envoyée. Réessayez ou utilisez le moyen de contact indiqué. | Your request could not be submitted. Please try again or use the contact information provided. |
+
+## Pied de page et accessibilité
+
+| Français | Anglais |
+|---|---|
+| Mentions légales | Legal notice |
+| Politique de confidentialité | Privacy policy |
+| Aller au contenu | Skip to main content |
+| Navigation principale | Main navigation |
+| Navigation mobile | Mobile navigation |
+| Navigation de pied de page | Footer navigation |
+| DOELYS, retour à l’accueil | DOELYS home |
+| Ouvrir le menu | Open menu |
+| Fermer le menu | Close menu |
+| Fermer la fenêtre de contact | Close contact window |
+| Retour en haut de page | Back to top |
+| Visuel de marque Restovaer, produit développé par DOELYS ; ce visuel ne représente pas une capture du logiciel. | Restovaer brand visual. Restovaer is a DOELYS product; this is not a software screenshot. |
+
+## Accusé de réception par e-mail
+
+**Statut : proposé en français et anglais, à valider avant publication.**
+
+| | Français | Anglais |
+|---|---|---|
+| Objet | Votre demande a bien été reçue | Your request has been received |
+| Message | Bonjour, nous avons bien reçu votre demande. | Hello, we have received your request. |
+
+## Textes ajoutés pendant le développement
+
+**Statut :** à valider, en français comme en anglais. Ni la V9 ni le cahier des charges ne fournissent ces textes.
+
+### Interface
+
+| Français | Anglais |
+|---|---|
+| EN, lien vers l'autre langue dans l'en-tête | FR |
+| English, même lien dans le menu mobile | Français |
+| Arrêter les animations | Stop animations |
+| Reprendre les animations | Resume animations |
+| (nouvelle fenêtre), lu après « Restovaer » par les lecteurs d'écran | (opens in a new window) |
+| DOELYS — Think higher. Build better., titre de l'accueil dans l'onglet | Identique |
+
+### Formulaire
+
+| Français | Anglais |
+|---|---|
+| Indiquez votre nom (2 à 120 caractères). | Enter your name (2 to 120 characters). |
+| Indiquez une adresse e-mail valide. | Enter a valid email address. |
+| Décrivez votre projet en 10 à 3 000 caractères. | Describe your project in 10 to 3,000 characters. |
+| Vous avez envoyé plusieurs demandes en peu de temps. Réessayez plus tard. | You have submitted several requests in a short time. Please try again later. |
+| Vos données servent uniquement à traiter votre demande. | Your data is used only to handle your request. |
+
+### Page 404
+
+| Français | Anglais |
+|---|---|
+| Page introuvable | Page not found |
+| Cette page n’existe pas ou a été déplacée. | This page does not exist or has moved. |
+| Retour à l’accueil | Back to home |
+
+### Pages légales
+
+Les sections vides attendent les informations listées dans les [points ouverts](roadmap.md#points-ouverts).
+
+| Français | Anglais |
+|---|---|
+| À compléter avant la mise en ligne. | To be completed before launch. |
+| Éditeur du site | Site publisher |
+| Responsable de la publication | Publication manager |
+| Hébergement | Hosting |
+| Données collectées | Data we collect |
+| Lorsque vous nous contactez, nous enregistrons votre nom, votre adresse e-mail, votre message, la langue du site et la date de votre demande. Nous conservons aussi un code calculé à partir de votre adresse IP, sans enregistrer l’adresse elle-même. | When you contact us, we store your name, email address, message, site language, and the date of your request. We also keep a code derived from your IP address, without storing the address itself. |
+| Utilisation | How we use it |
+| Ces données servent uniquement à traiter votre demande et à protéger le formulaire contre les abus. Elles ne sont utilisées à aucune fin publicitaire. | We use this data only to handle your request and protect the form from abuse. It is never used for advertising. |
+| Destinataires | Recipients |
+| Votre demande est transmise à DOELYS par e-mail. Le service Resend assure l’envoi de ces messages. | Your request is sent to DOELYS by email. Resend delivers these messages. |
+| Durée de conservation | Retention period |
+| Vos droits | Your rights |
+| Cookies | Cookies |
+| Ce site n’utilise ni cookie ni outil de mesure d’audience. | This site uses no cookies and no audience measurement. |
+
+## Newsletter
+
+**Texte français fourni par le responsable :**
+
+**Newsletter**
+
+Recevez nos analyses, publications et perspectives sur l’ingénierie des données et les évolutions technologiques.
+
+Le formulaire compact est intégré en local. Consentement, résultats, confirmation et désabonnement sont centralisés dans `frontend/content/newsletter-fr.ts` et `newsletter-en.ts` ; les textes d’e-mails sont dans `backend/app/services/newsletter_render.py`. Ces propositions FR/EN doivent être approuvées avant ouverture publique. Version du consentement local : `2026-12-07` ; toute modification de sa formulation exige une nouvelle version.
+
+| Texte proposé | Français | Anglais |
+|---|---|---|
+| Consentement non précoché | J’accepte de recevoir la newsletter DOELYS. Je peux me désabonner à tout moment. | I agree to receive the DOELYS newsletter. I can unsubscribe at any time. |
+| Demande enregistrée, sans affirmer la remise d’un e-mail | Merci. Votre demande a été prise en compte. Si cette adresse peut être inscrite, elle devra être confirmée par e-mail avant de recevoir la newsletter. | Thank you. Your request has been recorded. If this address can be subscribed, it must be confirmed by email before receiving the newsletter. |
+
+La confirmation expire après 48 heures ; ouvrir le lien seul n’active rien. Le texte d’expiration figure dans les deux e-mails. Un envoi local capturé reste une simulation, même après activation d’un abonné de test.
+
+## Interfaces complémentaires
+
+| Textes | Emplacements de référence | Statut |
+|---|---|---|
+| Navigation Entreprise, footer, Publications et Carrières vides | `frontend/content/institutional-fr.ts`, `institutional-en.ts` | Libellés français demandés conservés ; nouvelles phrases d’interface et anglais proposés |
+| Connexion, compte, session, permissions et audit | `frontend/content/admin-fr.ts`, `admin-en.ts` | FR/EN proposés |
+| Liste, détail, statuts et erreurs des contacts | `frontend/content/inquiries-fr.ts`, `inquiries-en.ts` | FR/EN proposés |
+| Administration des publications, auteurs, catégories et médias ; liste publique, recherche, article, suggestions, prévisualisation et états vides/erreurs | `frontend/content/editorial-fr.ts`, `editorial-en.ts` | FR/EN proposés |
+| Espace de rédaction : statuts, état d’enregistrement, barre d’outils, dialogues, panneau de réglages, erreurs de champ, gestion (archivage, restauration, suppression), filtres de liste et catalogue | `frontend/content/editorial-fr.ts`, `editorial-en.ts` (groupes `statuses` à `references`) | FR/EN proposés |
+| Nouveaux textes publics : « Sommaire », « À propos » (organisation), « Catégories », « {n} publications », « Exemple de code », « Tableau » | `frontend/content/editorial-fr.ts`, `editorial-en.ts` | FR/EN proposés |
+| Libellés des événements éditoriaux du journal | `frontend/content/admin-fr.ts`, `admin-en.ts` | FR/EN proposés |
+| Newsletter : formulaire, confirmation, désabonnement, abonnés, rédaction/aperçu/test/programmation/suivi des campagnes | `frontend/content/newsletter-fr.ts`, `newsletter-en.ts` | FR/EN proposés, à valider localement puis avant ouverture publique |
+| E-mails newsletter : confirmation, signature, désabonnement et mention d’envoi de test | `backend/app/services/newsletter_render.py` | FR/EN proposés ; même rendu pour aperçu et envoi |
+| Permission « Suppression définitive des publications » / « Permanent deletion of publications » | `frontend/content/admin-fr.ts`, `admin-en.ts` | FR/EN proposés |
+| Catégories de référence | Migrations `0005_add_editorial_publications.py` et `0006_editorial_workspace.py` | Noms français de la feuille de route ; noms anglais fournis par le responsable ; adresses anglaises validées (tableau ci-dessous) |
+
+| Catégorie | Nom anglais (fourni) | Adresse anglaise (validée) |
+|---|---|---|
+| Ingénierie des données | Data Engineering | `data-engineering` |
+| Architecture et infrastructures | Architecture & Infrastructure | `architecture-infrastructure` |
+| Intelligence artificielle | Artificial Intelligence | `artificial-intelligence` |
+| Analyses et perspectives | Insights & Perspectives | `insights-perspectives` |
+| Actualités DOELYS | DOELYS News | `doelys-news` |
+| Retours d’expérience | Lessons Learned | `lessons-learned` |
+| Vitrine, formulaire public, accessibilité et pages légales | `frontend/content/fr.ts`, `en.ts` | Selon les validations et exceptions de ce document |
+| Accusés de réception | `backend/app/services/emails.py` | Textes proposés ci-dessus |
+
+La mention légale « aucun cookie » est encore proposée : elle doit être précisée pour tenir compte des cookies techniques de l’administration. Les informations légales et durées manquantes sont suivies dans les [points ouverts](roadmap.md#points-ouverts).

@@ -1,174 +1,32 @@
+# DOELYS — Agent instructions
 
-# DOELYS — Project Instructions
+## References and documentation
 
-## 1. Project overview
+Read the relevant reference before changing the project:
+- `docs/architecture.md`: technical architecture, structural decisions, security and operations.
+- `docs/roadmap.md`: functional scope, delivered/planned features and open questions.
+- `docs/contenus.md`: French/English editorial reference and approval status.
 
-DOELYS is a technology company specializing in
-enterprise data platforms and data engineering.
+Keep exactly these three main Markdown documents in `docs/`. Preserve `docs/api/openapi.json`, the technical READMEs and original design/specification assets. Update existing documents; do not create any new Markdown file without the project owner's explicit authorization, including per-module, per-lot, validation or intervention reports. Send progress, actual test results and proposed Conventional Commit messages directly in the conversation.
 
-Motto: Think higher. Build better.
+Record missing or contradictory requirements in the open questions section of `docs/roadmap.md`; do not invent requirements or change approved specifications without authorization. Propose documentation deletions before executing them unless already explicitly authorized. Changes to agent instructions require the project owner's explicit authorization. Tool-specific files must refer here rather than repeat project rules.
 
-The current project is the official corporate website
-of DOELYS, designed to be scalable, maintainable,
-accessible and production-ready.
+## Scope and implementation
 
-## 2. Architecture
+- Communicate with the project owner in French. Write source identifiers, technical comments and commit messages in English.
+- Preserve the approved stack and frontend/backend independence. Consult the architecture before structural changes; justify new dependencies and avoid unnecessary infrastructure.
+- Preserve approved French wording and meaning; publish English only after approval. Keep translated UI, metadata and errors centralized and equivalent.
+- Follow the approved visual references and responsive/accessibility requirements. Preserve Marine & Arctic Blue; do not introduce green, redesign approved interfaces without permission, or invent claims, clients, metrics, offers or product functionality.
+- Use strict TypeScript and modular components. Separate UI, content and application logic; centralize tokens and server-side API access, limit client rendering and handle relevant loading/empty/error/success states.
+- Separate backend routes, services and validation; validate external inputs, return consistent errors/status codes and keep OpenAPI current.
+- Keep secrets server-side and out of Git, responses and logs. Maintain placeholder environment examples, least privilege and explicit CORS policy; never disable a security control to bypass an error.
 
-The project follows a monorepo structure with two
-independent applications:
+## Workflow and verification
 
-- frontend/: web application and user experience.
-- backend/: API, business logic and server-side services.
-- docs/: project documentation and specifications.
+Understand the requirement, inspect relevant files, state a short plan for significant work, implement only the authorized scope and run the relevant configured checks. Obtain approval for major architectural decisions. Preserve existing uncommitted changes and other contributors' work.
 
-The frontend and backend must remain independently
-developable, testable and deployable.
+Add meaningful tests for important business logic and API validation/error handling. Check FR/EN, keyboard access, responsive behavior and reduced motion where affected. Report failures and unresolved issues; never claim an unexecuted check passed. Never send real emails in development or tests. Commands are in the technical READMEs; operational safeguards are in `docs/architecture.md`.
 
-Do not merge them into a single full-stack application.
-
-The technology stack is approved. Read before changing it:
-
-- docs/architecture/architecture.md: how the parts work.
-- docs/architecture/decisions.md: choices and reasons.
-
-README.md gives the commands to run the project.
-
-Do not introduce unnecessary infrastructure,
-dependencies or architectural complexity.
-
-## 3. Internationalization
-
-The website must support French and English
-from the beginning of development.
-
-- Do not rewrite approved French content.
-- Do not publish English content before its approval.
-- Centralize translated content.
-- Avoid hardcoded user-facing text in components.
-- Translate navigation, forms, metadata and errors.
-- Preserve the meaning of approved editorial content.
-- Ensure both languages provide equivalent features.
-
-Source code, identifiers, technical comments and
-commit messages should be written in English.
-
-Communicate with the project owner in French.
-
-## 4. Documentation
-
-The docs/ directory is the source of truth.
-Start from its index, docs/README.md.
-
-Consult the relevant documentation before implementing
-a feature or modifying an existing interface.
-
-If documentation is missing, outdated or contradictory,
-report the issue instead of inventing requirements,
-and record it in docs/architecture/points-ouverts.md.
-
-Do not modify approved specifications or business
-requirements without explicit authorization.
-
-## 5. Design and user experience
-
-Use the approved DOELYS V9 refined prototype
-as the visual implementation reference.
-
-Preserve the Marine & Arctic Blue design direction.
-
-- Prioritize visual coherence and readability.
-- Respect approved typography, colors and spacing.
-- Build responsive interfaces.
-- Ensure keyboard accessibility.
-- Optimize performance on low-end devices.
-- Respect reduced-motion preferences.
-- Avoid generic SaaS layouts and unnecessary effects.
-- Do not introduce green into the brand identity.
-- Do not invent clients, metrics or business claims.
-
-The final logo remains subject to approval.
-
-Do not redesign approved interfaces without permission.
-
-## 6. Frontend engineering
-
-- Use strict TypeScript.
-- Build modular and reusable components.
-- Separate UI, content and application logic.
-- Centralize design tokens.
-- Centralize API communication.
-- Minimize unnecessary client-side rendering.
-- Handle loading, empty, success and error states.
-- Keep secrets and private credentials on the server.
-
-## 7. Backend engineering
-
-- Separate API routes, services and validation.
-- Validate all incoming data.
-- Keep business logic independent of API handlers.
-- Use appropriate HTTP status codes.
-- Return consistent error responses.
-- Document API contracts.
-- Use environment variables for configuration.
-- Never expose sensitive information in responses.
-
-## 8. Security
-
-- Never commit secrets, tokens or passwords.
-- Maintain .env.example with placeholder values.
-- Validate and sanitize external inputs as appropriate.
-- Apply least-privilege access.
-- Configure CORS with explicit allowed origins.
-- Avoid exposing sensitive information in logs.
-- Do not disable security controls to bypass errors.
-
-Request approval before destructive operations,
-production deployments or external service changes.
-
-## 9. Git and version control
-
-- Maintain a single Git repository at the project root.
-- Do not create nested Git repositories.
-- Keep the main branch stable.
-- Use feature branches for significant changes.
-- Follow Conventional Commits.
-- Keep changes focused and reviewable.
-- Preserve existing uncommitted user changes.
-
-Do not commit, push, merge, force-push or rewrite
-Git history without explicit authorization.
-
-## 10. Testing and quality
-
-- Follow the configured linting and formatting rules.
-- Add tests for important business logic.
-- Test API validation and error handling.
-- Verify responsive behavior.
-- Verify French and English functionality.
-- Run relevant tests after changes.
-- Report failing tests and unresolved issues.
-- Never claim that unexecuted tests have passed.
-- Never send real emails in development or tests.
-
-## 11. Working methodology
-
-Before implementing a significant change:
-
-1. Understand the requirement.
-2. Inspect relevant existing files and documentation.
-3. Identify affected components and dependencies.
-4. Propose a concise implementation plan.
-5. Obtain approval for major architectural decisions.
-6. Implement the authorized scope.
-7. Run relevant checks and tests.
-8. Summarize changes and remaining issues.
-
-Do not expand the requested scope without approval.
-
-Do not overwrite another agent's work or revert
-existing changes without authorization.
-
-Favor simple, maintainable solutions over
-premature abstraction.
+Maintain one repository at the project root and a stable main branch; use feature branches for significant changes. Do not commit, push, merge, force-push or rewrite history without explicit authorization. Request approval before destructive operations, production deployments or external service changes unless the specific action is already authorized.
 
 The project owner has final decision authority.

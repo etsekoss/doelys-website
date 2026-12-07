@@ -1,0 +1,295 @@
+# Architecture technique et exploitation
+
+Référence technique du projet. Le périmètre et les points ouverts sont dans la [roadmap](roadmap.md) ; les textes et validations éditoriales dans les [contenus](contenus.md). Les commandes courantes de développement restent dans les README [racine](../README.md), [frontend](../frontend/README.md) et [backend](../backend/README.md).
+
+## Composants et frontières
+
+```mermaid
+flowchart LR
+    V[Visiteur ou administrateur] --> N[Next.js]
+    N --> A[FastAPI]
+    A --> P[(PostgreSQL)]
+    W[Worker] --> P
+    W --> R[Resend ou simulation locale]
+```
+
+| Composant | Responsabilité | Source |
+|---|---|---|
+| Next.js / React / TypeScript | Pages publiques, administration et formulaires transmis côté serveur | `frontend/` |
+| FastAPI / Pydantic | Authentification, permissions, validation et services métier | `backend/app/` |
+| PostgreSQL / SQLAlchemy / Alembic | Contacts, outbox, comptes, sessions, audit, publications et migrations | `backend/app/models.py`, `backend/migrations/` |
+| Volume `editorial-media` | Images éditoriales réencodées, lues uniquement par l’API | `compose.yaml` |
+| Worker | E-mails en attente et reprises | `backend/app/worker.py` |
+| Docker Compose | Pile locale, migrations avant API/worker et tests navigateur à la demande | `compose.yaml` |
+
+Les applications frontend et backend restent développables, testables et déployables indépendamment. Les services métier sont séparés des routes et de la validation.
+
+Next.js détient le jeton technique API ; aucun navigateur n’appelle directement FastAPI. Seul le worker reçoit la configuration Resend. La clé de chiffrement des facteurs administrateur est réservée à l’API, jamais passée à Next.js ou au worker. Les secrets locaux sont ignorés par Git et exclus des images.
+
+## Décisions structurantes
+
+| Choix retenu | Raison |
+|---|---|
+| PostgreSQL et migrations versionnées dès le départ | Persistance, validation des évolutions et reprise des données existantes |
+| Serveur Next.js comme seul appelant API | Garder les communications privées hors du navigateur ; aucune origine CORS nécessaire |
+| Outbox transactionnelle et worker dédié | Enregistrer demande et e-mails ensemble, confirmer sans attendre le fournisseur |
+| Pas de Redis, Celery, CMS externe ou moteur de recherche supplémentaire | Couvrir le besoin sans infrastructure inutile |
+| Français/anglais avec préfixes de langue et dictionnaires typés | Fonctionnalités équivalentes, textes centralisés et validations explicites |
+| Pages publiques actuelles statiques, administration dynamique | Limiter le coût de rendu public tout en assurant des accès privés actualisés |
+| Futurs contenus éditoriaux en PostgreSQL, rendus sans reconstruction | Publier ou retirer depuis le back-office sans modifier le code |
+| Authentification locale, Argon2id, TOTP et sessions révocables | Accès autonome sans fournisseur d’identité externe ni compte par défaut |
+| Permissions backend et navigation latérale progressive | Vérifier les droits et n’afficher que les modules livrés |
+| POST natif pour traitement privé et déconnexion | Fonctionner sans scripts et abandonner l’état client privé après mutation |
+| Accusé de réception sans texte libre saisi | Éviter l’envoi de contenu arbitraire depuis le domaine DOELYS à une adresse tierce |
+| Déduplication métier pendant dix minutes | Couvrir double clic et réponse réseau perdue sans empêcher une relance ultérieure |
+| Envoi simulé par défaut | Développer et tester sans destinataire réel |
+| Stockages distincts pour médias et CV ; quarantaine/ClamAV local au recrutement | Conserver la frontière public/privé et analyser les documents sans tiers |
+| Éditeur Tiptap 3 (ProseMirror, MIT) chargé seulement sur la page d’édition ; contenu stocké en blocs JSON DOELYS | Édition riche sans HTML stocké ; schéma strict au collage ; ni le site public ni l’API ne dépendent de la bibliothèque |
+| Coloration du code par lowlight/highlight.js, rendue côté serveur | Même grammaire dans l’éditeur et l’article ; classes colorées par nos jetons, sans JavaScript public |
+
+Les règles détaillées des modules futurs, dont les PDF de 5 Mo au maximum, sont dans la roadmap. Toute nouvelle dépendance doit être justifiée, compatible et verrouillée ; aucune fusion en application full-stack n’est prévue.
+
+## Frontend et accessibilité
+
+| Emplacement | Contenu |
+|---|---|
+| `app/[locale]/` | Pages FR/EN, métadonnées et routes de formulaires |
+| `content/` | Dictionnaires publics, institutionnels et administratifs de même structure FR/EN |
+| `components/` | Interface publique et administrative ; animations dans `scenes/` |
+| `app/globals.css`, `app/styles/` | Jetons Marine & Arctic Blue et styles par partie d’interface |
+| `images/` | Trois photos décoratives approuvées, optimisées avec `next/image` |
+| `lib/` | Accès API exclusivement serveur, sécurité, navigation et animations |
+| `proxy.ts` | Choix initial de la langue |
+| `e2e/` | Parcours navigateur et contrôles d’accessibilité |
+
+L’accueil, les pages légales, le contact et l’état vide Carrières sont générés à la compilation. La liste et les pages des publications, leurs images et le sitemap sont rendus à chaque requête avec des données fraîches, sans reconstruction ni cache partagé. L’administration est rendue à chaque accès, sans cache partagé, avec `noindex` et sans entrée dans le sitemap.
+
+Le menu Entreprise utilise une divulgation native, transformée en accordéon dans le dialogue mobile. Les destinations et profils sociaux sont centralisés. Le sélecteur de langue conserve la page équivalente, y compris le détail d’un contact privé. Le menu compact s’applique jusqu’à 1100 px pour éviter les débordements FR/EN.
+
+La V9 reste la référence d’identité, complétée par les compositions et le footer approuvés. Les photos gardent leur ratio, sans retouche ni recadrage ; elles ne représentent pas les véritables bureaux ou collaborateurs de DOELYS. Restovaer reste un produit DOELYS, sans interface inventée.
+
+Les animations partagent une horloge et ne tournent que lorsqu’elles sont visibles. Elles sont arrêtées sous 821 px, en préférence de mouvement réduit ou sur un appareil détecté trop lent ; une image fixe les remplace. La commande utilisateur reste disponible là où les animations sont actives.
+
+Les formulaires fonctionnent sans JavaScript : contact sur une page dédiée, connexion rendue côté serveur, POST natifs pour déconnexion et traitement des contacts. Les pages privées attendent leurs données sans imposer de chargement dépendant des scripts. La limitation de la 404 sans scripts est suivie dans les [points ouverts](roadmap.md#points-ouverts). `cacheComponents` n’est pas activé : cette option avait perturbé les réponses 404.
+
+## Données, API et sécurité
+
+Le [contrat OpenAPI](api/openapi.json), exporté depuis FastAPI, décrit routes, schémas, champs et codes HTTP ; la version locale interactive est sur <http://localhost:8000/docs>. Mettre l’export à jour avec les évolutions, sans recopier ses schémas dans des tableaux Markdown. Les migrations sont la référence du schéma ; elles restent additives autant que possible et sont vérifiées avec des données antérieures sur une base dédiée.
+
+### Contacts et outbox
+
+1. Next.js transmet demande, jeton technique et adresse du visiteur à `POST /v1/inquiries`.
+2. FastAPI enregistre demande et deux e-mails (notification et accusé de réception) dans une transaction.
+3. La réception est confirmée dès l’enregistrement, indépendamment du fournisseur.
+4. Le worker traite l’outbox et conserve l’état d’envoi.
+
+`inquiries` contient demandes et statut de traitement. `outbox_emails` conserve statut d’envoi, tentatives, prochaine reprise, erreur et identifiant fournisseur. Le traitement administratif d’un contact ne modifie pas son outbox et n’envoie aucun e-mail. La suppression en base d’une demande entraîne celle de ses e-mails ; aucune suppression n’est exposée dans l’interface actuelle.
+
+Une nouvelle réception répond 201 ; un rejeu identique sur tous les champs métier dans les dix minutes répond 200 avec le même identifiant et aucun nouvel e-mail. Une relance ultérieure peut créer une nouvelle demande. La validation refuse champs supplémentaires, données invalides et champ piège rempli. Les limites s’appliquent aux nouvelles demandes par visiteur et par adresse e-mail ; un rejeu ne compte pas.
+
+Next.js prend la dernière valeur de `X-Forwarded-For`, que le proxy doit ajouter correctement. L’adresse IP devient une empreinte HMAC de réseau IPv4 /32 ou IPv6 /64, sans conservation de l’adresse brute. Les limites configurables et exemples d’environnement restent dans le backend.
+
+Les erreurs suivent `{code, fields}`, traduit par le frontend. Les corps API sont limités à 32 Ko ; les refus incluent jeton invalide (401), longueur requise absente (411), taille excessive (413), validation (422), limitation (429) et indisponibilité (503).
+
+### Authentification et sessions
+
+Les tables `admin_users`, `admin_sessions`, `admin_recovery_codes`, `admin_login_buckets` et `admin_audit_events` portent les accès et leur suivi, indépendamment des demandes. Les mots de passe utilisent Argon2id ; les secrets TOTP sont chiffrés ; les jetons de session/CSRF et codes de récupération aléatoires sont uniquement conservés hachés.
+
+Les routes `/v1/admin` exigent le Bearer technique ; les routes authentifiées exigent aussi `X-Admin-Session` et les mutations `X-CSRF-Token`. Next.js construit ces en-têtes sans proxy générique contrôlable par le navigateur. Les réponses privées sont `no-store`. Chaque accès revérifie session, délais, état du compte et permission.
+
+La connexion exige mot de passe et TOTP neuf ou récupération inutilisée. Le refus reste générique : nom inconnu, mauvais mot de passe et mauvais facteur ne sont pas distingués. Le TOTP utilise des pas de 30 secondes, une tolérance d’un pas de part et d’autre et le rejet transactionnel des compteurs déjà utilisés. Un code de récupération n’est consommé qu’une fois et révoque les autres sessions du compte.
+
+Les sessions sont renouvelées à la connexion, révocables et soumises aux délais absolu et d’inactivité. Les limites par nom et empreinte réseau incluent les noms inconnus et sont partagées en PostgreSQL. Aucun compte par défaut ni inscription publique. Les changements de mot de passe, facteur, rôle ou état révoquent toutes les sessions. Le dernier administrateur actif ne peut pas être désactivé ou rétrogradé.
+
+Next.js vérifie l’origine exacte des mutations et le CSRF du formulaire, également vérifié par l’API. Les POST natifs de déconnexion et de statut sont bornés à 2 Ko, même sans `Content-Length`. Une panne API ne doit pas être présentée comme une révocation ou modification réussie. Une session déjà expirée peut être effacée localement.
+
+Les cookies sont `HttpOnly`, `SameSite=Strict`, et `Secure` avec préfixe `__Host-` en HTTPS. HTTP exige l’option explicite de développement et une adresse de boucle locale configurée dans `SITE_URL` ; HTTP non local est refusé. Le CSRF peut apparaître dans un formulaire privé, contrairement au mot de passe, secret TOTP et jeton de session. `robots.txt` et `noindex` ne remplacent jamais l’authentification.
+
+### Permissions et traitement des contacts
+
+| Rôle | Domaines autorisés |
+|---|---|
+| `admin` | Comptes, audit et tous les modules métier, dont la suppression définitive des publications (`publication_deletion`) |
+| `editor` | Publications et médias : création, modification, publication, archivage et restauration, sans suppression définitive |
+| `marketing` | Abonnés et campagnes |
+| `recruiter` | Offres, candidatures et CV |
+
+Audit, contacts, publications et médias disposent actuellement d’écrans métier ; les autres permissions réservent les domaines prévus. La navigation latérale ne présente que les modules livrés et autorisés. Masquer un lien ne remplace pas un contrôle API. Après le contrôle de session, une publication ou une demande inexistante ou supprimée répond par un vrai statut 404 (fichier `not-found.tsx` du segment) ; un visiteur non connecté est d’abord redirigé vers la connexion.
+
+La permission `inquiries`, réservée à `admin`, est nécessaire pour liste, détail et statut, y compris pour un UUID inexistant. La liste est triée par date décroissante puis UUID décroissant, filtrable par statut/type et paginée (20 par défaut, 50 au maximum). Elle n’expose pas le message ; le détail l’ajoute. Aucun DTO n’expose empreinte réseau ou données internes de l’outbox.
+
+Statuts : `new`, `in_progress`, `closed` ; types : `contact`, `quote`. Tous les passages de statut sont permis, y compris la réouverture. Le corps strict contient `status` et `expected_status`. Un verrou de ligne protège le changement ; si le statut courant a changé depuis, répondre 409. Répéter une opération vers le statut déjà courant est sans effet.
+
+Le changement et l’événement `inquiry_status_changed` sont atomiques. L’audit conserve acteur et `target_id` UUID nullable sans nom, adresse, message ni empreinte réseau. Aucun envoi ni changement de l’outbox n’est déclenché. Il n’existe pas de suppression, réponse par e-mail ou export des contacts.
+
+Les refus distinguent authentification (401), permission/CSRF (403), demande absente (404), conflit (409), validation (422) et indisponibilité (503). Les détails exacts des entrées sont dans OpenAPI.
+
+## Publications et médias éditoriaux
+
+Le module utilise des auteurs (personne ou organisation) et catégories administrables, des médias locaux privés et une identité d’article commune aux versions FR/EN. Chaque traduction possède un brouillon versionné et une copie publiée indépendante ; enregistrer un brouillon ne change jamais la version publique. Publier exige une confirmation éditoriale explicite dans la langue choisie, un titre/slug/description, auteur, catégorie traduite, couverture avec alternative, au moins un bloc et une alternative pour chaque image. Un refus répond 422 avec la liste des champs (`title`, `cover_alt`, `blocks.4.alt`…) ; un slug déjà publié ailleurs répond 409 `slug_taken`. L’instantané public conserve aussi les données d’auteur/catégorie : leurs modifications prennent effet après republication. La migration `0007` fait de l’auteur DOELYS une organisation et reporte ce seul type dans ses versions publiées, sans republication ni changement de révision ou de date.
+
+Statut par langue, calculé par l’API : `draft` (jamais publiée ou retirée), `published`, `changed` (brouillon modifié depuis la publication, d’après `published_revision`) et `archived`. Archiver retire toutes les versions publiques et rend la publication non modifiable ; restaurer la repasse en brouillon, brouillons intacts. La suppression définitive n’est possible que pour une publication archivée, avec confirmation, et reste réservée aux administrateurs (permission `publication_deletion`, vérifiée par l’API et par les routes Next.js) ; elle supprime traductions et redirections, journalise l’opération et laisse les images dans la médiathèque. Auteurs et catégories ne sont supprimables que s’ils ne sont référencés par aucun brouillon ni instantané (409 `in_use` sinon). La migration `0006` ajoute ces colonnes et la table `publication_redirects` sans réécrire les contenus existants ; une publication déjà publiée est reprise avec le statut `published`.
+
+Quand une version republiée change de slug, l’ancien est enregistré dans `publication_redirects` (clé langue + slug, suppression en cascade). `GET /v1/editorial/redirects/{langue}/{slug}` renvoie le slug actuel seulement si la cible est publiée : pas de chaîne de redirections, et un slug repris par une publication en ligne n’est plus redirigé. La page Next.js répond alors par une redirection permanente 308, traitée comme une 301 par les moteurs ; ce code est retenu par le responsable.
+
+Les routes privées sous `/v1/admin/editorial` exigent la permission `publications` ou `media`, avec session et CSRF pour les mutations ; la suppression définitive exige en plus `publication_deletion`. Les écritures transmettent une révision attendue et répondent 409 en cas de conflit. Un enregistrement identique au brouillon courant n’incrémente pas la révision ; l’événement `publication_draft_saved` est regroupé par acteur, publication et quart d’heure. La liste privée accepte `q`, `status`, `category` et `locale` ; les archives n’y figurent qu’avec le filtre correspondant. Prévisualisations authentifiées et médias privés restent sans cache et hors indexation. La mise à la une est unique par langue, modifiée dans une transaction ; le retrait d’une traduction conserve son brouillon.
+
+Les lectures `/v1/editorial` gardent le Bearer technique serveur et exposent uniquement les traductions publiées. Liste paginée, recherche et filtre catégorie sont combinables ; les suggestions et liens de traduction n’utilisent que des versions publiques. Les catégories publiques sont dérivées des instantanés publiés. Un média est accessible publiquement seulement s’il est référencé par un instantané publié dans cette langue ; le retrait supprime cet accès s’il n’est plus utilisé ailleurs.
+
+Format de contenu (version 2) : paragraphe et citation contiennent des segments de texte `{text, bold, italic, code, href}` ; les listes ont un niveau et des éléments enrichis ; s’ajoutent titres de niveau 2/3, image, code avec langage et tableau (`caption`, `header_row`, au plus 30 lignes × 8 colonnes, rectangulaire, sans fusion). `href` n’accepte que HTTP(S) sans identifiants ou un chemin local `/…`. Les anciennes formes (`text`, éléments de liste en chaînes, bloc `link`) sont normalisées à la lecture sans réécrire le JSON stocké ; l’éditeur convertit un bloc `link` en paragraphe lié. Clés inconnues, booléens non stricts, HTML et protocoles dangereux sont refusés. Au plus 250 blocs par brouillon.
+
+Les images JPEG/PNG/WebP sont limitées à 5 Mo et 12 mégapixels, décodées puis réencodées en WebP sans métadonnées ; SVG et animations sont refusés. Un volume éditorial est réservé à l’API ; aucun média reçu n’est copié dans `frontend/public`. Pillow assure le décodage et `python-multipart` la réception. Les requêtes éditoriales JSON sont bornées à 512 Ko par l’API et 600 Ko par la route Next.js, les transferts à 5 Mo plus une petite enveloppe multipart ; les limites existantes du contact et de la connexion restent inchangées.
+
+### Espace de rédaction
+
+La page `/{fr,en}/admin/publications/{id}` charge les données côté serveur puis un composant client : barre d’actions collante (langues et statuts, état d’enregistrement annoncé en `aria-live`, aperçu, publication, menu archiver/retirer/supprimer), zone d’écriture et panneau de réglages (statut, adresse, auteur, catégorie, couverture, SEO, liste de contrôle). Sans JavaScript, un message indique que l’éditeur en a besoin. Tiptap, ProseMirror et lowlight ne sont chargés que sur cette page.
+
+- Le navigateur convertit le document de l’éditeur en blocs DOELYS (`lib/editorial-document.ts`, testé par `node --test`) ; l’API reste l’autorité de validation. Seules les marques et nœuds prévus sont conservés : un collage perd scripts, attributs, images distantes ou `data:` et liens dangereux. Les images collées ou déposées passent par l’import habituel.
+- Tab n’est jamais capturé ; Alt+Maj+↑/↓ et les boutons de la barre d’outils déplacent un bloc, en alternative à la poignée de glisser-déposer.
+- Enregistrement automatique 1,5 s après la dernière modification, au plus tard 10 s après la première, à la perte de focus ou au masquage de l’onglet ; une seule requête à la fois. Un 409 suspend l’enregistrement et propose de recharger ou de conserver sa version après confirmation explicite. Les modifications non enregistrées déclenchent l’avertissement de sortie ; les liens internes attendent l’enregistrement.
+- Slug et SEO suivent le titre et la description tant qu’ils n’ont pas été modifiés. Une adresse publiée modifiée est signalée avant republication. Les erreurs de publication s’affichent sous chaque champ.
+- Auteurs, catégories, couverture et images se créent ou s’importent dans des dialogues natifs, sans quitter l’éditeur.
+- `app/[locale]/admin/editorial/operations/route.ts` reçoit ces opérations en JSON : origine exacte, en-tête `X-CSRF-Token` et session vérifiés à chaque appel, permission `media` pour l’import. Liste et catalogue conservent les formulaires natifs.
+
+### Pages publiques
+
+| Adresse Next.js | Contenu |
+|---|---|
+| `/{fr,en}/publications` | Publication à la une (première page sans filtre), recherche intégrée `q`, catégories en liens avec `aria-current`, nombre réel de résultats, grille de 3/2/1 colonnes paginée par 12, états vides et indisponibilité |
+| `/{fr,en}/publications/{adresse}` | Article publié avec catégorie liée à la liste filtrée, sommaire à partir de trois titres de niveau 2, présentation de l’auteur ou de l’organisation, suggestions associées (même catégorie puis plus récentes, trois au maximum) ; ancienne adresse redirigée en 308 |
+| `/{fr,en}/publications/media/{id}` | Image publique transmise depuis l’API, `no-store` |
+| `/{fr,en}/admin/publications/{id}/preview` | Prévisualisation privée du brouillon ou de la version publiée |
+| `/{fr,en}/admin/editorial/media/{id}` | Image privée, session et permission `media` revérifiées à chaque accès |
+
+Les pages publiques n’appellent que `/v1/editorial` depuis le serveur Next.js. Le texte des blocs est rendu par React sans HTML interprété ni `dangerouslySetInnerHTML` ; un lien n’est produit que pour une adresse HTTP(S) ou un chemin local, même si une valeur stockée échappait à la validation, et un lien externe porte `rel="noopener noreferrer"`. La coloration du code ne garde que les classes `hljs-*` de l’arbre lowlight, rendues en `<span>`. Tableaux et blocs de code défilent dans une région focalisable. Les images éditoriales ne passent pas par l’optimiseur `next/image`, dont le cache conserverait une image après son retrait.
+
+Chaque article déclare son canonical, les `hreflang` des seules traductions publiées (avec `x-default` vers le français s’il existe), les métadonnées Open Graph de type article et des données structurées `Article` dont le caractère `<` est échappé ; l’auteur y est une `Person` ou une `Organization` selon son type. Les recherches, filtres et pages suivantes restent accessibles mais portent `noindex, follow`. Sans traduction publiée, le lien de langue mène à la liste de l’autre langue avec `?translation=missing`, qui affiche une indication.
+
+Le sitemap ajoute les traductions publiées lues dans `GET /v1/editorial/sitemap` (identifiant, langue, adresse et date de l’instantané, 10 000 entrées au maximum), regroupées par identité pour leurs alternatives linguistiques. Si l’API est indisponible, il conserve les pages fixes. Brouillons, prévisualisations, médias et administration n’y figurent jamais.
+
+Les schémas détaillés sont générés dans OpenAPI et les contrats sont vérifiés par les tests locaux. Aucune publication ou identité d’auteur fictive n’est ajoutée aux données publiques par défaut.
+
+## Newsletter, campagnes et événements e-mail
+
+La migration additive `0008` crée abonnés, compteurs de demandes, campagnes FR/EN et événements de livraison. Elle généralise l’outbox sans remplacer les anciens identifiants, références de contact, statuts, tentatives ni identifiants fournisseur. `0009` ajoute une copie du contenu de chaque e-mail de test ; les tests déjà présents reprennent la version disponible au moment de la migration, leur contenu historique exact ne pouvant pas être reconstitué.
+
+Les adresses sont nettoyées puis intégralement mises en minuscules, avec unicité PostgreSQL, sans équivalence propre à un fournisseur. Chaque demande exige consentement explicite et version connue, enregistre langue/date/empreinte réseau et reçoit la même réponse 202 pour éviter de révéler l’existence d’un abonné. Limite réseau configurable (5 demandes par heure par défaut, 100 dans Compose local) et au plus une confirmation par adresse en dix minutes, sous verrou transactionnel. États : `pending`, `active`, `unsubscribed`, `suppressed` ; seul `active` dans la langue choisie est éligible. Une réinscription exige de nouveau consentement et confirmation ; une adresse exclue par rebond/plainte reste exclue.
+
+Les jetons aléatoires de 32 octets sont hachés SHA-256. La confirmation est à usage unique et expire après 48 heures. Son GET affiche seulement la page ; un POST explicite active l’abonnement. Le secret nécessaire à l’e-mail reste temporairement dans l’outbox, puis est effacé après acceptation ou exclusion de l’envoi. Le worker ignore les confirmations expirées. Le désabonnement est idempotent, sans compte, avec jeton par destinataire de campagne, conservé haché et révocable par effacement de l’abonné ; il reste valable pour permettre le retrait ultérieur. Les e-mails comportent lien visible et en-têtes `List-Unsubscribe` / `List-Unsubscribe-Post` ; le GET de `one-click` demande confirmation, son POST désabonne directement. Les pages personnelles sont sans cache, sans référent et hors indexation/sitemap. Next.js masque ces chemins et les arguments des Server Functions dans ses journaux de développement ; le futur proxy devra également masquer leurs paramètres.
+
+Les comptes `admin` et `marketing` accèdent aux abonnés et campagnes avec `newsletter`. L’effacement définitif d’un abonné et la suppression d’une campagne en brouillon exigent en plus `newsletter_deletion`, réservée aux administrateurs. Les mutations exigent session, origine exacte et CSRF ; les écritures de campagne vérifient la révision attendue (409 si conflit). Les réponses privées n’exposent ni jetons, ni empreintes réseau. Le journal conserve acteur et identifiant, sans adresse ou contenu d’e-mail.
+
+Chaque campagne possède deux versions activables séparément, composées avec les blocs éditoriaux validés. Aperçu HTML/texte et envois utilisent le même rendu avec texte échappé, liens validés et images de la médiathèque ; aucun HTML libre, pixel de suivi ou automatisation supplémentaire. L’aperçu utilise un iframe isolé sans scripts et des images authentifiées. Le rôle communication choisit des images existantes ; leur import exige `media`. Un e-mail de test est préfixé `[TEST]`, destiné à une seule adresse explicitement saisie et limité à dix demandes par campagne et par heure. Sa copie figée empêche les modifications du brouillon de changer l’envoi, ses reprises ou les images rendues publiques. Les images référencées par un brouillon, une copie programmée ou un test ne sont pas supprimables ; un test antérieur ne rend jamais publiques les nouvelles images d’un brouillon.
+
+La programmation exige une confirmation explicite, un objet et du contenu valides pour chaque langue activée, avec alternatives d’images. La date doit préciser son fuseau, ne pas être passée et se situer au plus un an à l’avance ; l’interface utilise l’heure de Paris. Les copies sont figées jusqu’à déprogrammation. Le worker sélectionne les abonnés actifs au lancement, crée une ligne et un jeton par destinataire (contrainte unique campagne/abonné), puis revérifie état et langue juste avant envoi. États : `draft`, `scheduled`, `sending`, `paused`, `sent`, `cancelled` ; pause/reprise conservent copies et destinataires, annuler exclut les envois en attente. Un appel déjà transmis au transport ne peut pas être rappelé.
+
+Les messages transactionnels restent prioritaires (priorité 0, campagnes 1). Le worker utilise `FOR UPDATE SKIP LOCKED`, une clé d’idempotence par ligne, des reprises exponentielles bornées et une pause entre destinataires (600 ms par défaut). Un 429 respecte `Retry-After` sans consommer une tentative. L’outbox ajoute `skipped` et `cancelled` à `pending`, `sent`, `failed`. Le suivi distingue accepté (`sent`), remis (`delivered`), échoué, exclu, annulé, rebond et plainte ; une campagne terminée n’implique pas que tous ses e-mails ont été remis. Après interruption au-delà de la fenêtre d’idempotence fournisseur, aucune absence de doublon ne peut être garantie.
+
+Next.js relaie les événements bruts de `/webhooks/resend` vers l’API ; celle-ci vérifie HMAC Svix, identifiant et horodatage (tolérance de cinq minutes), puis déduplique en base. Sans `RESEND_WEBHOOK_SECRET`, elle refuse les événements (503). Remise, rebond et plainte sont pris en compte ; rebond/plainte excluent l’adresse et les messages en attente. Les événements d’identifiants fournisseur inconnus sont ignorés. Configuration Resend externe et envoi réel restent hors de la recette locale. Contrats détaillés : [OpenAPI](api/openapi.json). Corps de campagne : 512 Ko dans l’API, 600 Ko dans Next.js ; événements : 64 Ko. Les limites des contacts et petits formulaires ne changent pas.
+
+Les formulaires de confirmation/désabonnement passent par `/{fr,en}/newsletter/submit`, avec lecture bornée à 2 Ko. Ils fonctionnent avec ou sans scripts. Une origine externe est refusée ; lorsque `no-referrer` rend l’origine d’une soumission native opaque, seuls les en-têtes navigateur indiquant une navigation depuis la même origine sont acceptés. Après POST natif, une redirection affiche un résultat sans propager le jeton ; ce résultat est un simple message d’interface et ne constitue jamais une preuve de consentement. Seule la base conserve l’état réel de l’abonnement.
+
+## Exploitation locale
+
+### Première configuration
+
+Depuis la racine, seulement si `backend/.env.admin` n’existe pas :
+
+```powershell
+./scripts/initialize-admin.ps1
+docker compose up -d --build
+```
+
+Si la clé existe, la conserver ; le script refuse tout écrasement. Sauvegarder ce fichier privé avec la base : perdre ou remplacer la clé rend les secrets TOTP existants illisibles. Ne jamais coller son contenu dans une conversation ou un journal.
+
+Créer le premier compte depuis un terminal interactif :
+
+```sh
+docker compose exec api python -m app.admin create votre-identifiant --role admin
+```
+
+La commande demande un mot de passe de 15 à 128 caractères et sa confirmation, puis présente clé et URI privées à enregistrer dans une application TOTP. Elle vérifie un code courant avant création et affiche dix codes de récupération une seule fois ; les conserver séparément, hors ligne. Ces secrets sont montrés uniquement dans ce terminal, jamais dans la page web ou les journaux applicatifs.
+
+Attendre le prochain code après l’enrôlement : celui utilisé pour configurer le facteur ne peut pas être réutilisé pour se connecter. Ouvrir <http://localhost:3000/fr/admin/login> ou <http://localhost:3000/en/admin/login>.
+
+L’identifiant comporte 3 à 64 caractères ASCII minuscules : lettres, chiffres, point, tiret ou soulignement ; il commence par une lettre ou un chiffre. Les mots de passe ne sont ni tronqués ni nettoyés. La récupération remplace le TOTP, jamais le mot de passe.
+
+### Gestion et récupération des comptes
+
+```sh
+docker compose exec api python -m app.admin create autre-identifiant --role editor
+docker compose exec api python -m app.admin set-password votre-identifiant
+docker compose exec api python -m app.admin reset-mfa votre-identifiant
+docker compose exec api python -m app.admin set-role autre-identifiant --role recruiter
+docker compose exec api python -m app.admin disable autre-identifiant
+docker compose exec api python -m app.admin enable autre-identifiant
+```
+
+Ces commandes exigent l’accès opérateur au conteneur et à la base ; elles ne sont pas des routes publiques. Les mots de passe sont saisis masqués, jamais comme arguments. Les commandes refusent l’exécution non interactive afin de ne pas rediriger accidentellement des secrets vers des fichiers ou journaux.
+
+Si l’application TOTP est perdue, utiliser un code de récupération, puis faire réinitialiser le facteur par la commande locale. Il n’existe pas de récupération par e-mail. Les révocations et la protection du dernier administrateur s’appliquent comme décrit ci-dessus.
+
+`backend/admin.env.example` décrit les paramètres : par défaut, session de 8 heures au maximum, 30 minutes d’inactivité, et fenêtre de connexion de 15 minutes avec 10 tentatives par nom et 30 par réseau. Les noms et réseaux sont hachés dans les compteurs ; ceux de plus d’un jour sont nettoyés lors des tentatives suivantes.
+
+### Gestion des contacts
+
+Ouvrir « Demandes de contact » dans la navigation latérale (`/fr/admin/inquiries` ou `/en/admin/inquiries`). Filtrer la liste, ouvrir un nom pour lire le message et enregistrer Nouvelle, En cours ou Clôturée. Le sélecteur de langue conserve la demande affichée.
+
+Si une autre session a changé le statut depuis l’ouverture, un avertissement affiche la valeur actuelle ; la vérifier avant de réessayer. Ces opérations n’envoient aucun e-mail. Les fonctionnalités non livrées restent indiquées dans la roadmap.
+
+### Gestion des publications
+
+Les comptes `admin` et `editor` voient « Publications », « Auteurs et catégories » et « Médias » dans la navigation latérale.
+
+1. Dans « Publications », créer un article puis choisir la langue du contenu dans la barre d’actions. Titre, chapeau et contenu s’écrivent dans la zone centrale ; l’enregistrement est automatique et son état reste affiché. Le brouillon ne modifie jamais la version publique.
+2. Dans le panneau, vérifier l’adresse proposée, choisir ou créer auteur et catégorie, importer ou choisir la couverture et son alternative. La liste de contrôle indique ce qui manque.
+3. Prévisualiser, puis « Publier » : cocher la confirmation d’approbation et, si souhaité, la mise à la une, qui remplace la précédente dans la même langue.
+4. « Autres actions » permet de mettre à la une ou non, retirer une version (son brouillon est conservé), archiver, restaurer et, pour une archive, supprimer définitivement (administrateurs uniquement).
+5. La liste se filtre par titre, statut, catégorie et langue. Le catalogue indique l’usage des auteurs et catégories et permet de supprimer ceux qui ne sont plus utilisés.
+
+La migration `0005` crée les six catégories de référence en français ; la migration `0006` renseigne leurs noms anglais fournis par le responsable et leurs adresses anglaises, validées par lui, seulement si ces champs étaient encore vides. Une version anglaise ne peut être publiée qu’avec une catégorie traduite ; l’éditeur signale les catégories sans traduction. Sauvegarder le volume `editorial-media` avec la base : une image référencée sans son fichier n’est plus servie.
+
+### Vérifications et nettoyage des données de test
+
+Les tests backend utilisent uniquement leur base dédiée suffixée `_test`. Les essais de migration vérifient la conservation des contacts/e-mails et des accès depuis les schémas antérieurs ; ils refusent une base non dédiée. Commandes générales : README [backend](../backend/README.md#checks) et [frontend](../frontend/README.md#checks).
+
+Suite navigateur complète, ou administration seule :
+
+```powershell
+./scripts/test-admin.ps1
+./scripts/test-admin.ps1 -PlaywrightArgs 'e2e/admin.spec.ts'
+```
+
+Le script prépare 42 comptes aléatoires pour administration, contacts, publications et rôles newsletter dans chaque langue/navigateur, ainsi que six demandes temporaires sans outbox ni envoi. Les comptes newsletter sont distincts afin que leur connexion par récupération ne révoque pas les sessions d’une autre suite. Les comptes de publications créent leurs propres catégories, auteurs, images et articles, tous marqués par l’identifiant du compte ; aucun article n’est mis à la une, pour ne pas modifier une sélection réelle. Le manifeste privé reste dans `.cache/admin-tests/accounts.json`, hors images et Git. Les tests exercent les vraies routes sans raccourci d’authentification.
+
+Un bloc `finally` supprime uniquement ces comptes, leurs sessions/événements, les demandes dont UUID et marqueur correspondent au manifeste et les contenus éditoriaux créés par ces comptes selon leur journal (catégories, auteurs et images portant aussi le marqueur, fichiers compris), puis le manifeste. Les comptes réels et autres demandes restent conservés. Si le nettoyage échoue, le script échoue et conserve le manifeste ; le reprendre avec :
+
+```powershell
+./scripts/test-admin.ps1 -CleanupOnly
+```
+
+Le script refuse d’écraser un manifeste précédent. Les adresses synthétiques distinctes évitent de partager involontairement les compteurs réseau entre suites ; les limites API ne sont pas modifiées et les compteurs expirent normalement.
+
+Captures et diagnostics restent dans `.cache/admin-tests/screenshots/` et `results/`, ignorés par Git. Les diagnostics peuvent contenir des valeurs affichées pendant un test : les conserver localement. Les captures privées utilisent uniquement comptes et détails temporaires. Sans préparation, `docker compose run --rm --build e2e` ignore explicitement les parcours nécessitant ces comptes.
+
+Vérifier validation, erreurs, limites, accès entre rôles, absence de fuite dans DTO/journaux, rejeux/concurrence, expiration/révocation, CSRF, atomicité et conservation des e-mails. Playwright et axe-core contrôlent Chromium, Firefox et WebKit ; les tests de transport restent locaux.
+
+Une régression de réflexion ARIA du Firefox fourni avec l’outil peut fermer une page lors de l’analyse axe après des lectures de locators. Les tests de contacts effectuent cette analyse dans un onglet authentifié neuf, avant ces lectures, sans désactiver de règle d’accessibilité (`frontend/e2e/inquiries.spec.ts`). Retirer ce contournement seulement après vérification d’une version corrigée.
+
+### Maintenance des e-mails
+
+Les abonnés sont dans `/{fr,en}/admin/newsletter`, avec recherche, filtres, preuve de consentement et désabonnement. Les campagnes se rédigent dans `/{fr,en}/admin/newsletter/campaigns` : choisir les langues, vérifier l’aperçu, demander un test, puis confirmer l’envoi immédiat ou programmé. L’écran de suivi propose pause/reprise et annulation selon l’état. Le contenu programmé n’est plus modifiable ; déprogrammer avant le lancement pour revenir au brouillon.
+
+Compose active explicitement la capture locale dans le volume privé `mail-capture` du worker, uniquement avec `EMAIL_BACKEND=log` ; la configuration refuse de la combiner à Resend. Pour une recette manuelle, consulter les fichiers `.eml` depuis un terminal local, par exemple `docker compose exec worker sh -c 'ls -lt /var/lib/doelys/mail-capture'`, puis ouvrir le fichier choisi avec un lecteur e-mail local. Il contient les liens fonctionnels de confirmation/désabonnement : ne pas les publier ni les copier dans les journaux. Les fichiers sont privés (0600) et purgés après 24 heures. Les tests navigateur montent ce volume en lecture seule et nettoient ensuite uniquement leurs campagnes, abonnés et captures, y compris les confirmations d’adresses effacées pendant le scénario. Les demandes jamais confirmées sont nettoyées après 30 jours ; la conservation des consentements confirmés reste à valider avant ouverture publique.
+
+Conserver `EMAIL_BACKEND=log` en développement et tests. L’outbox distingue `pending`, `sent` (accepté par le fournisseur) et `failed` après abandon des reprises automatiques. Une acceptation n’est pas une preuve de remise au destinataire.
+
+Une fois la cause d’échec corrigée, remettre les e-mails abandonnés en file avec :
+
+```sh
+docker compose exec worker python -m app.worker --retry-failed
+```
+
+La fenêtre de déduplication fournisseur des clés d’idempotence est limitée ; ne pas garantir l’absence de doublon après une interruption qui la dépasse. Ne pas activer un transport réel pour une vérification locale.
+
+Avant ouverture réelle, traiter les [points ouverts](roadmap.md#points-ouverts), dont HTTPS, secrets, sauvegardes/restauration de la base avec la clé et politique de conservation. Cette procédure ne couvre aucun déploiement.
