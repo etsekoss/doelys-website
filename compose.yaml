@@ -29,11 +29,16 @@ services:
 
   api:
     <<: *backend
+    volumes: ["editorial-media:/var/lib/doelys/editorial"]
+    env_file:
+      - { path: backend/.env.admin, required: false }
     environment:
       <<: *database
       API_TOKEN: &api-token development-only
-      # Far above the default, so that the form can be tested freely.
+      # Far above the defaults, so that the forms can be tested freely.
       MAX_INQUIRIES_PER_HOUR: 100
+      NEWSLETTER_SIGNUPS_PER_HOUR: 100
+      PUBLIC_SITE_URL: &site http://localhost:3000
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -52,6 +57,12 @@ services:
     env_file:
       - backend/.env.example
       - { path: backend/.env, required: false }
+    environment:
+      <<: *database
+      PUBLIC_SITE_URL: *site
+      # Simulated emails are also written here, for manual checks and browser tests.
+      EMAIL_CAPTURE_DIR: /var/lib/doelys/mail-capture
+    volumes: ["mail-capture:/var/lib/doelys/mail-capture"]
     restart: unless-stopped
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -62,6 +73,7 @@ services:
     environment:
       API_URL: http://api:8000
       API_TOKEN: *api-token
+      ADMIN_ALLOW_LOCAL_HTTP: "true"
     ports: ["127.0.0.1:3000:3000"]
     healthcheck:
       test: node -e "fetch('http://localhost:3000').then(r => process.exit(+!r.ok))"
@@ -78,9 +90,14 @@ services:
     build: { context: ./frontend, dockerfile: e2e/Dockerfile }
     # The site is then on localhost, as it is for a visitor.
     network_mode: service:frontend
+    environment:
+      MAIL_CAPTURE_DIR: /mail-capture
+    volumes: ["mail-capture:/mail-capture:ro"]
     depends_on:
       api: { condition: service_healthy }
       frontend: { condition: service_healthy }
 
 volumes:
   db:
+  editorial-media:
+  mail-capture:
