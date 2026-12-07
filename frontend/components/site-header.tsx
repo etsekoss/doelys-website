@@ -1,139 +1,118 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import type { Content } from "@/content";
+import type { NavigationLink } from "@/lib/navigation";
 
 type Props = {
   home: string;
-  links: { id: string; label: string }[];
+  links: NavigationLink[];
+  company: { label: string; links: NavigationLink[] };
   labels: Content["navigation"];
   signature: string;
   otherLanguage: Content["otherLanguage"] & { href: string; lang: string };
   contactHref: string;
+  initialTheme: "light" | "dark";
 };
 
-export function SiteHeader(props: Props) {
-  const { home, links, labels, signature, otherLanguage, contactHref } = props;
+export function SiteHeader({ home, links, company, labels, signature, otherLanguage, contactHref, initialTheme }: Props) {
   const menu = useRef<HTMLDialogElement>(null);
+  const header = useRef<HTMLElement>(null);
+  const desktopCompany = useRef<HTMLDetailsElement>(null);
+  const mobileCompany = useRef<HTMLDetailsElement>(null);
   const progress = useRef<HTMLDivElement>(null);
-  const [theme, setTheme] = useState<string>();
+  const [theme, setTheme] = useState<string>(initialTheme);
   const [section, setSection] = useState<string>();
   const [scrolled, setScrolled] = useState(false);
+  const pathname = usePathname();
 
-  // Adapt to the section behind the header, and show the current one.
   useEffect(() => {
     let frame = 0;
     const read = () => {
       frame = 0;
       const sections = [...document.querySelectorAll<HTMLElement>("[data-section]")];
-      const sectionAt = (y: number) =>
-        sections.findLast((element) => {
-          const { top, bottom } = element.getBoundingClientRect();
-          return top <= y && bottom > y;
-        });
-      setTheme(sectionAt(36)?.dataset.section);
+      const sectionAt = (y: number) => sections.findLast(element => {
+        const { top, bottom } = element.getBoundingClientRect();
+        return top <= y && bottom > y;
+      });
+      setTheme(sectionAt(36)?.dataset.section ?? initialTheme);
       setSection(sectionAt(innerHeight / 2)?.id);
       setScrolled(scrollY > 20);
       const distance = document.documentElement.scrollHeight - innerHeight;
-      progress.current!.style.transform = `scaleX(${scrollY / Math.max(1, distance)})`;
+      if (progress.current) progress.current.style.transform = `scaleX(${scrollY / Math.max(1, distance)})`;
     };
-    const schedule = () => {
-      frame ||= requestAnimationFrame(read);
-    };
+    const schedule = () => { frame ||= requestAnimationFrame(read); };
     read();
-
     const listeners = new AbortController();
     const { signal } = listeners;
     window.addEventListener("scroll", schedule, { passive: true, signal });
     window.addEventListener("resize", schedule, { signal });
-    matchMedia("(min-width: 821px)").addEventListener(
-      "change",
-      (event) => event.matches && menu.current?.close(),
-      { signal },
-    );
-    return () => {
-      listeners.abort();
-      cancelAnimationFrame(frame);
-    };
-  }, []);
+    document.addEventListener("pointerdown", event => {
+      if (desktopCompany.current && !desktopCompany.current.contains(event.target as Node)) desktopCompany.current.open = false;
+    }, { signal });
+    matchMedia("(min-width: 1101px)").addEventListener("change", event => {
+      if (event.matches) menu.current?.close();
+      if (desktopCompany.current) desktopCompany.current.open = false;
+    }, { signal });
+    header.current?.setAttribute("data-ready", "true");
+    return () => { listeners.abort(); cancelAnimationFrame(frame); };
+  }, [initialTheme]);
 
-  const logo = (
-    <a className="logo" href={home} aria-label={labels.home}>
-      DOELYS
-    </a>
-  );
-  const languageLink = (
-    <a
-      className="nav-link"
-      href={otherLanguage.href}
-      hrefLang={otherLanguage.lang}
-      lang={otherLanguage.lang}
-      title={otherLanguage.name}
+  const logo = <a className="logo" href={home} aria-label={labels.home}>DOELYS</a>;
+  const current = (link: NavigationLink) => link.sectionId
+    ? pathname === home && section === link.sectionId ? "location" as const : undefined
+    : pathname === link.href ? "page" as const : undefined;
+  const companyDisclosure = (mobile: boolean) => (
+    <details
+      className={mobile ? "mobile-company" : "nav-company"}
+      ref={mobile ? mobileCompany : desktopCompany}
+      onKeyDown={event => {
+        if (event.key === "Escape" && event.currentTarget.open) {
+          event.preventDefault(); event.stopPropagation();
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector("summary")?.focus();
+        }
+      }}
+      onBlur={event => {
+        if (!mobile && !event.currentTarget.contains(event.relatedTarget as Node)) event.currentTarget.open = false;
+      }}
+      onClick={event => {
+        if ((event.target as Element).closest("a")) event.currentTarget.open = false;
+      }}
     >
-      {otherLanguage.label}
-    </a>
+      <summary className={mobile ? undefined : "nav-link"}>{company.label}<span aria-hidden="true">⌄</span></summary>
+      <ul>{company.links.map(link => <li key={link.href}>
+        <a href={link.href} aria-current={current(link)}>{link.label}</a>
+      </li>)}</ul>
+    </details>
   );
-  const sectionLinks = links.map(({ id, label }) => (
-    <a
-      key={id}
-      className="nav-link"
-      href={`${home}#${id}`}
-      aria-current={section === id ? "location" : undefined}
-    >
-      {label}
-    </a>
-  ));
 
   return (
-    <header className="header" data-theme={theme} data-scrolled={scrolled}>
+    <header ref={header} className="header" data-theme={theme} data-scrolled={scrolled}>
       <div className="wrap header-bar">
         {logo}
         <nav className="nav" aria-label={labels.main}>
-          {sectionLinks}
-          {languageLink}
-          <a className="nav-contact" href={contactHref} data-contact>
-            {labels.contact}
-          </a>
+          {links.map(link => <a key={link.href} className="nav-link" href={link.href} aria-current={current(link)}>{link.label}</a>)}
+          {companyDisclosure(false)}
+          <a className="nav-link" href={otherLanguage.href} hrefLang={otherLanguage.lang} lang={otherLanguage.lang} title={otherLanguage.name}>{otherLanguage.label}</a>
+          <a className="nav-contact" href={contactHref} data-contact>{labels.contact}</a>
         </nav>
-        <button
-          type="button"
-          className="burger"
-          aria-label={labels.openMenu}
-          aria-haspopup="dialog"
-          onClick={() => menu.current?.showModal()}
-        />
+        <button type="button" className="burger" aria-label={labels.openMenu} aria-haspopup="dialog" onClick={() => menu.current?.showModal()} />
       </div>
       <div ref={progress} className="progress" aria-hidden="true" />
-
-      <dialog
-        ref={menu}
-        className="menu"
-        aria-label={labels.mobile}
-        onClick={(event) => {
-          if ((event.target as Element).closest("a")) menu.current?.close();
-        }}
-      >
+      <dialog ref={menu} className="menu" aria-label={labels.mobile}
+        onClose={() => { if (mobileCompany.current) mobileCompany.current.open = false; }}
+        onClick={event => { if ((event.target as Element).closest("a")) menu.current?.close(); }}>
         <div className="wrap header-bar">
           {logo}
-          <button
-            type="button"
-            className="burger"
-            aria-label={labels.closeMenu}
-            onClick={() => menu.current?.close()}
-          />
+          <button type="button" className="burger" aria-label={labels.closeMenu} onClick={() => menu.current?.close()} />
         </div>
         <nav aria-label={labels.mobile}>
-          {links.map(({ id, label }) => (
-            <a key={id} href={`${home}#${id}`}>
-              {label}
-            </a>
-          ))}
-          <a href={contactHref} data-contact>
-            {labels.contact}
-          </a>
-          <a href={otherLanguage.href} hrefLang={otherLanguage.lang} lang={otherLanguage.lang}>
-            {otherLanguage.name}
-          </a>
+          {links.map(link => <a key={link.href} href={link.href} aria-current={current(link)}>{link.label}</a>)}
+          {companyDisclosure(true)}
+          <a href={otherLanguage.href} hrefLang={otherLanguage.lang} lang={otherLanguage.lang}>{otherLanguage.name}</a>
+          <a href={contactHref} data-contact>{labels.contact}</a>
           <p>{signature}</p>
         </nav>
       </dialog>

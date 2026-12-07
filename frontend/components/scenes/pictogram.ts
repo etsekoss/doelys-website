@@ -65,6 +65,11 @@ const shapes = {
     c.lineWidth = 16;
     line(c, [[20, 104], [90, 104], [122, 34], [168, 172], [200, 104], [280, 104]]);
   },
+  governance(c) {
+    c.lineWidth = 12;
+    line(c, [[150, 18], [230, 48], [224, 112], [200, 152], [150, 184], [100, 152], [76, 112], [70, 48], [150, 18]]);
+    line(c, [[110, 96], [140, 124], [190, 72]]);
+  },
 } satisfies Record<string, Shape>;
 
 /** Turns a shape into a grid of points, as ratios of the width. */

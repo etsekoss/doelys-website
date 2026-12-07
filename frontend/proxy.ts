@@ -17,6 +17,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip Next.js assets and files with an extension.
-  matcher: "/((?!_next|.*\\.).*)",
+  // Skip Next.js assets, files with an extension and provider webhooks, which have no language.
+  matcher: "/((?!_next|webhooks/|.*\\.).*)",
 };

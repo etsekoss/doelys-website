@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { getContent } from "@/content";
+import { institutionalContents, siteNavigation } from "@/lib/navigation";
 import { ContactDialog } from "./contact-dialog";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
@@ -8,19 +9,16 @@ type Props = {
   children: ReactNode;
   /** Path of the same page in the other language, after the language code. */
   translatedPath?: string;
+  headerTheme?: "light" | "dark";
 };
 
 /** Header, footer and contact window shared by every page. */
-export async function SitePage({ children, translatedPath = "" }: Props) {
+export async function SitePage({ children, translatedPath = "", headerTheme = "light" }: Props) {
   const content = await getContent();
   const { locale, navigation, otherLanguage } = content;
   const lang = locale === "fr" ? "en" : "fr";
-  const links = [
-    { id: "pourquoi", label: content.why.title },
-    { id: "capacites", label: content.capabilities.title },
-    { id: "realisations", label: content.work.title },
-    { id: "approche", label: content.approach.title },
-  ];
+  const { primary, company } = siteNavigation(content);
+  const language = { ...otherLanguage, lang, href: `/${lang}${translatedPath}` };
   const { privacy } = content.legal;
 
   return (
@@ -30,14 +28,16 @@ export async function SitePage({ children, translatedPath = "" }: Props) {
       </a>
       <SiteHeader
         home={`/${locale}`}
-        links={links}
+        links={primary}
+        company={{ label: institutionalContents[locale].company, links: company }}
         labels={navigation}
         signature={content.signature}
-        otherLanguage={{ ...otherLanguage, lang, href: `/${lang}${translatedPath}` }}
+        otherLanguage={language}
         contactHref={`/${locale}/contact`}
+        initialTheme={headerTheme}
       />
       <main id="main">{children}</main>
-      <SiteFooter links={links} />
+      <SiteFooter otherLanguage={language} />
       <ContactDialog
         locale={locale}
         texts={content.contact}

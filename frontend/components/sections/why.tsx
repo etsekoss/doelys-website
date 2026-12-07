@@ -1,17 +1,26 @@
+import Image from "next/image";
 import { getContent } from "@/content";
+import about from "@/images/about-doelys.webp";
 
 export async function Why() {
   const { why } = await getContent();
 
   return (
     <section className="why" id="pourquoi" data-section="light" aria-labelledby="why-title">
-      <div className="wrap">
-        <h2 id="why-title" className="section-title" data-reveal="">
-          {why.title}
-        </h2>
-        <p data-reveal="" style={{ "--delay": 1 }}>
-          {why.text}
-        </p>
+      <div className="wrap about-layout">
+        <div className="about-copy" data-reveal="">
+          <h2 id="why-title" className="section-title">
+            {why.title}
+          </h2>
+          <p>{why.text}</p>
+        </div>
+        <Image
+          className="editorial-photo"
+          src={about}
+          alt=""
+          sizes="(max-width: 820px) 90vw, (max-width: 1466px) 46vw, 660px"
+          data-reveal=""
+        />
       </div>
     </section>
   );

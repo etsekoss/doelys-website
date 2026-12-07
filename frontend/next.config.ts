@@ -15,6 +15,11 @@ const contentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  logging: {
+    // Personal newsletter tokens must not appear in development request/action logs.
+    serverFunctions: false,
+    incomingRequests: { ignore: [/\/newsletter\/(confirmation|desabonnement|unsubscribe|one-click)(?:[/?]|$)/] },
+  },
   experimental: {
     serverActions: { bodySizeLimit: "32kb" },
   },
@@ -28,11 +33,29 @@ const nextConfig: NextConfig = {
   },
   headers: async () => [
     {
+      source: "/:locale/admin/:path*",
+      headers: [
+        { key: "Cache-Control", value: "private, no-store, max-age=0" },
+        { key: "Pragma", value: "no-cache" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      ],
+    },
+    {
       source: "/:path*",
       headers: [
         { key: "Content-Security-Policy", value: contentSecurityPolicy },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "X-Content-Type-Options", value: "nosniff" },
+      ],
+    },
+    {
+      // Newsletter links carry a personal token: never cached, indexed or sent as a referrer.
+      // Listed last so that its Referrer-Policy replaces the general one.
+      source: "/:locale/newsletter/:path*",
+      headers: [
+        { key: "Cache-Control", value: "private, no-store, max-age=0" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
       ],
     },
   ],

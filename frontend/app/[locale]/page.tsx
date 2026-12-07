@@ -17,10 +17,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function HomePage() {
   return (
-    <SitePage>
+    <SitePage headerTheme="dark">
       <Opening />
-      <Why />
       <Capabilities />
+      <Why />
       <Work />
       <Approach />
       <Contact />

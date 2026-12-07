@@ -1,6 +1,6 @@
 import type { Locale } from "@/lib/locales";
 
-// Approved texts: see docs/content before changing a word.
+// Editorial sources and approval status: see docs/contenus.md.
 export const fr = {
   locale: "fr" as Locale,
   signature: "Think higher. Build better.",
@@ -9,7 +9,7 @@ export const fr = {
   metadata: {
     title: "DOELYS — Think higher. Build better.",
     description:
-      "Nous concevons et modernisons les plateformes de données sur lesquelles les entreprises s’appuient pour piloter leurs activités et prendre leurs décisions.",
+      "Nous concevons et modernisons les plateformes de données sur lesquelles votre entreprise s’appuie pour piloter ses activités et prendre ses décisions.",
   },
 
   navigation: {
@@ -26,6 +26,7 @@ export const fr = {
     newWindow: "(nouvelle fenêtre)",
     footerNavigation: "Navigation",
     footerProduct: "Produit",
+    about: "À propos",
   },
 
   motion: {
@@ -39,44 +40,45 @@ export const fr = {
       accent: "change.",
       after: "",
     },
-    text: "Nous concevons et modernisons les plateformes de données sur lesquelles les entreprises s’appuient pour piloter leurs activités et prendre leurs décisions.",
+    text: "Nous concevons et modernisons les plateformes de données sur lesquelles votre entreprise s’appuie pour piloter ses activités et prendre ses décisions.",
+    discover: "Découvrir nos expertises",
   },
 
   why: {
-    title: "Pourquoi DOELYS ?",
-    text: "Nous abordons chaque projet avec une vision qui dépasse sa seule mise en service. Notre exigence repose sur des choix techniques réfléchis, une exécution rigoureuse et la volonté de construire des systèmes fiables, durables et capables d’évoluer avec les besoins des entreprises.",
+    title: "À propos de DOELYS",
+    text: "Nous abordons chaque projet avec une vision qui dépasse sa seule mise en service. Notre exigence repose sur des choix techniques réfléchis, une exécution rigoureuse et la volonté de construire des systèmes fiables, durables et capables d’évoluer avec les besoins de votre entreprise.",
   },
 
   capabilities: {
-    title: "Ce que nous construisons",
+    title: "Nos expertises",
     architecture: {
-      title: "Architecture Data",
-      text: "Des architectures de données conçues pour répondre aux exigences des entreprises et accompagner durablement leur évolution.",
+      title: "Architecture data",
+      text: "Des architectures de données conçues pour répondre aux exigences de votre entreprise et accompagner durablement son évolution.",
     },
     engineering: {
       title: "Ingénierie des données",
-      text: "Des plateformes, des produits et des pipelines de données modernes, développés pour fonctionner à l’échelle de l’entreprise.",
+      text: "Des plateformes, des produits et des pipelines de données modernes, développés pour fonctionner à l’échelle de votre organisation.",
     },
     modernization: {
-      title: "Modernisation",
-      text: "La refonte et la migration des systèmes de données existants, avec une maîtrise des performances et de la continuité des opérations.",
+      title: "Modernisation des systèmes",
+      text: "La refonte et la migration de vos systèmes de données existants, avec une maîtrise des performances et de la continuité des opérations.",
     },
     analytics: {
-      title: "Analytique",
-      text: "Des solutions d’analyse qui permettent aux entreprises d’exploiter pleinement leurs données, du pilotage opérationnel aux décisions stratégiques.",
+      title: "Analytique et décision",
+      text: "Des solutions d’analyse qui permettent à votre entreprise d’exploiter pleinement ses données, d’améliorer son pilotage opérationnel et d’éclairer ses décisions stratégiques.",
     },
     intelligence: {
       title: "Intelligence artificielle",
-      text: "Des applications d’IA conçues pour les environnements professionnels, de leur développement à leur intégration en production.",
+      text: "Des applications d’intelligence artificielle conçues pour vos environnements professionnels et intégrées à vos systèmes de production.",
     },
-    operations: {
-      title: "Exploitation",
-      text: "La supervision, l’automatisation et le maintien en condition opérationnelle des plateformes de données.",
+    governance: {
+      title: "Gouvernance et qualité des données",
+      text: "Des pratiques et des outils pour garantir la fiabilité, la cohérence et la maîtrise de vos données au sein de votre organisation.",
     },
   },
 
   work: {
-    title: "Nos réalisations",
+    title: "Nos produits",
     restovaer: {
       kind: "Plateforme d’analyse commerciale pour la restauration",
       text: "Restovaer est une plateforme développée par DOELYS qui permet aux restaurateurs d’exploiter leurs données de caisse pour mieux comprendre leurs ventes, suivre leurs performances et piloter leur activité.",
@@ -89,14 +91,14 @@ export const fr = {
   },
 
   approach: {
-    title: "Notre approche",
+    title: "Travailler avec nous",
     project: {
-      title: "Un projet à nous confier",
-      text: "De la définition du besoin à la livraison, nous assurons la conduite et la réalisation de vos projets, avec une responsabilité sur l’ensemble de la mission.",
+      title: "Confiez-nous votre projet",
+      text: "Nous prenons en charge la conception, le développement et la réalisation de votre projet, avec une responsabilité sur l’ensemble de la mission.",
     },
     expertise: {
-      title: "Une expertise à mobiliser",
-      text: "Nous mobilisons les compétences nécessaires pour renforcer vos équipes et intervenir sur des missions techniques ciblées.",
+      title: "Renforcez vos équipes",
+      text: "Nous mobilisons notre expertise technique pour accompagner vos équipes et intervenir sur des missions ciblées.",
     },
   },
 

@@ -30,6 +30,7 @@ const scenes = {
   analytics: pictogram("analytics"),
   intelligence: pictogram("intelligence"),
   operations: pictogram("operations"),
+  governance: pictogram("governance"),
 } satisfies Record<string, SceneSetup>;
 
 /** A decorative illustration. It never carries information that the text does not. */

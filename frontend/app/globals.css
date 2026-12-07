@@ -5,6 +5,8 @@
 @import "./styles/sections.css" layer(components);
 @import "./styles/contact.css" layer(components);
 @import "./styles/footer.css" layer(components);
+@import "./styles/editorial.css" layer(components);
+@import "./styles/admin.css" layer(components);
 
 /* Design tokens of the approved direction: Marine & Arctic Blue. */
 @theme static {
@@ -26,6 +28,7 @@
 }
 
 :root {
+  --section-space: clamp(56px, 6vw, 88px);
   --gutter: clamp(20px, 5vw, 72px);
   --panel: radial-gradient(
     120% 150% at 0% 0%,

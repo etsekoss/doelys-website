@@ -1,6 +1,6 @@
 import type { Content } from "./fr";
 
-// Approved texts: see docs/content before changing a word.
+// Editorial sources and approval status: see docs/contenus.md.
 export const en: Content = {
   locale: "en",
   signature: "Think higher. Build better.",
@@ -9,7 +9,7 @@ export const en: Content = {
   metadata: {
     title: "DOELYS — Think higher. Build better.",
     description:
-      "We design and modernize the data platforms businesses rely on to run their operations and make decisions.",
+      "We design and modernize the data platforms your business relies on to run its operations and make decisions.",
   },
 
   navigation: {
@@ -26,6 +26,7 @@ export const en: Content = {
     newWindow: "(opens in a new window)",
     footerNavigation: "Navigation",
     footerProduct: "Product",
+    about: "About us",
   },
 
   motion: {
@@ -39,44 +40,45 @@ export const en: Content = {
       accent: "change",
       after: "it creates.",
     },
-    text: "We design and modernize the data platforms businesses rely on to run their operations and make decisions.",
+    text: "We design and modernize the data platforms your business relies on to run its operations and make decisions.",
+    discover: "Explore our expertise",
   },
 
   why: {
-    title: "Why DOELYS?",
-    text: "We approach every project with a vision that extends beyond deployment. Our standards are built on sound technical decisions, rigorous execution, and a commitment to reliable, lasting systems that evolve with the needs of the business.",
+    title: "About DOELYS",
+    text: "We approach every project with a vision that extends beyond deployment. Our standards are built on sound technical decisions, rigorous execution, and a commitment to building reliable, lasting systems that can evolve with the needs of your business.",
   },
 
   capabilities: {
-    title: "What we build",
+    title: "Our expertise",
     architecture: {
       title: "Data architecture",
-      text: "Data architectures designed to meet enterprise requirements and support organizations as they evolve over time.",
+      text: "Data architectures designed to meet your business requirements and support its long-term development.",
     },
     engineering: {
       title: "Data engineering",
-      text: "Modern data platforms, products, and pipelines built for enterprise scale.",
+      text: "Modern data platforms, products, and pipelines built to operate at the scale of your organization.",
     },
     modernization: {
-      title: "Modernization",
-      text: "Redesigning and migrating existing data systems while maintaining performance and operational continuity.",
+      title: "Systems modernization",
+      text: "Redesigning and migrating your existing data systems while maintaining performance and operational continuity.",
     },
     analytics: {
-      title: "Analytics",
-      text: "Analytics solutions that help businesses get full value from their data, from day-to-day operations to strategic decisions.",
+      title: "Analytics and decision-making",
+      text: "Analytics solutions that help your business get full value from its data, improve operational management, and inform strategic decisions.",
     },
     intelligence: {
       title: "Artificial intelligence",
-      text: "AI applications designed for business environments, from development to production deployment.",
+      text: "Artificial intelligence applications designed for your business environments and integrated into your production systems.",
     },
-    operations: {
-      title: "Operations",
-      text: "Monitoring, automation, and ongoing maintenance of data platforms.",
+    governance: {
+      title: "Data governance and quality",
+      text: "Practices and tools to ensure the reliability, consistency, and effective management of data across your organization.",
     },
   },
 
   work: {
-    title: "Our work",
+    title: "Our products",
     restovaer: {
       kind: "Restaurant sales analytics platform",
       text: "Restovaer is a platform developed by DOELYS that helps restaurant owners use their point-of-sale data to better understand sales, track performance, and run their business.",
@@ -89,14 +91,14 @@ export const en: Content = {
   },
 
   approach: {
-    title: "Our approach",
+    title: "Work with us",
     project: {
-      title: "A project to deliver",
-      text: "From defining requirements to final delivery, we manage and execute your projects, taking responsibility for the entire engagement.",
+      title: "Entrust us with your project",
+      text: "We take care of your project’s design, development, and delivery, taking responsibility for the entire engagement.",
     },
     expertise: {
-      title: "Expertise to strengthen your team",
-      text: "We bring in the right skills to support your teams and take on targeted technical assignments.",
+      title: "Strengthen your teams",
+      text: "We bring our technical expertise to support your teams and take on targeted assignments.",
     },
   },
 

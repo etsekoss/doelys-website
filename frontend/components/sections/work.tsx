@@ -1,7 +1,7 @@
 import { getContent } from "@/content";
 import { Icon } from "../icon";
 
-/** To add a project, add a list item. */
+/** To add a product, add a list item. */
 export async function Work() {
   const { work, navigation } = await getContent();
   const { restovaer } = work;
@@ -20,21 +20,21 @@ export async function Work() {
                 <strong>RESTOVAER</strong>
                 <small>{restovaer.imageText}</small>
               </figure>
-              <div>
+              <div className="project-copy">
                 <h3>Restovaer</h3>
                 <p className="project-kind">{restovaer.kind}</p>
                 <p className="project-text">{restovaer.text}</p>
+                <a
+                  className="button button-light"
+                  href="https://restovaer.com/"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {restovaer.link}
+                  <span className="sr-only">{navigation.newWindow}</span>
+                  <Icon name="external" />
+                </a>
               </div>
-              <a
-                className="button button-light"
-                href="https://restovaer.com/"
-                target="_blank"
-                rel="noopener"
-              >
-                {restovaer.link}
-                <span className="sr-only">{navigation.newWindow}</span>
-                <Icon name="external" />
-              </a>
             </article>
           </li>
         </ul>

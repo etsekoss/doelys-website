@@ -5,7 +5,7 @@ import { MotionToggle } from "../motion-toggle";
 import { Scene } from "../scenes/scene";
 
 export async function Opening() {
-  const { locale, hero, capabilities, why, navigation, motion, signature } =
+  const { locale, hero, capabilities, navigation, motion, signature } =
     await getContent();
 
   let index = 0;
@@ -37,7 +37,7 @@ export async function Opening() {
               </p>
               <div className="hero-actions rise" style={{ "--delay": 6 }}>
                 <a className="button button-light" href="#capacites">
-                  {capabilities.title}
+                  {hero.discover}
                   <Icon name="right" />
                 </a>
                 <a className="button button-outline" href={`/${locale}/contact`} data-contact>
@@ -49,11 +49,11 @@ export async function Opening() {
           </div>
           <div className="hero-bar">
             <div className="wrap">
-              <a className="hero-bar-control next" href="#pourquoi">
+              <a className="hero-bar-control next" href="#capacites">
                 <span className="icon-ring">
                   <Icon name="down" />
                 </span>
-                {why.title}
+                {capabilities.title}
               </a>
               <MotionToggle labels={motion} />
             </div>

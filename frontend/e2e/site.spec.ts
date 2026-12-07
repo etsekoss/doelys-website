@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { en } from "../content/en";
 import { fr } from "../content/fr";
 import { globePicture, goToReadyPage } from "./helpers";
+import { institutionalContents } from "../lib/navigation";
 
 const pages = [
   "/fr",
@@ -25,8 +26,8 @@ for (const content of [fr, en]) {
       [before, accent, after].filter(Boolean).join(" "),
     );
     await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-      content.why.title,
       content.capabilities.title,
+      content.why.title,
       content.work.title,
       content.approach.title,
       content.contact.title,
@@ -41,6 +42,65 @@ for (const content of [fr, en]) {
       "href",
       "https://restovaer.com/",
     );
+    await expect(page.locator(".hero-actions a").first()).toHaveText(content.hero.discover);
+    await expect(page.locator(".hero-actions a").first()).toHaveAttribute("href", "#capacites");
+    await expect(page.locator(".mode h3")).toHaveText([
+      content.approach.project.title,
+      content.approach.expertise.title,
+    ]);
+    await expect(page.locator(".mode p")).toHaveText([
+      content.approach.project.text,
+      content.approach.expertise.text,
+    ]);
+
+    // Both navigation modes expose the institutional destinations.
+    for (const width of [1440, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const mobile = width <= 1100;
+      if (mobile) await page.getByRole("button", { name: content.navigation.openMenu }).click();
+      const navigation = page.getByRole("navigation", {
+        name: mobile ? content.navigation.mobile : content.navigation.main,
+        exact: true,
+      });
+      await navigation.locator("summary").click();
+      await expect(navigation.getByRole("link")).toHaveText([
+        content.capabilities.title,
+        content.work.title,
+        institutionalContents[content.locale].publications.title,
+        content.why.title,
+        content.approach.title,
+        institutionalContents[content.locale].careers.title,
+        mobile ? content.otherLanguage.name : content.otherLanguage.label,
+        content.navigation.contact,
+      ]);
+      await navigation.locator("summary").click();
+      if (mobile) await page.keyboard.press("Escape");
+    }
+  });
+
+  test(`loads the three optimized photographs without cropping in ${content.locale}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/${content.locale}`);
+    const photographs = page.locator(".editorial-photo");
+    await expect(photographs).toHaveCount(3);
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const photo of await photographs.all()) {
+        await photo.scrollIntoViewIfNeeded();
+        await expect(photo).toBeVisible();
+        await expect(photo).toHaveAttribute("src", /^\/_next\/image\?/);
+        await expect(photo).toHaveAttribute("loading", "lazy");
+        await expect(photo).toHaveAttribute("alt", "");
+        await expect.poll(() => photo.evaluate((img: HTMLImageElement) =>
+          img.complete && img.naturalWidth > 0,
+        )).toBe(true);
+        const ratios = await photo.evaluate((img: HTMLImageElement) => ({
+          rendered: img.clientWidth / img.clientHeight,
+          source: Number(img.getAttribute("width")) / Number(img.getAttribute("height")),
+        }));
+        expect(ratios.rendered).toBeCloseTo(ratios.source, 1);
+      }
+    }
   });
 }
 
@@ -66,7 +126,7 @@ test("links each page to its translation", async ({ page }) => {
   );
   await expect(page.locator('link[hreflang="en"]')).toHaveAttribute("href", /\/en\/legal-notice$/);
 
-  await page.getByRole("link", { name: "EN", exact: true }).click();
+  await page.locator("header").getByRole("link", { name: "EN", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/legal-notice$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(en.legal.notice.title);
 });
@@ -89,12 +149,18 @@ test("leads to each section without hiding its title", async ({ page }) => {
   await titleIsVisible(fr.work.title);
 
   const navigation = page.getByRole("navigation", { name: fr.navigation.main });
-  for (const { title } of [fr.why, fr.capabilities, fr.approach]) {
-    const link = navigation.getByRole("link", { name: title });
+  for (const [title, label] of [
+    [fr.capabilities.title, fr.capabilities.title],
+    [fr.why.title, fr.why.title],
+    [fr.approach.title, fr.approach.title],
+  ]) {
+    if (label !== fr.capabilities.title) await navigation.locator("summary").click();
+    const link = navigation.getByRole("link", { name: label, exact: true });
     await link.click();
     await expect(page.getByRole("heading", { name: title, level: 2 })).toBeInViewport();
     await titleIsVisible(title);
-    await expect(link).toHaveAttribute("aria-current", "location");
+    // The company disclosure closes after navigation; hidden links remain current in the DOM.
+    await expect(navigation.getByRole("link", { name: label, exact: true, includeHidden: true })).toHaveAttribute("aria-current", "location");
   }
 });
 
@@ -115,6 +181,7 @@ test("opens and closes the mobile menu", async ({ page }) => {
   await expect(menu).toBeHidden();
 
   await open.click();
+  await menu.locator("summary").click();
   await menu.getByRole("link", { name: fr.approach.title }).click();
   await expect(menu).toBeHidden();
   await expect(page).toHaveURL(/#approche$/);
@@ -155,7 +222,7 @@ test("stays still when the visitor prefers reduced motion", async ({ page }) => 
 test("fits every screen width", async ({ page }) => {
   for (const path of pages) {
     await page.goto(path);
-    for (const width of [320, 390, 768, 821, 1024, 1440]) {
+    for (const width of [320, 390, 768, 821, 1024, 1100, 1101, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const overflow = await page.evaluate(() => {
         const tooWide = [...document.querySelectorAll("header a, h1, h2, h3, main p, .button")];
