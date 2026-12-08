@@ -24,9 +24,9 @@ export async function createInquiry(
     const rejected = (error.fields as { field: string }[]).map(({ field }) => field);
     const invalidFields = inquiryFields.filter((field) => rejected.includes(field));
     if (invalidFields.length) return { status: "invalid", invalidFields };
-    console.error("The API refused an inquiry:", response.status, error);
-  } catch (error) {
-    console.error("The API is unavailable:", error);
+    console.error("The API refused an inquiry:", response.status);
+  } catch {
+    console.error("The inquiry API is unavailable");
   }
   return { status: "failure" };
 }

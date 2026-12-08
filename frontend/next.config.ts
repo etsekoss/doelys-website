@@ -16,9 +16,9 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   logging: {
-    // Personal newsletter tokens must not appear in development request/action logs.
+    // Keep personal query values, private routes and newsletter tokens out of development logs.
     serverFunctions: false,
-    incomingRequests: { ignore: [/\/newsletter\/(confirmation|desabonnement|unsubscribe|one-click)(?:[/?]|$)/, /\/admin\/applications(?:[/?]|$)/] },
+    incomingRequests: { ignore: [/\?/, /\/newsletter\/(confirmation|desabonnement|unsubscribe|one-click)(?:[/?]|$)/, /\/admin(?:[/?]|$)/] },
   },
   experimental: {
     serverActions: { bodySizeLimit: "32kb" },

@@ -24,6 +24,7 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 7 | Stabilisation avant production : recette transversale et préparation de l’exploitation, par sous-lots | En cours |
 | 7.1 | Isolation des tests (base, fichiers, e-mails et réseau dédiés, protections contre un nettoyage accidentel) et nettoyage des données de test de la base de développement | Réalisé : tests isolés ; données de test et contenus fictifs retirés de la base de développement le 2026-12-08 après validation de l’inventaire et sauvegarde ; validé et commité par le responsable |
 | 7.2 | Recette complète de la vitrine, de l’administration et du backend dans les environnements de test isolés | Réalisé : suites backend, frontend et navigateurs (Chromium, Firefox, WebKit) réussies ; lien de langue de la page de candidature corrigé ; suite navigateurs fiabilisée et exécutée en une seule invocation ; données de développement inchangées ; validation finale du responsable attendue |
+| 7.3 | Audit de sécurité et confidentialité, corrections locales, revue des secrets et dépendances et vérifications isolées | Réalisé ; validation du responsable attendue ; décisions de production et de conservation encore ouvertes |
 
 Chaque module doit être administrable et vérifié avant d’être considéré comme terminé. Les tests pertinents accompagnent chaque évolution ; ils ne sont pas reportés à la recette finale.
 
@@ -213,6 +214,9 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
 - Revoir la mention de confidentialité « aucun cookie » : l’administration utilise des cookies techniques (session, CSRF) et un cookie de préférence d’affichage de la barre latérale. Le texte en place reste proposé, sans modification du code dans le cadre du nettoyage documentaire.
 - Arrêter hébergement, domaine/`SITE_URL`, HTTPS, secrets et sauvegarde/restauration de la base avec la clé de chiffrement administrateur. Le proxy doit ajouter l’adresse du visiteur à la fin de `X-Forwarded-For`.
 - Configurer domaine vérifié Resend, expéditeur et destinataires professionnels ; prévoir la validation des événements de remise, rebond et plainte. Aucun envoi réel en développement.
+- Valider la matrice des traitements et de la conservation dans [architecture](architecture.md#traitements-et-conservation-effective), y compris sessions expirées, audit, outbox, e-mails de test, anciens journaux et sauvegardes. Une expiration d’accès ou un désabonnement n’est pas un effacement des données.
+- Aligner la notice FR/EN sur les traitements réels : contact, newsletter, recrutement, administration, cookies de session/CSRF et préférence de navigation. Définir les coordonnées d’exercice des droits, la base juridique et les destinataires autorisés ; aucune conformité juridique n’est déduite des tests.
+- Arrêter la configuration de production distincte : secrets forts, authentification PostgreSQL et droits séparés, HTTPS/HSTS, stockage et réseau du scanner, restrictions et ressources des conteneurs. Valider séparément une éventuelle CSP stricte (effet sur le rendu) et la politique des API navigateur inutilisées. Aucun changement structurel ou déploiement n’est compris dans le lot 7.3.
 
 ### Références initiales
 

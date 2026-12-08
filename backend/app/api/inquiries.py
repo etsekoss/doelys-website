@@ -17,6 +17,8 @@ router = APIRouter(
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
+    description="The per-recipient hourly limit ignores email letter case. "
+    "Stored addresses and replay matching are unchanged.",
     responses={
         200: {"model": InquiryCreated, "description": "Already received"},
         401: {"model": ErrorResponse},

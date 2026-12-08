@@ -43,7 +43,10 @@ def submit_inquiry(
 
         recent = session.scalar(
             select(func.count()).where(
-                or_(Inquiry.client_hash == client_hash, Inquiry.email == data.email),
+                or_(
+                    Inquiry.client_hash == client_hash,
+                    func.lower(Inquiry.email) == data.email.lower(),
+                ),
                 Inquiry.created_at > func.now() - timedelta(hours=1),
             )
         )

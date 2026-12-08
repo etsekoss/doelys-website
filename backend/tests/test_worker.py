@@ -75,7 +75,7 @@ def test_retries_later_with_the_same_key(engine, inquiry):
     assert len(failing.sent) == 2  # Each email is tried once: one failure blocks nothing.
     for email in emails(engine):
         assert (email.status, email.attempts) == ("pending", 1)
-        assert email.last_error == "RuntimeError: Resend 503"
+        assert email.last_error == "RuntimeError"
 
     make_due(engine)
     working = FakeSender()

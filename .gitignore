@@ -48,3 +48,16 @@ logs/
 .env
 .env.*
 !.env.example
+
+# Private operational exports, mail captures and private key material
+backups/
+*.dump
+*.backup
+*.bak
+*.eml
+*.key
+*.p12
+*.pfx
+*private*.pem
+id_rsa
+id_ed25519

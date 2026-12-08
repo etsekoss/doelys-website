@@ -98,11 +98,7 @@ def process_next(
             return Processed(pause=error.retry_after)
         except Exception as error:  # One failing email must not block the others.
             outbox.attempts += 1
-            outbox.last_error = (
-                type(error).__name__
-                if outbox.application_id
-                else f"{type(error).__name__}: {error}"
-            )
+            outbox.last_error = type(error).__name__
             if outbox.attempts >= MAX_ATTEMPTS:
                 outbox.status = "failed"
             else:

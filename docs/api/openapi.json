@@ -11,6 +11,7 @@
           "inquiries"
         ],
         "summary": "Create Inquiry",
+        "description": "The per-recipient hourly limit ignores email letter case. Stored addresses and replay matching are unchanged.",
         "operationId": "create_inquiry_v1_inquiries_post",
         "security": [
           {

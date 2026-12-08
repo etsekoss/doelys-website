@@ -117,10 +117,14 @@ def send(client, payload, ip, email):
     [
         lambda i: ("192.0.2.1", f"visitor{i}@example.com"),
         lambda i: (f"192.0.2.{i}", "victim@example.com"),
+        lambda i: (
+            f"192.0.2.{i}",
+            ["victim", "Victim", "vIctim", "viCtim", "vicTim", "victIm"][i - 1] + "@example.com",
+        ),
         # One IPv6 subscriber can use any address of their /64 network.
         lambda i: (f"2001:db8::{i}", f"visitor{i}@example.com"),
     ],
-    ids=["same address", "same recipient", "same IPv6 network"],
+    ids=["same address", "same recipient", "same recipient varied case", "same IPv6 network"],
 )
 def test_limits_inquiries_per_hour(client, engine, payload, visitor):
     statuses = [send(client, payload, *visitor(i)) for i in range(1, 7)]

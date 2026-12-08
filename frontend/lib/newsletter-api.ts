@@ -43,8 +43,8 @@ export async function createSubscription(
       }
     }
     console.error("The API refused a newsletter subscription:", response.status);
-  } catch (error) {
-    console.error("The API is unavailable:", error);
+  } catch {
+    console.error("The newsletter API is unavailable");
   }
   return { status: "failure" };
 }
@@ -59,8 +59,8 @@ export async function applyToken(kind: TokenKind, token: string): Promise<TokenR
       return { status: "invalid" };
     }
     console.error("The API refused a newsletter token:", response.status);
-  } catch (error) {
-    console.error("The API is unavailable:", error);
+  } catch {
+    console.error("The newsletter API is unavailable");
   }
   return { status: "failure" };
 }

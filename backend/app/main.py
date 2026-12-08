@@ -52,17 +52,17 @@ app.include_router(applications.router)
 app.include_router(recruitment.router)
 
 
-class RecruitmentAccessFilter(logging.Filter):
+class PrivacyAccessFilter(logging.Filter):
     def filter(self, record):
-        # Uvicorn's third argument contains the path and query (including search terms).
-        return not (
-            isinstance(record.args, tuple)
-            and len(record.args) > 2
-            and str(record.args[2]).startswith("/v1/admin/careers/applications")
-        )
+        # Keep access events, but never retain search terms or tokens from the query string.
+        if isinstance(record.args, tuple) and len(record.args) > 2:
+            args = list(record.args)
+            args[2] = str(args[2]).partition("?")[0]
+            record.args = tuple(args)
+        return True
 
 
-logging.getLogger("uvicorn.access").addFilter(RecruitmentAccessFilter())
+logging.getLogger("uvicorn.access").addFilter(PrivacyAccessFilter())
 app.add_middleware(BodyLimitMiddleware)
 
 
@@ -70,7 +70,12 @@ app.add_middleware(BodyLimitMiddleware)
 async def limit_body_size(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as error:
+        # An exception that escapes to the ASGI server may expose payloads in its traceback.
+        logger.error("Unexpected request failure: %s", type(error).__name__)
+        response = error_response(500, "internal_server_error")
     if request.url.path.startswith(("/v1/admin", "/v1/editorial", "/v1/newsletter", "/v1/careers")):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Pragma"] = "no-cache"
@@ -93,8 +98,8 @@ def handle_validation_error(request: Request, exc: RequestValidationError) -> JS
         FieldError(field=".".join(p for p in e["loc"][1:] if isinstance(p, str)), code=e["type"])
         for e in exc.errors()
     ]
-    if not request.url.path.startswith("/v1/admin/careers/applications"):
-        logger.warning("Invalid request: %s", ", ".join(f"{f.field} {f.code}" for f in fields))
+    # Unknown field names are attacker-controlled too: they may hold PII or forged log lines.
+    logger.warning("Invalid request: %d validation error(s)", len(fields))
     return error_response(422, "validation_error", fields)
 
 

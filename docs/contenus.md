@@ -324,3 +324,5 @@ Les en-têtes, colonnes, filtres, statuts et messages reprennent les libellés e
 | Accusés de réception | `backend/app/services/emails.py` | Textes proposés ci-dessus |
 
 La mention légale « aucun cookie » est encore proposée : elle doit être précisée pour tenir compte des cookies techniques de l’administration. Les informations légales et durées manquantes sont suivies dans les [points ouverts](roadmap.md#points-ouverts).
+
+La revue de confidentialité du lot 7.3 confirme également que la notice de contact ne couvre pas entièrement la newsletter, les candidatures/CV et l’administration. La [matrice des traitements effectifs](architecture.md#traitements-et-conservation-effective) sert de référence technique pour préparer une notice FR/EN complète. Le responsable doit valider finalités, base juridique, destinataires, durées, droits et présentation des cookies avant de modifier les textes publics ; aucune formulation juridique ni durée légale n’est ajoutée par défaut.
