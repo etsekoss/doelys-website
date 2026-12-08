@@ -10,7 +10,7 @@ import { applicationStatuses } from "../lib/recruitment-types";
 import { applicationPrivacyVersion } from "../lib/applications";
 
 type Fixture={username:string;password:string;codes:string[];clientIp:string};
-const fixtures=(project:string,locale:string,role="offers"):Fixture=>JSON.parse(readFileSync(process.env.ADMIN_E2E_CREDENTIALS!,"utf8"))[`${project}-${locale}-${role}`];
+const fixtures=(project:string,locale:string,role="recruitment"):Fixture=>JSON.parse(readFileSync(process.env.ADMIN_E2E_CREDENTIALS!,"utf8"))[`${project}-${locale}-${role}`];
 const origin="http://localhost:3000";
 function cv() {
   let doc="%PDF-1.4\n"; const offsets:number[]=[];
@@ -92,12 +92,12 @@ for(const [locale,t] of [["fr",recruitmentFr],["en",recruitmentEn]] as const) {
     try {
       expect((await anonymous.request.get(`/${locale}/admin/offers/documents/${id}`)).status()).toBe(401);
       const noSession=await anonymous.newPage(); await noSession.goto(href); await expect(noSession).toHaveURL(new RegExp(`/${locale}/admin/login$`));
-      const restricted=await editor.newPage(); await login(restricted,editor,locale,fixtures(info.project.name,locale,"offers-viewer")); await expect(restricted.locator(".admin-sidebar").getByRole("link",{name:t.title,exact:true})).toHaveCount(0);
+      const restricted=await editor.newPage(); await login(restricted,editor,locale,fixtures(info.project.name,locale,"recruitment-viewer")); await expect(restricted.locator(".admin-sidebar").getByRole("link",{name:t.title,exact:true})).toHaveCount(0);
       await restricted.goto(href); await expect(restricted.getByRole("alert").filter({hasText:t.denied})).toBeVisible();
       expect((await editor.request.get(`/${locale}/admin/offers/documents/${id}`)).status()).toBe(403);
       expect((await operation(editor,locale,"applications",{action:"note",id,revision:7,text:"forged"})).status()).toBe(403);
       expect((await context.request.post(`/${locale}/admin/applications/operations`,{headers:{Origin:"https://untrusted.invalid"},data:{action:"status",id,revision:7,status:"selected"}})).status()).toBe(403);
-      const owner=await administrator.newPage(); await login(owner,administrator,locale,fixtures(info.project.name,locale,"offers-admin")); await owner.goto(href);
+      const owner=await administrator.newPage(); await login(owner,administrator,locale,fixtures(info.project.name,locale,"recruitment-admin")); await owner.goto(href);
       await owner.getByRole("button",{name:t.erase,exact:true}).click(); const confirm=owner.getByRole("dialog",{name:t.erase,exact:true}); await expect(confirm.getByRole("checkbox")).not.toBeChecked(); await confirm.getByRole("checkbox").check(); await confirm.getByRole("button",{name:t.erase,exact:true}).click();
       await expect(owner).toHaveURL(new RegExp(`${base}\\?notice=erased$`)); await expect(owner.getByRole("status").filter({hasText:t.erased})).toBeVisible();
       expect((await context.request.get(href)).status()).toBe(404); expect((await context.request.get(`/${locale}/admin/offers/documents/${id}`)).status()).toBe(404);

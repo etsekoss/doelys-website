@@ -18,7 +18,8 @@ type Fixture = { username: string; password: string; codes: string[]; clientIp: 
 const fixture = (project: string, locale: string, role: string): Fixture =>
   JSON.parse(readFileSync(process.env.ADMIN_E2E_CREDENTIALS!, "utf8"))[`${project}-${locale}-${role}`];
 
-// Recovery codes are single-use: these indices are not used by the other specs for these accounts.
+// The "navigation" accounts belong to these tests only, since a recovery sign-in revokes the other sessions
+// of the same account. Recovery codes are single-use: each sign-in below takes its own index.
 async function login(page: Page, context: BrowserContext, locale: string, account: Fixture, code: number) {
   const texts = locale === "fr" ? adminFr : adminEn;
   await context.setExtraHTTPHeaders({ "X-Forwarded-For": account.clientIp });
@@ -44,7 +45,7 @@ for (const locale of ["fr", "en"] as const) {
   test(`structures the administration navigation for an administrator in ${locale}`, async ({ page, context }, info) => {
     test.skip(!process.env.ADMIN_E2E_CREDENTIALS, "Run scripts/test-admin.ps1 for temporary local accounts");
     test.setTimeout(240_000);
-    const account = fixture(info.project.name, locale, "campaigns");
+    const account = fixture(info.project.name, locale, "navigation");
     const inquiryId = fixture(info.project.name, locale, "contacts").inquiryId!;
     await login(page, context, locale, account, 8);
 
@@ -182,7 +183,7 @@ for (const locale of ["fr", "en"] as const) {
 
   test(`shows an editor only the modules of its role in ${locale}`, async ({ page, context }, info) => {
     test.skip(!process.env.ADMIN_E2E_CREDENTIALS, "Run scripts/test-admin.ps1 for temporary local accounts");
-    await login(page, context, locale, fixture(info.project.name, locale, "editor"), 8);
+    await login(page, context, locale, fixture(info.project.name, locale, "navigation-editor"), 8);
     const nav = page.getByRole("navigation", { name: inquiries.navigation, exact: true });
     await expect(nav.locator(".admin-nav-group")).toHaveText([shell.groups.content]);
     await expect(nav.getByRole("link")).toHaveText([inquiries.overview, editorial.title, editorial.catalog, editorial.media]);
@@ -199,7 +200,7 @@ for (const locale of ["fr", "en"] as const) {
 
     test(`opens the account menu and signs out in ${locale}`, async ({ page, context }, info) => {
       test.skip(!process.env.ADMIN_E2E_CREDENTIALS, "Run scripts/test-admin.ps1 for temporary local accounts");
-      await login(page, context, locale, fixture(info.project.name, locale, "campaigns"), 9);
+      await login(page, context, locale, fixture(info.project.name, locale, "navigation"), 9);
       await expect(page.getByRole("navigation", { name: inquiries.navigation, exact: true })
         .getByRole("link", { name: inquiries.title, exact: true })).toBeVisible();
       const header = page.locator(".admin-topbar");

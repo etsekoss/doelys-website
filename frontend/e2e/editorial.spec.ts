@@ -8,11 +8,10 @@ import { editorialFr } from "../content/editorial-fr";
 import { institutionalContents } from "../lib/navigation";
 
 type Fixture = { username: string; password: string; codes: string[]; clientIp: string };
-// "publications" is an editor account; "contacts" is an administrator account shared with the inquiry tests.
-const fixture = (project: string, locale: string, role: "publications" | "contacts" = "publications"): Fixture =>
+// "publications" is an editor account; "publications-admin" is the administrator account of these tests only,
+// since a recovery sign-in revokes the other sessions of the same account.
+const fixture = (project: string, locale: string, role: "publications" | "publications-admin" = "publications"): Fixture =>
   JSON.parse(readFileSync(process.env.ADMIN_E2E_CREDENTIALS!, "utf8"))[`${project}-${locale}-${role}`];
-// Recovery codes are single-use: the inquiry tests use codes 0 and 1 of the administrator account.
-const administratorCode = 5;
 const unknown = "00000000-0000-4000-8000-000000000001";
 
 async function login(page: Page, context: BrowserContext, locale: string, account: Fixture, code = 0) {
@@ -466,7 +465,7 @@ for (const [locale, texts] of [["fr", editorialFr], ["en", editorialEn]] as cons
 
     // An administrator deletes the archived publication after an explicit confirmation.
     await context.clearCookies();
-    await login(page, context, locale, fixture(info.project.name, locale, "contacts"), administratorCode);
+    await login(page, context, locale, fixture(info.project.name, locale, "publications-admin"));
     await page.goto(`${editor}?language=${locale}`);
     await expect(content).toBeVisible();
     await (await openMenu()).getByRole("button", { name: texts.manage.remove, exact: true }).click();

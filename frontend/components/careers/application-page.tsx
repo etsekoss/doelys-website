@@ -7,7 +7,7 @@ import { SitePage } from "@/components/site-page";
 import { AdminApiError } from "@/lib/admin-api";
 import { careersRequest } from "@/lib/careers-api";
 import { careersPath } from "@/lib/careers-types";
-import { applicationFields, type ApplicationResult, type ApplicationField } from "@/lib/applications";
+import { applicationFields, applicationPath, type ApplicationResult, type ApplicationField } from "@/lib/applications";
 import { editorialId } from "@/lib/editorial-types";
 import type { Locale } from "@/lib/locales";
 import { ApplicationForm, ApplicationConfirmation } from "./application-form";
@@ -20,13 +20,18 @@ export async function ApplicationPage({ params, searchParams }: Props, expected:
   const t = locale === "fr" ? applicationsFr : applicationsEn, query = await searchParams;
   const offerId = query.offer;
   if (offerId !== undefined && !editorialId(offerId)) notFound();
+  const target = (language: Locale) => careersRequest<{ title: string }>(`/${language}/application-target${offerId ? `?offer_id=${offerId}` : ""}`, { public: true });
   let title = "", available = true, failure = false;
   try {
-    title = (await careersRequest<{ title: string }>(`/${locale}/application-target${offerId ? `?offer_id=${offerId}` : ""}`, { public: true })).title;
+    title = (await target(locale)).title;
   } catch (error) { available = false; failure = !(error instanceof AdminApiError) || error.status !== 409; }
+  // Like the offer pages, the language link keeps this form when the offer is published in the other language.
+  const language: Locale = locale === "fr" ? "en" : "fr";
+  let translated = offerId ? careersPath(language) : applicationPath(language);
+  if (offerId && available) translated = await target(language).then(() => applicationPath(language, offerId), () => `${careersPath(language)}?translation=missing`);
   const result = typeof query.result === "string" && ["received", "invalid", "failure", "closed", "too-many"].includes(query.result) ? query.result as ApplicationResult["status"] : undefined;
   const invalidFields = typeof query.fields === "string" ? query.fields.split(",").filter((field): field is ApplicationField => applicationFields.includes(field as ApplicationField)) : [];
-  return <SitePage translatedPath={careersPath(locale === "fr" ? "en" : "fr").replace(/^\/(fr|en)/, "")}>
+  return <SitePage translatedPath={translated.replace(`/${language}`, "")}>
     <article className="simple-page application-page" data-section="light"><div className="wrap">
       <a className="job-back" href={careersPath(locale)}><span aria-hidden="true">←</span> {t.back}</a>
       <h1 className="section-title">{t.title}</h1>

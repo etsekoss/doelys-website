@@ -47,7 +47,16 @@ for (const [locale, texts] of [["fr", inquiriesFr], ["en", inquiriesEn]] as cons
     await page.getByLabel(texts.status, { exact: true }).selectOption("new");
     await page.getByRole("button", { name: texts.apply }).click();
     await expect(page).toHaveURL(/status=new/);
-    await page.getByRole("link", { name: `Contact ${account.username}`, exact: true }).click();
+    // Other suites add newer inquiries to the same test stack: follow the filtered pages to this one.
+    const fixtureLink = page.getByRole("link", { name: `Contact ${account.username}`, exact: true });
+    const nextPage = page.getByRole("navigation", { name: texts.page, exact: true }).getByRole("link", { name: texts.next, exact: true });
+    await page.waitForLoadState();
+    for (let number = 2; !(await fixtureLink.isVisible()); number++) {
+      await nextPage.click();
+      await expect(page).toHaveURL(new RegExp(`[?&]page=${number}&status=new`));
+      await page.waitForLoadState();
+    }
+    await fixtureLink.click();
     await expect(page).toHaveURL(new RegExp(`${base}/${account.inquiryId}$`));
     await expect(page.locator(".inquiry-message p")).toContainText("<script>window.__inquiryExecuted=true</script>");
     expect(await page.evaluate(() => (window as Window & { __inquiryExecuted?: boolean }).__inquiryExecuted)).toBeUndefined();

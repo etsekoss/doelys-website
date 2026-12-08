@@ -164,7 +164,7 @@ for (const [locale, texts, editor] of [["fr", careersFr, editorialFr], ["en", ca
     await accessible(context, page.url());
     const visitor = await browser.newContext();
     try { const denied = await visitor.request.get(page.url(), { maxRedirects: 0 }); expect([303, 307]).toContain(denied.status()); } finally { await visitor.close(); }
-    await page.goto(`${workspace}?language=${locale}`);
+    await page.goto(`${workspace}?language=${locale}`); await expect(page.locator(".editor-content")).toHaveCount(3);
     await page.getByRole("button", { name: t.publish, exact: true }).click();
     const publishDialog = page.getByRole("dialog", { name: t.publish, exact: true });
     await expect(publishDialog.getByRole("checkbox")).not.toBeChecked();
@@ -197,6 +197,12 @@ for (const [locale, texts, editor] of [["fr", careersFr, editorialFr], ["en", ca
     await publishDialog.getByRole("checkbox").check(); await publishDialog.getByRole("button", { name: t.publish, exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: t.published })).toBeVisible();
     const sitemap = await (await context.request.get("/sitemap.xml")).text(); expect(sitemap).toContain(path); expect(sitemap).toContain(careersPath(other, translatedSlug));
+    // Each published version now links to the other one.
+    const linked = await context.newPage();
+    try {
+      await linked.goto(path); await expect(linked.getByRole("contentinfo").locator(".footer-language")).toHaveAttribute("href", careersPath(other, translatedSlug));
+      await linked.goto(careersPath(other, translatedSlug)); await expect(linked.getByRole("contentinfo").locator(".footer-language")).toHaveAttribute("href", path);
+    } finally { await linked.close(); }
     await page.goto(`${workspace}/preview?language=${other}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(translatedTitle);
     await expect(page.getByRole("heading", { name: otherTexts.admin.fields.skills, exact: true })).toBeVisible();
@@ -204,6 +210,8 @@ for (const [locale, texts, editor] of [["fr", careersFr, editorialFr], ["en", ca
     await page.goto(`${base}?q=${encodeURIComponent(marker)}&status=published&locale=${other}`);
     await expect(page.getByRole("link", { name: translatedTitle, exact: true })).toBeVisible();
     await page.getByRole("link", { name: translatedTitle, exact: true }).click();
+    // The editors mount on the client: until then, a click on an action would be lost.
+    await expect(page.locator(".editor-content")).toHaveCount(3);
     await moreAction(t.close);
     const close = page.getByRole("dialog", { name: t.close, exact: true }); await close.getByRole("checkbox").check(); await close.getByRole("button", { name: t.close, exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: t.closed })).toBeVisible();
@@ -227,7 +235,7 @@ for (const [locale, texts, editor] of [["fr", careersFr, editorialFr], ["en", ca
     const administrator = await browser.newContext();
     try {
       const ownerPage = await administrator.newPage(); await login(ownerPage, administrator, locale, fixture(info.project.name, locale, "offers-admin"));
-      await ownerPage.goto(workspace); await ownerPage.locator(".workspace-more summary").click(); await ownerPage.getByRole("button", { name: t.delete, exact: true }).click();
+      await ownerPage.goto(workspace); await expect(ownerPage.locator(".editor-content")).toHaveCount(3); await ownerPage.locator(".workspace-more summary").click(); await ownerPage.getByRole("button", { name: t.delete, exact: true }).click();
       const remove = ownerPage.getByRole("dialog", { name: t.delete, exact: true }); await remove.getByRole("checkbox").check(); await remove.getByRole("button", { name: t.delete, exact: true }).click();
       await expect(ownerPage).toHaveURL(new RegExp(`${base}\\?notice=deleted$`)); await expect(ownerPage.getByRole("status").filter({ hasText: t.deleted })).toBeVisible();
     } finally { await administrator.close(); }

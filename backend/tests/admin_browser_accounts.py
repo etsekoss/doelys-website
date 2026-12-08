@@ -41,13 +41,26 @@ with get_engine().begin() as connection:
                 ("", "admin"),
                 ("_contacts", "admin"),
                 ("_editor", "editor"),
+                # The navigation tests sign in beside the inquiry and newsletter tests:
+                # their own accounts.
+                ("_navigation", "admin"),
+                ("_navigation_editor", "editor"),
                 ("_publications", "editor"),
+                # The editorial deletion step: the contacts account signs in at the same time.
+                ("_publications_admin", "admin"),
                 ("_newsletter", "marketing"),
                 ("_campaigns", "admin"),
                 ("_newsletter_editor", "editor"),
                 ("_offers", "recruiter"),
                 ("_offers_admin", "admin"),
                 ("_offers_viewer", "editor"),
+                # Applications and their follow-up run beside the offer tests: their own accounts,
+                # since a recovery sign-in revokes the other sessions of the same account.
+                ("_applications", "recruiter"),
+                ("_applications_admin", "admin"),
+                ("_recruitment", "recruiter"),
+                ("_recruitment_viewer", "editor"),
+                ("_recruitment_admin", "admin"),
                 # The dashboard tests run in parallel: one account each, so that no recovery
                 # sign-in revokes the session of another test.
                 ("_dashboard", "admin"),

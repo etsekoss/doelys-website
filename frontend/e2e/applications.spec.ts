@@ -12,7 +12,7 @@ import { applicationPath, applicationPrivacyVersion, maxCvBytes } from "../lib/a
 import { careersPath } from "../lib/careers-types";
 
 type Fixture = { username: string; password: string; codes: string[]; clientIp: string };
-const fixture = (project: string, locale: string, role = "offers"): Fixture => JSON.parse(readFileSync(process.env.ADMIN_E2E_CREDENTIALS!, "utf8"))[`${project}-${locale}-${role}`];
+const fixture = (project: string, locale: string, role = "applications"): Fixture => JSON.parse(readFileSync(process.env.ADMIN_E2E_CREDENTIALS!, "utf8"))[`${project}-${locale}-${role}`];
 const origin = "http://localhost:3000";
 const unknown = "00000000-0000-4000-8000-000000000001";
 
@@ -73,6 +73,9 @@ for (const [locale, t] of [["fr", applicationsFr], ["en", applicationsEn]] as co
       for (const link of await applyLinks.all()) await expect(link).toHaveAttribute("href", applicationPath(locale, offer.id));
       await applyLinks.last().click();
       await expect(application).toHaveURL(new RegExp(`${applicationPath(locale)}\\?offer=${offer.id}$`));
+      const other = locale === "fr" ? "en" : "fr", languageLink = application.getByRole("contentinfo").locator(".footer-language");
+      // Without a published version in the other language, the language link leads to the other careers list.
+      await expect(languageLink).toHaveAttribute("href", `${careersPath(other)}?translation=missing`);
       await expect(application.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
       await expect(application.locator('input[name="desired_role"]')).toHaveCount(0);
       await expect(application.locator('.application-form input[type="password"]')).toHaveCount(0);
@@ -144,6 +147,12 @@ for (const [locale, t] of [["fr", applicationsFr], ["en", applicationsEn]] as co
       } finally { await native.close(); }
       expect((await visitor.request.get(`/${locale}/admin/offers/documents/${unknown}`)).status()).toBe(401);
       expect((await visitor.request.post(`/${locale}/applications/submit`, { headers: { Origin: "https://untrusted.invalid" }, multipart: { first_name: "forged" } })).status()).toBe(403);
+      // Once that version is published, the language link keeps the application form of the same offer.
+      const translatedTitle = `E2E only ${account.username} ${other}`;
+      ({ offer } = await operation(context, locale, { action: "save", id: offer.id, language: other, revision: offer.revision, draft: { title: translatedTitle, slug, location: "E2E", contract: "E2E", domain: "E2E", ...Object.fromEntries(["description", "missions", "skills"].map(field => [field, [{ type: "paragraph", content: [{ text: `E2E ${field}` }] }]])) } }));
+      ({ offer } = await operation(context, locale, { action: "publish", id: offer.id, language: other, revision: offer.revision, approved: true }));
+      await application.goto(applicationPath(locale, offer.id)); await expect(languageLink).toHaveAttribute("href", applicationPath(other, offer.id));
+      await languageLink.click(); await expect(application.locator(".application-target")).toHaveText(translatedTitle);
       await operation(context, locale, { action: "close", id: offer.id, revision: offer.revision, confirmed: true });
       const stale = await visitor.request.post(`/${locale}/applications/submit`, { headers: { Origin: origin, Accept: "application/json" }, multipart: { submission_id: randomUUID(), locale, kind: "offer", offer_id: offer.id, first_name: "Candidate", last_name: "E2E", email, privacy: "true", privacy_version: applicationPrivacyVersion, cv: { name: "cv.pdf", mimeType: "application/pdf", buffer: cv().buffer } } });
       expect(stale.status()).toBe(409); expect((await stale.json()).status).toBe("closed");
@@ -155,7 +164,7 @@ for (const [locale, t] of [["fr", applicationsFr], ["en", applicationsEn]] as co
 test("enables spontaneous applications and restores the original setting", async ({ page, context, browser }, info) => {
   test.skip(info.project.name !== "chromium" || !process.env.ADMIN_E2E_CREDENTIALS, "One shared-setting check avoids parallel global changes");
   test.setTimeout(120_000);
-  const account = fixture(info.project.name, "fr", "offers-admin");
+  const account = fixture(info.project.name, "fr", "applications-admin");
   await login(page, context, "fr", account); await page.goto("/fr/admin/offers");
   const enabled = await page.getByLabel(careersFr.admin.settingsLabel, { exact: true }).isChecked();
   async function set(value: boolean) {
@@ -171,6 +180,7 @@ test("enables spontaneous applications and restores the original setting", async
     await set(true);
     for (const [locale, t, careers] of [["fr", applicationsFr, careersFr], ["en", applicationsEn, careersEn]] as const) {
       await native.goto(careersPath(locale)); await native.getByRole("link", { name: careers.spontaneous.button, exact: true }).click();
+      await expect(native.getByRole("contentinfo").locator(".footer-language")).toHaveAttribute("href", applicationPath(locale === "fr" ? "en" : "fr"));
       await expect(native.locator('.application-form input[name="desired_role"]')).toBeVisible();
       await fill(native, t, `${account.username}@example.com`); await native.getByLabel(t.fields.desired_role).fill("E2E data engineering");
       await native.getByRole("button", { name: t.submit, exact: true }).click(); await expect(native.getByRole("status").filter({ hasText: t.received })).toBeVisible();

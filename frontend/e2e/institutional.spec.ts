@@ -98,6 +98,8 @@ test.describe("public navigation without scripts", () => {
     await expect(page).toHaveURL(/\/fr\/carrieres$/);
     await page.getByRole("contentinfo").locator(".footer-language").click();
     await expect(page).toHaveURL(/\/en\/careers$/);
+    // The URL changes before the stylesheet applies: measure the layout of the loaded page.
+    await page.waitForLoadState();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 });
