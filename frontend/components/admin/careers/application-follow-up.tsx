@@ -25,7 +25,7 @@ export function ApplicationFollowUp({ initial, csrf, locale, texts: t, canErase,
       if (!response.ok || !result.ok) {
         setNoteInvalid(action === "note" && response.status === 422);
         if (result.code === "erasure_pending") setData(previous => ({...previous, document_state:"deleting"}));
-        setNotice({ text: result.code === "erasure_pending" ? t.erasurePending : response.status === 409 ? t.conflict : response.status === 401 || response.status === 403 ? t.forbidden : response.status === 422 ? t.invalid : t.failure, error:true, conflict:response.status === 409 });
+        setNotice({ text: result.code === "retention_hold" ? t.retentionHold : result.code === "erasure_pending" ? t.erasurePending : response.status === 409 ? t.conflict : response.status === 401 || response.status === 403 ? t.forbidden : response.status === 422 ? t.invalid : t.failure, error:true, conflict:response.status === 409 && result.code !== "retention_hold" });
       } else if (action === "erase") { router.push(`/${locale}/admin/applications?notice=erased`); }
       else { setData(result.application); setStatus(result.application.status); if (action === "note") setNote(""); setNotice({ text:action === "note" ? t.noteSaved:t.saved,error:false }); }
     } catch { setNotice({text:t.failure,error:true}); }

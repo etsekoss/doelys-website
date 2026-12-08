@@ -58,7 +58,12 @@ def note(
     return service.change(session, current, application_id, data)
 
 
-@router.delete("/{application_id}", status_code=204)
+@router.delete(
+    "/{application_id}",
+    status_code=204,
+    description="Confirmed administrator erasure. "
+    "An active retention hold returns 409 retention_hold.",
+)
 def remove(
     application_id: UUID, data: EraseWrite, session: Database, current: CurrentSession
 ) -> Response:

@@ -11,6 +11,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
+from app.access_logging import configure as configure_access_logging
 from app.api import (
     admin_inquiries,
     applications,
@@ -63,6 +64,7 @@ class PrivacyAccessFilter(logging.Filter):
 
 
 logging.getLogger("uvicorn.access").addFilter(PrivacyAccessFilter())
+configure_access_logging()
 app.add_middleware(BodyLimitMiddleware)
 
 

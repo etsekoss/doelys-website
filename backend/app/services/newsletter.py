@@ -6,16 +6,24 @@ import secrets
 from datetime import timedelta
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import Text, delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models import AdminAuditEvent, NewsletterAttempt, NewsletterSubscriber, OutboxEmail
+from app.models import (
+    AdminAuditEvent,
+    NewsletterAttempt,
+    NewsletterExclusion,
+    NewsletterSubscriber,
+    OutboxEmail,
+)
 from app.schemas.newsletter import (
     SubscriberCounts,
     SubscriberInfo,
     SubscriberPage,
     SubscriptionCreate,
 )
+from app.services import retention_holds as holds
 from app.services.auth import AuthContext, require_permission
 
 logger = logging.getLogger(__name__)
@@ -69,7 +77,7 @@ def cancel_pending(session: Session, subscriber_id: UUID, kinds: tuple[str, ...]
             OutboxEmail.status == "pending",
             OutboxEmail.kind.in_(kinds),
         )
-        .values(status="skipped", secret=None)
+        .values(status="skipped", secret=None, completed_at=func.now())
     )
 
 
@@ -95,6 +103,9 @@ def subscribe(
             logger.warning("Subscription refused: hourly limit reached by %s", client_hash[:12])
             raise TooManySubscriptionsError
         session.add(NewsletterAttempt(client_hash=client_hash))
+        exclusion = session.get(NewsletterExclusion, email)
+        if exclusion is not None and exclusion.reason != "unsubscribed":
+            return
         subscriber = session.scalar(
             select(NewsletterSubscriber)
             .where(NewsletterSubscriber.email == email)
@@ -160,6 +171,9 @@ def confirm(session: Session, token: str) -> bool:
         subscriber.confirmation_token_hash = None
         subscriber.confirmation_expires_at = None
         subscriber.updated_at = func.now()
+        session.execute(
+            delete(NewsletterExclusion).where(NewsletterExclusion.email == subscriber.email)
+        )
     logger.info("Subscription %s confirmed", subscriber_id)
     return True
 
@@ -173,6 +187,18 @@ def mark_unsubscribed(session: Session, subscriber: NewsletterSubscriber) -> Non
         subscriber.updated_at = func.now()
     # Emails still waiting are excluded at once; one already handed to the provider cannot be.
     cancel_pending(session, subscriber.id, ("newsletter_confirmation", "campaign"))
+    remember_exclusion(session, subscriber)
+
+
+def remember_exclusion(session, subscriber, reason="unsubscribed"):
+    statement = pg_insert(NewsletterExclusion).values(email=subscriber.email, reason=reason)
+    if reason == "unsubscribed":
+        statement = statement.on_conflict_do_nothing()
+    else:
+        statement = statement.on_conflict_do_update(
+            index_elements=[NewsletterExclusion.email], set_={"reason": reason}
+        )
+    session.execute(statement)
 
 
 def unsubscribe(session: Session, token: str) -> bool:
@@ -265,12 +291,24 @@ def unsubscribe_by_admin(
 
 
 def erase_subscriber(session: Session, current: AuthContext, subscriber_id: UUID) -> None:
-    """Remove an address for good. The audit keeps the identifier, never the address."""
+    """Erase the profile and retain only the minimal do-not-send entry."""
     require_permission(current, "newsletter")
     require_permission(current, "newsletter_deletion")
     with session.begin():
+        holds.lock(session)
+        if holds.is_held(session, "subscriber", subscriber_id) or session.scalar(
+            select(OutboxEmail.id)
+            .where(
+                OutboxEmail.subscriber_id == subscriber_id,
+                holds.held("email", OutboxEmail.id.cast(Text)),
+            )
+            .limit(1)
+        ):
+            raise NewsletterError(409, "retention_hold")
         subscriber = locked_subscriber(session, subscriber_id)
+        remember_exclusion(session, subscriber, subscriber.suppression_reason or "unsubscribed")
         cancel_pending(session, subscriber.id, ("newsletter_confirmation", "campaign"))
+        session.execute(delete(OutboxEmail).where(OutboxEmail.subscriber_id == subscriber_id))
         session.execute(
             delete(NewsletterSubscriber).where(NewsletterSubscriber.id == subscriber_id)
         )
@@ -289,36 +327,13 @@ def suppress(session: Session, subscriber_id: UUID, reason: str) -> None:
     subscriber.confirmation_expires_at = None
     subscriber.updated_at = func.now()
     cancel_pending(session, subscriber.id, ("newsletter_confirmation", "campaign"))
+    remember_exclusion(session, subscriber, reason)
 
 
 def housekeeping(session: Session) -> None:
-    """Forget old request counters and subscriptions that were never confirmed."""
-    with session.begin():
-        session.execute(
-            delete(NewsletterAttempt).where(
-                NewsletterAttempt.created_at < func.now() - timedelta(hours=24)
-            )
-        )
-        stale = NewsletterSubscriber.consent_at < func.now() - timedelta(days=30)
-        # A new request from a former subscriber returns to its unsubscribed state.
-        session.execute(
-            update(NewsletterSubscriber)
-            .where(
-                NewsletterSubscriber.status == "pending",
-                NewsletterSubscriber.confirmed_at.is_not(None),
-                stale,
-            )
-            .values(
-                status="unsubscribed",
-                confirmation_token_hash=None,
-                confirmation_expires_at=None,
-                updated_at=func.now(),
-            )
-        )
-        session.execute(
-            delete(NewsletterSubscriber).where(
-                NewsletterSubscriber.status == "pending",
-                NewsletterSubscriber.confirmed_at.is_(None),
-                stale,
-            )
-        )
+    """Compatibility entry point; all retention policy and simulation live in one service."""
+    from app.config import RetentionSettings
+    from app.services.retention import clean_newsletter
+
+    settings = RetentionSettings()
+    return clean_newsletter(session, settings, apply=settings.retention_purge_enabled)

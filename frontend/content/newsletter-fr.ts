@@ -47,6 +47,7 @@ export const newsletterFr = {
     filters: "Filtrer", search: "Rechercher une adresse", status: "Statut", language: "Langue",
     allStatuses: "Tous les statuts", allLanguages: "Toutes les langues", apply: "Appliquer", reset: "Réinitialiser",
     previous: "Page précédente", next: "Page suivante", page: "Page", total: "Résultats",
+    retentionHold: "L’effacement est suspendu pour une obligation de conservation ou un litige.",
     subscriberList: {
       description: "Consultez les abonnés, leur consentement et leur état.",
       counts: "Répartition des abonnés",
@@ -56,7 +57,7 @@ export const newsletterFr = {
       emptyTitle: "Aucun abonné à afficher", emptyText: "Aucun abonné ne correspond aux filtres actuels.",
       unsubscribe: "Désabonner", erase: "Effacer",
       unsubscribeTitle: "Désabonner {email}", unsubscribeText: "Cette adresse ne recevra plus la newsletter. Les envois encore en attente sont annulés.",
-      eraseTitle: "Effacer {email}", eraseText: "L’adresse et son historique de consentement seront supprimés définitivement. Le journal conserve uniquement l’identifiant de l’abonné.",
+      eraseTitle: "Effacer {email}", eraseText: "Le profil, les jetons et les e-mails associés seront effacés. Seuls l’adresse, le motif et la date d’opposition ou d’exclusion restent dans la liste destinée à empêcher les envois indésirables.",
       eraseConfirm: "Je confirme l’effacement définitif de cette adresse.",
       unsubscribed: "L’abonné a été désabonné.", erased: "L’abonné a été effacé.",
       reasons: { bounce: "rebond", complaint: "signalement", manual: "manuel" },

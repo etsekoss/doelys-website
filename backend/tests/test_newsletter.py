@@ -13,6 +13,7 @@ from app.models import (
     AdminUser,
     NewsletterAttempt,
     NewsletterCampaign,
+    NewsletterExclusion,
     NewsletterSubscriber,
     OutboxEmail,
 )
@@ -263,7 +264,8 @@ def test_a_former_subscriber_must_confirm_again(client, engine):
     }
 
 
-def test_housekeeping_forgets_old_requests(client, engine):
+def test_housekeeping_forgets_old_requests(client, engine, monkeypatch):
+    monkeypatch.setenv("RETENTION_PURGE_ENABLED", "true")
     old = func.now() - timedelta(days=31)
     never = add_subscriber(engine, "never@example.com", "pending")
     former = add_subscriber(engine, "former@example.com", "pending")
@@ -286,9 +288,10 @@ def test_housekeeping_forgets_old_requests(client, engine):
         newsletter.housekeeping(session)
 
     remaining = {subscriber.id: subscriber.status for subscriber in subscribers(engine)}
-    assert remaining == {former: "unsubscribed", recent: "pending"}
+    assert remaining == {recent: "pending"}
     with Session(engine) as session:
         assert session.scalars(select(NewsletterAttempt.client_hash)).all() == ["new"]
+        assert session.get(NewsletterExclusion, "former@example.com").reason == "unsubscribed"
 
 
 def test_marketing_lists_searches_and_unsubscribes(client, engine, account):

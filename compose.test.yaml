@@ -66,6 +66,7 @@ volumes:
   editorial-media: *test-volume
   mail-capture: *test-volume
   application-files: *test-volume
+  access-logs: *test-volume
   # Kept up to date by the development scanner; never removed with this stack.
   clamav-signatures:
     external: true

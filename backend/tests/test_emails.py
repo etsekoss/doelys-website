@@ -157,9 +157,10 @@ def test_resend_rate_limit_tells_when_to_retry(value, expected):
     assert error.value.retry_after == expected
 
 
-def test_capture_writes_private_messages_and_purges_old_ones(tmp_path):
+def test_capture_writes_private_messages_and_purges_old_ones(tmp_path, engine, monkeypatch):
+    monkeypatch.setenv("RETENTION_PURGE_ENABLED", "true")
     unsubscribe = "<http://localhost:3000/fr/newsletter/one-click?token=" + "u" * 43 + ">"
-    old = tmp_path / "old.eml"
+    old = tmp_path / "1-00000000-0000-0000-0000-000000000001.eml"
     old.write_bytes(b"old")
     os.utime(old, (time.time() - 25 * 3600,) * 2)
     email = Email(
@@ -175,6 +176,8 @@ def test_capture_writes_private_messages_and_purges_old_ones(tmp_path):
     )
 
     assert CaptureSender(tmp_path).send(email, "key-3") == "simulated-key-3"
+    assert old.exists()  # Sending never performs an implicit destructive cleanup.
+    CaptureSender(tmp_path).purge()
     [path] = tmp_path.glob("*.eml")
     if os.name == "posix":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600

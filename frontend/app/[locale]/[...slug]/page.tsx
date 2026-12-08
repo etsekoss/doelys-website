@@ -53,7 +53,9 @@ export default async function LegalPage({ params }: Props) {
             <section key={section.title}>
               <h2>{section.title}</h2>
               {section.text ? (
-                <p>{section.text}</p>
+                  <p>{section.text.split(legal.privacy.contact).map((part, index) => (
+                    <span key={index}>{index > 0 && <a href={`mailto:${legal.privacy.contact}`}>{legal.privacy.contact}</a>}{part}</span>
+                  ))}</p>
               ) : (
                 <p className="to-complete">{legal.pending}</p>
               )}

@@ -115,7 +115,12 @@ def unsubscribe_subscriber(
     return newsletter.unsubscribe_by_admin(session, current, subscriber_id)
 
 
-@private.delete("/subscribers/{subscriber_id}", status_code=204)
+@private.delete(
+    "/subscribers/{subscriber_id}",
+    status_code=204,
+    description="Administrator erasure with a minimal do-not-send entry. "
+    "An active retention hold returns 409 retention_hold.",
+)
 def erase_subscriber(subscriber_id: UUID, session: Database, current: CurrentSession) -> Response:
     newsletter.erase_subscriber(session, current, subscriber_id)
     return Response(status_code=204)

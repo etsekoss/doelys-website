@@ -177,6 +177,7 @@ def change(
                 )
             )
             row.status = data.status
+            row.closed_at = func.now() if data.status == "rejected" else None
             action = "application_status_changed"
         else:
             session.add(

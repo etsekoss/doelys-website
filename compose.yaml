@@ -30,7 +30,7 @@ services:
 
   api:
     <<: *backend
-    volumes: ["editorial-media:/var/lib/doelys/editorial", "application-files:/var/lib/doelys/applications"]
+    volumes: ["editorial-media:/var/lib/doelys/editorial", "application-files:/var/lib/doelys/applications", "access-logs:/var/lib/doelys/access-logs"]
     networks: [default, recruitment-scan]
     env_file:
       - { path: backend/.env.admin, required: false }
@@ -41,6 +41,8 @@ services:
       MAX_INQUIRIES_PER_HOUR: 100
       NEWSLETTER_SIGNUPS_PER_HOUR: 100
       PUBLIC_SITE_URL: &site http://localhost:3000
+      RETENTION_PURGE_ENABLED: "false"
+      RETENTION_ACCESS_LOG_DIR: /var/lib/doelys/access-logs
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -69,9 +71,12 @@ services:
     environment:
       <<: *database
       PUBLIC_SITE_URL: *site
+      EMAIL_BACKEND: log
       # Simulated emails are also written here, for manual checks and browser tests.
       EMAIL_CAPTURE_DIR: /var/lib/doelys/mail-capture
-    volumes: ["mail-capture:/var/lib/doelys/mail-capture"]
+      RETENTION_PURGE_ENABLED: "false"
+      RETENTION_ACCESS_LOG_DIR: /var/lib/doelys/access-logs
+    volumes: ["mail-capture:/var/lib/doelys/mail-capture", "application-files:/var/lib/doelys/applications", "access-logs:/var/lib/doelys/access-logs"]
     restart: unless-stopped
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -98,6 +103,7 @@ volumes:
   editorial-media:
   mail-capture:
   application-files:
+  access-logs:
   clamav-signatures:
 
 networks:

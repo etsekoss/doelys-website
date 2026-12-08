@@ -73,6 +73,7 @@ def update_status(
             if inquiry.status != data.expected_status:
                 raise InquiryError(409)
             inquiry.status = data.status
+            inquiry.closed_at = func.now() if data.status == "closed" else None
             session.add(
                 AdminAuditEvent(
                     actor_id=current.info.user.id,

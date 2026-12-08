@@ -15,13 +15,14 @@ from datetime import timedelta
 from sqlalchemy import Engine, exists, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.config import EmailSettings
+from app.config import EmailSettings, RetentionSettings
 from app.db import get_engine
 from app.models import NewsletterCampaign, OutboxEmail
-from app.services import campaigns, newsletter
+from app.services import campaigns
 from app.services.application_emails import compose as compose_application
 from app.services.emails import EmailSender, RateLimitedError, build_email, create_sender
 from app.services.newsletter_emails import compose
+from app.services.retention import run as run_retention
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +83,7 @@ def process_next(
             email = compose(session, outbox, notification_email)
         if email is None:
             outbox.status = "skipped"
+            outbox.completed_at = func.now()
             outbox.secret = None
             logger.info("Email %s skipped: recipient no longer concerned", outbox.id)
             return Processed()
@@ -101,6 +103,7 @@ def process_next(
             outbox.last_error = type(error).__name__
             if outbox.attempts >= MAX_ATTEMPTS:
                 outbox.status = "failed"
+                outbox.completed_at = func.now()
             else:
                 outbox.next_attempt_at = func.now() + retry_delay(outbox.attempts)
             logger.warning("Email %s: attempt %d failed", outbox.id, outbox.attempts)
@@ -108,6 +111,7 @@ def process_next(
             outbox.attempts += 1
             outbox.status = "sent"
             outbox.sent_at = func.now()
+            outbox.completed_at = func.now()
             outbox.last_error = None
             # The token now lives only in the email; its hash keeps unsubscription working.
             outbox.secret = None
@@ -124,11 +128,14 @@ def schedule_campaigns(engine: Engine) -> None:
 
 
 def housekeeping(engine: Engine, sender: EmailSender) -> None:
-    with Session(engine) as session:
-        newsletter.housekeeping(session)
-    purge = getattr(sender, "purge", None)
-    if purge is not None:
-        purge()
+    settings = RetentionSettings()
+    if settings.retention_purge_enabled:
+        try:
+            report = run_retention(engine, apply=True, settings=settings)
+            logger.info("Retention completed: %d category(s)", len(report["categories"]))
+        except Exception as error:
+            # A failed purge must neither block email delivery nor log personal data.
+            logger.error("Retention incomplete: %s", type(error).__name__)
 
 
 def retry_failed(engine: Engine) -> int:
@@ -136,7 +143,7 @@ def retry_failed(engine: Engine) -> int:
         return session.execute(
             update(OutboxEmail)
             .where(OutboxEmail.status == "failed")
-            .values(status="pending", attempts=0, next_attempt_at=func.now())
+            .values(status="pending", attempts=0, next_attempt_at=func.now(), completed_at=None)
         ).rowcount
 
 

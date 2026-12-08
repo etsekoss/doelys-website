@@ -5205,6 +5205,7 @@
           "newsletter administration"
         ],
         "summary": "Erase Subscriber",
+        "description": "Administrator erasure with a minimal do-not-send entry. An active retention hold returns 409 retention_hold.",
         "operationId": "erase_subscriber_v1_admin_newsletter_subscribers__subscriber_id__delete",
         "security": [
           {
@@ -9881,7 +9882,7 @@
                     "type": "boolean"
                   },
                   "privacy_version": {
-                    "const": "applications-2026-12-08",
+                    "const": "applications-2026-12-08-retention-draft",
                     "title": "Privacy Version",
                     "type": "string"
                   },
@@ -10409,6 +10410,7 @@
           "recruitment administration"
         ],
         "summary": "Remove",
+        "description": "Confirmed administrator erasure. An active retention hold returns 409 retention_hold.",
         "operationId": "remove_v1_admin_careers_applications__application_id__delete",
         "security": [
           {

@@ -84,6 +84,8 @@ class Inquiry(Base):
     client_hash: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
+    closed_at: Mapped[datetime | None] = mapped_column(index=True)
+
     emails: Mapped[list[OutboxEmail]] = relationship(
         back_populates="inquiry", cascade="all, delete-orphan", passive_deletes=True
     )
@@ -130,6 +132,7 @@ class OutboxEmail(Base):
     provider_id: Mapped[str | None] = mapped_column(index=True)
     sent_at: Mapped[datetime | None]
     delivered_at: Mapped[datetime | None]
+    completed_at: Mapped[datetime | None] = mapped_column(index=True)
 
     inquiry: Mapped[Inquiry | None] = relationship(back_populates="emails")
 
@@ -193,6 +196,27 @@ class NewsletterSubscriber(Base):
         Index("ix_newsletter_subscribers_status_locale", "status", "locale"),
         Index("ix_newsletter_subscribers_created_at_id", "created_at", "id"),
     )
+
+
+class NewsletterExclusion(Base):
+    """Minimal do-not-send ledger; no profile, consent history, tokens or network fingerprint."""
+
+    __tablename__ = "newsletter_exclusions"
+    email: Mapped[str] = mapped_column(primary_key=True)
+    reason: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class RetentionHold(Base):
+    """Operator-managed legal hold. References identify a restricted external case file."""
+
+    __tablename__ = "retention_holds"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    scope: Mapped[str] = mapped_column(index=True)
+    target_id: Mapped[str] = mapped_column(server_default="*")
+    reference: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    released_at: Mapped[datetime | None]
 
 
 class NewsletterAttempt(Base):
@@ -491,8 +515,9 @@ class JobApplication(Base):
         choices("application_document_state", "clean", "deleting"), server_default="clean"
     )
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
-    # No retention duration is invented: operators will configure it after privacy approval.
+    # Kept for previously configured operator deadlines; automatic retention also checks status.
     erase_after: Mapped[datetime | None] = mapped_column(index=True)
+    closed_at: Mapped[datetime | None] = mapped_column(index=True)
 
 
 class ApplicationAttempt(Base):

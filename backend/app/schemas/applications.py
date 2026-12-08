@@ -6,7 +6,7 @@ from pydantic import EmailStr, StringConstraints, field_validator, model_validat
 from app.models import Locale
 from app.schemas.editorial import StrictModel
 
-PRIVACY_VERSION = "applications-2026-12-08"
+PRIVACY_VERSION = "applications-2026-12-08-retention-draft"
 SingleLine = Annotated[
     str, StringConstraints(strip_whitespace=True, max_length=120, pattern=r"^[^\x00-\x1f\x7f]*$")
 ]

@@ -1,21 +1,25 @@
-"""Operator-only erasure and orphan reconciliation; no automatic retention policy."""
+"""Private-document erasure and orphan reconciliation, shared with retention housekeeping."""
 
 import argparse
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Text, select
 from sqlalchemy.orm import Session
 
 from app.db import get_engine
 from app.models import JobApplication, OutboxEmail
 from app.services import application_files as files
+from app.services import retention_holds as holds
 from app.services.careers import CareerError
 
 
-def erase(session: Session, application_id: UUID, expected_revision: int | None = None) -> None:
+def erase(
+    session: Session, application_id: UUID, expected_revision: int | None = None, eligible=None
+) -> bool:
     # A committed tombstone blocks downloads before deleting the file. Retry is safe after a crash.
     with session.begin():
+        holds.lock(session)
         # Match the worker's outbox -> application lock order; no send can start after marking.
         session.execute(
             select(OutboxEmail.id)
@@ -25,7 +29,18 @@ def erase(session: Session, application_id: UUID, expected_revision: int | None 
         ).all()
         record = session.get(JobApplication, application_id, with_for_update=True)
         if record is None:
-            return
+            return False
+        if holds.is_held(session, "application", application_id) or session.scalar(
+            select(OutboxEmail.id)
+            .where(
+                OutboxEmail.application_id == application_id,
+                holds.held("email", OutboxEmail.id.cast(Text)),
+            )
+            .limit(1)
+        ):
+            raise CareerError(409, "retention_hold")
+        if record.document_state == "clean" and eligible is not None and not eligible(record):
+            return False
         if (
             expected_revision is not None
             and record.document_state == "clean"
@@ -37,11 +52,15 @@ def erase(session: Session, application_id: UUID, expected_revision: int | None 
             OutboxEmail.__table__.delete().where(OutboxEmail.application_id == application_id)
         )
         key = record.cv_key
-    files.remove(key)
     with session.begin():
+        holds.lock(session)
         record = session.get(JobApplication, application_id, with_for_update=True)
         if record is not None and record.document_state == "deleting":
+            if holds.is_held(session, "application", application_id):
+                raise CareerError(409, "retention_hold")
+            files.remove(key)
             session.delete(record)
+    return True
 
 
 def reconcile(session: Session) -> int:

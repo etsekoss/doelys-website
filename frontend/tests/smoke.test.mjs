@@ -53,3 +53,21 @@ test("anonymous administration and newsletter-token pages are never cached", asy
   assert.equal(tokenPage.headers.get("referrer-policy"), "no-referrer");
   assert.match(tokenPage.headers.get("x-robots-tag"), /noindex/);
 });
+
+for (const [locale, slug, heading, draft] of [
+  ["fr", "confidentialite", "Politique de confidentialité", "Version de travail"],
+  ["en", "privacy-policy", "Privacy policy", "Working draft"],
+]) {
+  test(`serves the complete ${locale} privacy draft with rights contact and equivalent sections`, async () => {
+    const response = await fetch(`${baseUrl}/${locale}/${slug}`);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes(heading));
+    assert.ok(html.includes(draft));
+    assert.match(html, /href="mailto:privacy@doelys\.com"/);
+    assert.equal((html.match(/<h2>/g) ?? []).length, 10);
+    assert.match(html, /2019-014/);
+    for (const days of ["12", "30", "7", "90", "24", "48"]) assert.ok(html.includes(days));
+    assert.doesNotMatch(html, /Ce site n’utilise ni cookie|This site uses no cookies/);
+  });
+}

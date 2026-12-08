@@ -25,7 +25,7 @@ export function SubscriberActions({ locale, csrf, subscriber, canErase, texts, d
     const result = await newsletterOperate(locale, csrf, { action, id: subscriber.id, confirmed: true });
     if (!result.ok) {
       setDialog(null);
-      setError(result.status === 401 || result.status === 403 ? texts.forbidden : texts.failure);
+      setError(result.code === "retention_hold" ? texts.retentionHold : result.status === 401 || result.status === 403 ? texts.forbidden : texts.failure);
       return;
     }
     const next = new URL(location.href);

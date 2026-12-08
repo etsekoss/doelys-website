@@ -49,6 +49,7 @@ export const newsletterEn: NewsletterContent = {
     filters: "Filter", search: "Search an address", status: "Status", language: "Language",
     allStatuses: "All statuses", allLanguages: "All languages", apply: "Apply", reset: "Reset",
     previous: "Previous page", next: "Next page", page: "Page", total: "Results",
+    retentionHold: "Erasure is suspended for a preservation obligation or dispute.",
     subscriberList: {
       description: "Review subscribers, their consent and their status.",
       counts: "Subscribers by status",
@@ -58,7 +59,7 @@ export const newsletterEn: NewsletterContent = {
       emptyTitle: "No subscribers to show", emptyText: "No subscriber matches the current filters.",
       unsubscribe: "Unsubscribe", erase: "Erase",
       unsubscribeTitle: "Unsubscribe {email}", unsubscribeText: "This address will no longer receive the newsletter. Emails still waiting are cancelled.",
-      eraseTitle: "Erase {email}", eraseText: "The address and its consent history will be deleted permanently. The log keeps only the subscriber’s identifier.",
+      eraseTitle: "Erase {email}", eraseText: "The profile, tokens and associated emails will be erased. Only the address, reason and date of objection or exclusion remain in the do-not-send list.",
       eraseConfirm: "I confirm the permanent erasure of this address.",
       unsubscribed: "The subscriber has been unsubscribed.", erased: "The subscriber has been erased.",
       reasons: { bounce: "bounce", complaint: "complaint", manual: "manual" },

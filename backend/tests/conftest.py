@@ -18,6 +18,7 @@ os.environ |= {
     "MAX_INQUIRIES_PER_HOUR": "5",
     "NEWSLETTER_SIGNUPS_PER_HOUR": "5",
     "PUBLIC_SITE_URL": "http://localhost:3000",
+    "RETENTION_PURGE_ENABLED": "false",
 }
 
 
@@ -97,7 +98,8 @@ def engine(migrated_engine):
         connection.execute(
             text(
                 "TRUNCATE newsletter_subscribers, newsletter_attempts, "
-                "newsletter_campaigns, outbox_emails, email_events CASCADE"
+                "newsletter_campaigns, outbox_emails, email_events, "
+                "newsletter_exclusions, retention_holds CASCADE"
             )
         )
     return migrated_engine

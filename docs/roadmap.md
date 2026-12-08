@@ -24,7 +24,11 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 7 | Stabilisation avant production : recette transversale et préparation de l’exploitation, par sous-lots | En cours |
 | 7.1 | Isolation des tests (base, fichiers, e-mails et réseau dédiés, protections contre un nettoyage accidentel) et nettoyage des données de test de la base de développement | Réalisé : tests isolés ; données de test et contenus fictifs retirés de la base de développement le 2026-12-08 après validation de l’inventaire et sauvegarde ; validé et commité par le responsable |
 | 7.2 | Recette complète de la vitrine, de l’administration et du backend dans les environnements de test isolés | Réalisé : suites backend, frontend et navigateurs (Chromium, Firefox, WebKit) réussies ; lien de langue de la page de candidature corrigé ; suite navigateurs fiabilisée et exécutée en une seule invocation ; données de développement inchangées ; validation finale du responsable attendue |
-| 7.3 | Audit de sécurité et confidentialité, corrections locales, revue des secrets et dépendances et vérifications isolées | Réalisé ; validation du responsable attendue ; décisions de production et de conservation encore ouvertes |
+| 7.3.1 | Audit de sécurité et confidentialité, corrections locales et vérifications isolées | Validé par le responsable ; configuration de production encore ouverte |
+| 7.3.2 | Cycle de vie des données personnelles | Choix techniques et fonctionnalités validés par le responsable ; purges désactivées en développement |
+| 7.3.3 | Politique de confidentialité FR/EN | Choix techniques et fonctionnalités validés par le responsable ; décisions juridiques et publication à valider avant production |
+
+La migration `0013` est appliquée à la base de développement après sauvegarde locale vérifiée par restauration isolée. Les services locaux et Compose Watch sont rétablis ; les purges restent désactivées et les e-mails simulés. La validation finale de clôture du lot 7.3 reste attendue. L’inventaire juridique demeure dans les [points ouverts](#avant-mise-en-ligne) et dans [l’architecture](architecture.md#informations-juridiques-avant-publication).
 
 Chaque module doit être administrable et vérifié avant d’être considéré comme terminé. Les tests pertinents accompagnent chaque évolution ; ils ne sont pas reportés à la recette finale.
 
@@ -205,17 +209,17 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
   - les éléments supprimés définitivement (demande, abonné, candidature) ne sont plus comptés dans les indicateurs ni dans le graphique ;
   - une publication republiée n’est comptée qu’à sa première publication ;
   - à confirmer : définition des indicateurs et choix des éléments « À traiter ».
-- Valider avant l’ouverture publique du recrutement : base juridique, notice FR/EN et coordonnées d’exercice des droits, durées selon le devenir de la candidature, éventuelle CVthèque avec accord distinct, traitement des sauvegardes et accès des destinataires. Les champs du formulaire sont arrêtés pour le lot 5.2 ; aucune durée ni conservation en CVthèque n’est activée par défaut. L’accusé de prise de connaissance ne constitue pas un consentement marketing.
+- Valider avant l’ouverture publique du recrutement : base juridique, notice FR/EN et coordonnées d’exercice des droits, durées selon le devenir de la candidature, éventuelle CVthèque avec accord distinct, traitement des sauvegardes et accès des destinataires. La durée des candidatures non retenues est de 12 mois après clôture, sous réserve de justification juridique ; aucune CVthèque n’est activée. L’accusé de prise de connaissance ne constitue pas un consentement marketing.
 
 ### Avant mise en ligne
 
 - Fournir le moyen de contact de secours auquel renvoie le message d’échec du formulaire.
 - Compléter éditeur, responsable de publication, hébergeur, droits des personnes et durées de conservation des contacts/empreintes réseau. Définir aussi la conservation des événements de sécurité et des dossiers candidats.
-- Revoir la mention de confidentialité « aucun cookie » : l’administration utilise des cookies techniques (session, CSRF) et un cookie de préférence d’affichage de la barre latérale. Le texte en place reste proposé, sans modification du code dans le cadre du nettoyage documentaire.
+- Valider les propositions de confidentialité FR/EN, désormais complétées et explicites sur les cookies techniques de session/CSRF et la préférence administrative. Le contact des droits est privacy@doelys.com.
 - Arrêter hébergement, domaine/`SITE_URL`, HTTPS, secrets et sauvegarde/restauration de la base avec la clé de chiffrement administrateur. Le proxy doit ajouter l’adresse du visiteur à la fin de `X-Forwarded-For`.
 - Configurer domaine vérifié Resend, expéditeur et destinataires professionnels ; prévoir la validation des événements de remise, rebond et plainte. Aucun envoi réel en développement.
-- Valider la matrice des traitements et de la conservation dans [architecture](architecture.md#traitements-et-conservation-effective), y compris sessions expirées, audit, outbox, e-mails de test, anciens journaux et sauvegardes. Une expiration d’accès ou un désabonnement n’est pas un effacement des données.
-- Aligner la notice FR/EN sur les traitements réels : contact, newsletter, recrutement, administration, cookies de session/CSRF et préférence de navigation. Définir les coordonnées d’exercice des droits, la base juridique et les destinataires autorisés ; aucune conformité juridique n’est déduite des tests.
+- La politique initiale des durées est validée et centralisée : voir [cycle de vie](architecture.md#cycle-de-vie-et-commandes-opérateur). Valider la finalité/base des candidatures non retenues, la liste d’opposition minimale, les catégories encore sans échéance et les dates historiques inconnues. Organiser gels, rotation des journaux externes, sauvegardes de 30 jours et réconciliation après restauration avant activation.
+- Confirmer identité juridique du responsable et adresse sociale, bases juridiques par finalité, prestataires/contrats/pays, formalités IPDCP et transferts, établissements et publics visés pour l’article 3 du RGPD, procédure des droits et réclamations. Les textes proposés restent non publiables sans validation ; aucune conformité juridique n’est déduite des tests.
 - Arrêter la configuration de production distincte : secrets forts, authentification PostgreSQL et droits séparés, HTTPS/HSTS, stockage et réseau du scanner, restrictions et ressources des conteneurs. Valider séparément une éventuelle CSP stricte (effet sur le rendu) et la politique des API navigateur inutilisées. Aucun changement structurel ou déploiement n’est compris dans le lot 7.3.
 
 ### Références initiales

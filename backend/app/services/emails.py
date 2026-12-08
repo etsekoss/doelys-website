@@ -13,13 +13,12 @@ from typing import Protocol
 
 import httpx2
 
-from app.config import EmailSettings
+from app.config import EmailSettings, RetentionSettings
 from app.models import OutboxEmail
 
 logger = logging.getLogger(__name__)
 
 KIND_LABELS = {"contact": "contact", "quote": "devis"}
-CAPTURE_LIFETIME_SECONDS = 24 * 3600
 SIMULATED_SENDER = "DOELYS <simulated@doelys.invalid>"
 
 # Draft texts, to be approved with the translations in docs/contenus.md.
@@ -118,17 +117,21 @@ class CaptureSender(LogSender):
         descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(descriptor, "wb") as file:
             file.write(bytes(message))
-        self.purge()
         return super().send(email, idempotency_key)
 
     def purge(self) -> None:
-        limit = time.time() - CAPTURE_LIFETIME_SECONDS
-        for path in self._directory.glob("*.eml"):
-            try:
-                if path.stat().st_mtime < limit:
-                    path.unlink()
-            except FileNotFoundError:
-                continue
+        # Kept for operator callers; use the central policy, holds and opt-in gate.
+        from datetime import UTC, datetime
+
+        from sqlalchemy.orm import Session
+
+        from app.db import get_engine
+        from app.services.retention_files import clean_files
+
+        settings = RetentionSettings(email_capture_dir=self._directory)
+        if settings.retention_purge_enabled:
+            with Session(get_engine()) as session:
+                clean_files(session, settings, now=datetime.now(UTC), apply=True)
 
 
 class ResendSender:

@@ -9,6 +9,23 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
 
 
+class RetentionSettings(Settings):
+    # Destructive housekeeping is opt-in. Development and tests default to simulation.
+    retention_purge_enabled: bool = False
+    retention_contact_months: int = Field(default=12, ge=1)
+    retention_application_months: int = Field(default=12, ge=1)
+    retention_rejected_basis_reference: str = ""
+    retention_pending_days: int = Field(default=30, ge=1)
+    retention_session_days: int = Field(default=7, ge=1)
+    retention_access_days: int = Field(default=30, ge=1)
+    retention_audit_months: int = Field(default=12, ge=1)
+    retention_email_days: int = Field(default=90, ge=1)
+    retention_capture_hours: int = Field(default=24, ge=1)
+    retention_backup_days: int = Field(default=30, ge=1)
+    retention_access_log_dir: Path | None = None
+    email_capture_dir: Path | None = None
+
+
 class DatabaseSettings(Settings):
     database_url: str
 
