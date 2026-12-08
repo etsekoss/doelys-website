@@ -46,7 +46,11 @@ export const en: Content = {
 
   why: {
     title: "About DOELYS",
-    text: "We approach every project with a vision that extends beyond deployment. Our standards are built on sound technical decisions, rigorous execution, and a commitment to building reliable, lasting systems that can evolve with the needs of your business.",
+    paragraphs: [
+      "DOELYS is a consulting and engineering firm specializing in data platforms.",
+      "We help organizations design, develop, and modernize their data systems, while also building our own technology products.",
+      "We believe that mastering data is a key driver of performance, innovation, and growth for businesses.",
+    ],
   },
 
   capabilities: {

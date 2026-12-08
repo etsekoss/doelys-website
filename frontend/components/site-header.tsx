@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { Content } from "@/content";
 import type { NavigationLink } from "@/lib/navigation";
+import { Icon } from "./icon";
+import { LanguageSwitch, type LanguageTarget } from "./language-switch";
 
 type Props = {
   home: string;
@@ -11,7 +13,7 @@ type Props = {
   company: { label: string; links: NavigationLink[] };
   labels: Content["navigation"];
   signature: string;
-  otherLanguage: Content["otherLanguage"] & { href: string; lang: string };
+  otherLanguage: LanguageTarget;
   contactHref: string;
   initialTheme: "light" | "dark";
 };
@@ -81,7 +83,7 @@ export function SiteHeader({ home, links, company, labels, signature, otherLangu
         if ((event.target as Element).closest("a")) event.currentTarget.open = false;
       }}
     >
-      <summary className={mobile ? undefined : "nav-link"}>{company.label}<span aria-hidden="true">⌄</span></summary>
+      <summary className={mobile ? undefined : "nav-link"}>{company.label}<Icon name="chevron" /></summary>
       <ul>{company.links.map(link => <li key={link.href}>
         <a href={link.href} aria-current={current(link)}>{link.label}</a>
       </li>)}</ul>
@@ -95,9 +97,11 @@ export function SiteHeader({ home, links, company, labels, signature, otherLangu
         <nav className="nav" aria-label={labels.main}>
           {links.map(link => <a key={link.href} className="nav-link" href={link.href} aria-current={current(link)}>{link.label}</a>)}
           {companyDisclosure(false)}
-          <a className="nav-link" href={otherLanguage.href} hrefLang={otherLanguage.lang} lang={otherLanguage.lang} title={otherLanguage.name}>{otherLanguage.label}</a>
+          <LanguageSwitch target={otherLanguage} />
           <a className="nav-contact" href={contactHref} data-contact>{labels.contact}</a>
         </nav>
+        {/* Below the full navigation, the language stays in the bar, beside the menu button. */}
+        <LanguageSwitch target={otherLanguage} className="header-language" />
         <button type="button" className="burger" aria-label={labels.openMenu} aria-haspopup="dialog" onClick={() => menu.current?.showModal()} />
       </div>
       <div ref={progress} className="progress" aria-hidden="true" />
@@ -106,12 +110,12 @@ export function SiteHeader({ home, links, company, labels, signature, otherLangu
         onClick={event => { if ((event.target as Element).closest("a")) menu.current?.close(); }}>
         <div className="wrap header-bar">
           {logo}
+          <LanguageSwitch target={otherLanguage} className="header-language" />
           <button type="button" className="burger" aria-label={labels.closeMenu} onClick={() => menu.current?.close()} />
         </div>
         <nav aria-label={labels.mobile}>
           {links.map(link => <a key={link.href} href={link.href} aria-current={current(link)}>{link.label}</a>)}
           {companyDisclosure(true)}
-          <a href={otherLanguage.href} hrefLang={otherLanguage.lang} lang={otherLanguage.lang}>{otherLanguage.name}</a>
           <a href={contactHref} data-contact>{labels.contact}</a>
           <p>{signature}</p>
         </nav>

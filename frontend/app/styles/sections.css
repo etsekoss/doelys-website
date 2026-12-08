@@ -87,6 +87,11 @@
   font-size: clamp(18px, 1.55vw, 22px);
   line-height: 1.7;
   letter-spacing: -0.015em;
+
+  /* The presentation reads as three short paragraphs. */
+  & + p {
+    margin-top: 1em;
+  }
 }
 
 /* Products: one compact feature with a clearly identified brand visual. */

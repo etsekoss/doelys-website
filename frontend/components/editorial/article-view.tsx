@@ -19,7 +19,7 @@ export function ArticleView({ article, texts, imageSrc, back }: {
   const organization = author?.kind === "organization";
   return <article className="article-page" data-section="light" lang={locale}>
     <header className="wrap article-header">
-      {back && <a className="article-back" href={back.href}>← {back.label}</a>}
+      {back && <a className="article-back" href={back.href}><span aria-hidden="true">←</span> {back.label}</a>}
       {category && <p className="article-category">
         <a href={`${publicationPath(locale)}?category=${encodeURIComponent(category.slug)}`}>{category.name}</a></p>}
       <h1 className="section-title">{article.title}</h1>

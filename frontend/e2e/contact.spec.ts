@@ -106,7 +106,7 @@ test.describe("without scripts", () => {
 
   test("reaches the form and sends a request", async ({ page }) => {
     await page.goto("/fr");
-    await expect(page.getByText(fr.why.text)).toBeVisible();
+    await expect(page.getByText(fr.why.paragraphs[0])).toBeVisible();
     await page.getByRole("link", { name: fr.navigation.contactUs }).first().click();
     await expect(page).toHaveURL(/\/fr\/contact$/);
 

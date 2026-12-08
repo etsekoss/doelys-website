@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { getContent } from "@/content";
 import { institutionalContents, siteNavigation } from "@/lib/navigation";
 import { ContactDialog } from "./contact-dialog";
+import type { LanguageTarget } from "./language-switch";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -18,7 +19,7 @@ export async function SitePage({ children, translatedPath = "", headerTheme = "l
   const { locale, navigation, otherLanguage } = content;
   const lang = locale === "fr" ? "en" : "fr";
   const { primary, company } = siteNavigation(content);
-  const language = { ...otherLanguage, lang, href: `/${lang}${translatedPath}` };
+  const language: LanguageTarget = { ...otherLanguage, lang, href: `/${lang}${translatedPath}` };
   const { privacy } = content.legal;
 
   return (

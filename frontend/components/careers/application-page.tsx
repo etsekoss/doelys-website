@@ -28,7 +28,7 @@ export async function ApplicationPage({ params, searchParams }: Props, expected:
   const invalidFields = typeof query.fields === "string" ? query.fields.split(",").filter((field): field is ApplicationField => applicationFields.includes(field as ApplicationField)) : [];
   return <SitePage translatedPath={careersPath(locale === "fr" ? "en" : "fr").replace(/^\/(fr|en)/, "")}>
     <article className="simple-page application-page" data-section="light"><div className="wrap">
-      <a className="job-back" href={careersPath(locale)}>← {t.back}</a>
+      <a className="job-back" href={careersPath(locale)}><span aria-hidden="true">←</span> {t.back}</a>
       <h1 className="section-title">{t.title}</h1>
       <p className="application-target">{title || t.spontaneous}</p>
       {result === "received" ? <ApplicationConfirmation texts={t} /> : !available ? <p role="alert">{failure ? t.failure : t.closed}</p> : <>

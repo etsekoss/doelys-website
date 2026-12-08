@@ -215,7 +215,8 @@ button {
     letter-spacing: -0.02em;
   }
 
-  p {
+  /* Form messages keep their own colours: muted text on their tinted panel is too faint. */
+  p:where(:not(.form-error, .form-success)) {
     color: var(--color-muted);
   }
 

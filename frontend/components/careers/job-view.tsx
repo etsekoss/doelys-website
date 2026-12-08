@@ -11,7 +11,7 @@ import { applicationsEn } from "@/content/applications-en";
 export function JobView({ job, locale, texts, back, applyHref }: { job: PublicJob; locale: Locale; texts: CareersContent; back?: string; applyHref?: string }) {
   return <article className="simple-page job-page" data-section="light" lang={job.locale}>
     <div className="wrap">
-      <a className="job-back" href={back ?? careersPath(locale)}>← {back ? texts.admin.back : texts.back}</a>
+      <a className="job-back" href={back ?? careersPath(locale)}><span aria-hidden="true">←</span> {back ? texts.admin.back : texts.back}</a>
       <header className="job-heading">
         <p className="institutional-eyebrow">DOELYS</p>
         <h1 className="section-title">{job.title || texts.admin.untitled}</h1>

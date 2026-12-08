@@ -1,15 +1,14 @@
-import { getContent, type Content } from "@/content";
+import { getContent } from "@/content";
 import { expertiseAnchor, expertiseNames, institutionalContents, siteNavigation } from "@/lib/navigation";
 import { configuredSocialLinks } from "@/lib/social-links";
 import { newsletterEn } from "@/content/newsletter-en";
 import { newsletterFr } from "@/content/newsletter-fr";
 import { Icon } from "./icon";
+import { LanguageSwitch, type LanguageTarget } from "./language-switch";
 import { NewsletterForm } from "./newsletter-form";
 import { SocialIcon } from "./social-icon";
 
-export async function SiteFooter({ otherLanguage }: {
-  otherLanguage: Content["otherLanguage"] & { href: string; lang: string };
-}) {
+export async function SiteFooter({ otherLanguage }: { otherLanguage: LanguageTarget }) {
   const content = await getContent();
   const { locale, navigation, legal, signature, capabilities } = content;
   const home = `/${locale}`;
@@ -58,7 +57,7 @@ export async function SiteFooter({ otherLanguage }: {
         </nav>}
         <div className="footer-controls">
           <span>{texts.language}</span>
-          <a className="footer-language" href={otherLanguage.href} hrefLang={otherLanguage.lang} lang={otherLanguage.lang} title={otherLanguage.name}>{otherLanguage.label}</a>
+          <LanguageSwitch target={otherLanguage} className="footer-language" />
           <a className="back-to-top" href="#top" aria-label={navigation.backToTop}><Icon name="up" /></a>
         </div>
       </div>

@@ -127,14 +127,10 @@
 .footer-social a { display: grid; place-items: center; width: 44px; height: 44px; }
 .footer-social svg { width: 20px; height: 20px; }
 .footer-language {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  border: 1px solid #405b70;
-  border-radius: 4px;
+  border-color: #405b70;
   color: #fff;
-  font-weight: 700;
+
+  &:hover { border-color: #9cc4e2; background: var(--color-navy-2); }
 }
 .back-to-top {
   display: grid;

@@ -132,9 +132,10 @@
 .nav-company {
   position: relative;
 
-  summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+  summary { display: flex; align-items: center; gap: 4px; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
-  summary span { font-size: 19px; line-height: 1; }
+  /* A drawn chevron stays centred on the label; a text glyph sits on the baseline. */
+  summary svg { flex: none; width: 16px; height: 16px; }
   ul {
     position: absolute;
     top: calc(100% + 10px);
@@ -154,6 +155,7 @@
 .mobile-company {
   summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
+  summary svg { flex: none; width: 24px; height: 24px; }
   ul { padding: 6px 0 12px 20px; }
   ul a { display: block; font-size: clamp(18px, 4vw, 24px); font-weight: 500; }
 }
@@ -180,6 +182,56 @@
     border-color: var(--color-navy);
     background: var(--color-navy);
     color: #fff;
+  }
+}
+
+/* Language control drawn like the administration's: globe, other language code, thin border.
+   The border follows the text colour, so it adapts to the dark and light header and to the footer. */
+.language-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: border-color 0.25s, background-color 0.25s;
+
+  svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    border-color: currentColor;
+  }
+}
+
+/* Second copy for narrow screens, shown with the menu button only. */
+.header-language {
+  display: none;
+
+  @media (max-width: 1100px) and (scripting: enabled) {
+    display: inline-flex;
+    margin-left: auto;
+
+    & + .burger {
+      margin-left: 0;
+    }
+  }
+}
+
+@media (max-width: 1100px) {
+  .header-bar {
+    gap: 12px;
   }
 }
 

@@ -46,7 +46,11 @@ export const fr = {
 
   why: {
     title: "À propos de DOELYS",
-    text: "Nous abordons chaque projet avec une vision qui dépasse sa seule mise en service. Notre exigence repose sur des choix techniques réfléchis, une exécution rigoureuse et la volonté de construire des systèmes fiables, durables et capables d’évoluer avec les besoins de votre entreprise.",
+    paragraphs: [
+      "DOELYS est une entreprise de conseil et d’ingénierie spécialisée dans les plateformes de données.",
+      "Nous accompagnons les organisations dans la conception, le développement et la modernisation de leurs systèmes de données, tout en développant nos propres produits technologiques.",
+      "Notre conviction est que la maîtrise des données constitue un levier essentiel de performance, d’innovation et de développement pour les entreprises.",
+    ],
   },
 
   capabilities: {

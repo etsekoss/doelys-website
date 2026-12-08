@@ -12,8 +12,9 @@ Référence éditoriale consolidée. Conserver les formulations françaises appr
 | Nouveaux textes techniques, formulaires, 404 et pages légales | Propositions FR/EN à valider |
 | Nouvelles interfaces d’administration, contacts et états vides | Propositions FR/EN à valider dans les dictionnaires indiqués ci-dessous |
 | Noms anglais des six catégories de référence | Fournis par le responsable le 7 décembre 2026 ; adresses anglaises validées le même jour |
+| Présentation « À propos de DOELYS » | Français fourni par le responsable le 8 décembre 2026 (lot 6.5) ; anglais proposé à valider |
 
-La référence plus ancienne avec « Pourquoi DOELYS ? », « Ce que nous construisons », « Nos réalisations », « Notre approche » et l’expertise « Exploitation » est remplacée sur ce périmètre. Le paragraphe actuel « À propos de DOELYS » a été fourni explicitement par le responsable : l’incertitude de transcription de l’ancien audit ne s’y applique pas.
+La référence plus ancienne avec « Pourquoi DOELYS ? », « Ce que nous construisons », « Nos réalisations », « Notre approche » et l’expertise « Exploitation » est remplacée sur ce périmètre. La présentation « À propos de DOELYS » en trois paragraphes, fournie par le responsable le 8 décembre 2026, remplace le paragraphe précédent (« Nous abordons chaque projet… »), qui n’est reporté dans aucune autre rubrique.
 
 La [feuille de route](roadmap.md) définit l’ordre des sections, la navigation et la composition du footer. Les dictionnaires TypeScript portent les valeurs rendues ; ce document porte les textes de référence et leurs statuts, sans recopier chaque libellé administratif.
 
@@ -41,7 +42,9 @@ L’accent visuel porte sur « change. » en français et « change » en anglai
 | Découvrir nos expertises | Explore our expertise |
 | Nous concevons et modernisons les plateformes de données sur lesquelles votre entreprise s’appuie pour piloter ses activités et prendre ses décisions. | We design and modernize the data platforms your business relies on to run its operations and make decisions. |
 | À propos de DOELYS | About DOELYS |
-| Nous abordons chaque projet avec une vision qui dépasse sa seule mise en service. Notre exigence repose sur des choix techniques réfléchis, une exécution rigoureuse et la volonté de construire des systèmes fiables, durables et capables d’évoluer avec les besoins de votre entreprise. | We approach every project with a vision that extends beyond deployment. Our standards are built on sound technical decisions, rigorous execution, and a commitment to building reliable, lasting systems that can evolve with the needs of your business. |
+| DOELYS est une entreprise de conseil et d’ingénierie spécialisée dans les plateformes de données. | DOELYS is a consulting and engineering firm specializing in data platforms. |
+| Nous accompagnons les organisations dans la conception, le développement et la modernisation de leurs systèmes de données, tout en développant nos propres produits technologiques. | We help organizations design, develop, and modernize their data systems, while also building our own technology products. |
+| Notre conviction est que la maîtrise des données constitue un levier essentiel de performance, d’innovation et de développement pour les entreprises. | We believe that mastering data is a key driver of performance, innovation, and growth for businesses. |
 | Architecture data | Data architecture |
 | Des architectures de données conçues pour répondre aux exigences de votre entreprise et accompagner durablement son évolution. | Data architectures designed to meet your business requirements and support its long-term development. |
 | Ingénierie des données | Data engineering |
@@ -119,8 +122,8 @@ L’accent visuel porte sur « change. » en français et « change » en anglai
 
 | Français | Anglais |
 |---|---|
-| EN, lien vers l'autre langue dans l'en-tête | FR |
-| English, même lien dans le menu mobile | Français |
+| EN, code du sélecteur de langue (en-tête, barre mobile et footer) | FR |
+| English, infobulle du sélecteur de langue | Français |
 | Arrêter les animations | Stop animations |
 | Reprendre les animations | Resume animations |
 | (nouvelle fenêtre), lu après « Restovaer » par les lecteurs d'écran | (opens in a new window) |

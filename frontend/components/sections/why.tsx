@@ -12,7 +12,7 @@ export async function Why() {
           <h2 id="why-title" className="section-title">
             {why.title}
           </h2>
-          <p>{why.text}</p>
+          {why.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
         </div>
         <Image
           className="editorial-photo"

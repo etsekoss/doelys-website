@@ -36,7 +36,7 @@ for (const content of [fr, en]) {
       key === "title" || typeof value === "string" ? [] : [value.title + value.text],
     );
     await expect(page.locator(".capabilities li")).toHaveText(capabilities);
-    for (const { text } of [content.hero, content.why, content.work.restovaer, content.contact])
+    for (const text of [content.hero.text, ...content.why.paragraphs, content.work.restovaer.text, content.contact.text])
       await expect(page.getByRole("main").getByText(text, { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: content.work.restovaer.link })).toHaveAttribute(
       "href",
@@ -57,6 +57,12 @@ for (const content of [fr, en]) {
     for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });
       const mobile = width <= 1100;
+      // One language control is visible at every width: in the navigation, or beside the menu button.
+      const language = page.getByRole("banner").getByRole("link", { name: content.otherLanguage.label, exact: true });
+      await expect(language).toHaveCount(1);
+      await expect(language).toHaveAttribute("title", content.otherLanguage.name);
+      await expect(language).toHaveAttribute("href", `/${content.locale === "fr" ? "en" : "fr"}`);
+      await expect(language.locator("svg")).toBeVisible();
       if (mobile) await page.getByRole("button", { name: content.navigation.openMenu }).click();
       const navigation = page.getByRole("navigation", {
         name: mobile ? content.navigation.mobile : content.navigation.main,
@@ -70,7 +76,7 @@ for (const content of [fr, en]) {
         content.why.title,
         content.approach.title,
         institutionalContents[content.locale].careers.title,
-        mobile ? content.otherLanguage.name : content.otherLanguage.label,
+        ...(mobile ? [] : [content.otherLanguage.label]),
         content.navigation.contact,
       ]);
       await navigation.locator("summary").click();
@@ -172,6 +178,8 @@ test("opens and closes the mobile menu", async ({ page }) => {
 
   await open.click();
   await expect(menu).toBeVisible();
+  // The open menu keeps the language control of the bar.
+  await expect(menu.getByRole("link", { name: fr.otherLanguage.label, exact: true })).toHaveAttribute("href", "/en");
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(open).toBeFocused();
