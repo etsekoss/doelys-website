@@ -6,6 +6,8 @@ import { adminFr } from "@/content/admin-fr";
 import { inquiriesEn } from "@/content/inquiries-en";
 import { inquiriesFr } from "@/content/inquiries-fr";
 import { InquiryError } from "@/components/admin/inquiry-error";
+import { AdminIcon } from "@/components/admin/shell/admin-icon";
+import { AdminCount, AdminEmpty, AdminPageHeader, AdminPagination, AdminTable } from "@/components/admin/ui";
 import { adminRequest, AdminApiError } from "@/lib/admin-api";
 import { adminDate, getInquirySession, inquiryKinds, inquiryStatuses, type InquiryPage } from "@/lib/admin-inquiries";
 
@@ -43,32 +45,35 @@ export default async function InquiriesPage({ searchParams }: PageProps<"/[local
   const pages = Math.max(1, Math.ceil(data.total / data.page_size));
   const pageHref = (page: number) => `${base}?${new URLSearchParams({ page: String(page), ...(status ? { status } : {}), ...(kind ? { kind } : {}) })}`;
   if (data.page > pages) redirect(pageHref(pages));
+  const ui = (locale === "fr" ? adminFr : adminEn).ui;
   return <>
-    <div className="admin-heading"><p className="admin-eyebrow">{texts.management}</p><h1 className="section-title">{texts.title}</h1><p className="admin-hint">{texts.description}</p></div>
-    <form className="inquiry-filters" method="get" action={base} aria-label={texts.filters}>
-      <div><label htmlFor="status-filter">{texts.status}</label><select id="status-filter" name="status" defaultValue={status}>
+    <AdminPageHeader title={texts.title} lead={texts.description} />
+    <form className="admin-toolbar" method="get" action={base} aria-label={texts.filters}>
+      <div className="admin-field"><label htmlFor="status-filter">{texts.status}</label><select id="status-filter" name="status" defaultValue={status}>
         <option value="">{texts.allStatuses}</option>{inquiryStatuses.map(value => <option key={value} value={value}>{texts.statuses[value]}</option>)}
       </select></div>
-      <div><label htmlFor="kind-filter">{texts.kind}</label><select id="kind-filter" name="kind" defaultValue={kind}>
+      <div className="admin-field"><label htmlFor="kind-filter">{texts.kind}</label><select id="kind-filter" name="kind" defaultValue={kind}>
         <option value="">{texts.allKinds}</option>{inquiryKinds.map(value => <option key={value} value={value}>{texts.kinds[value]}</option>)}
       </select></div>
-      <button className="button admin-primary" type="submit">{texts.apply}</button><a className="admin-text-button" href={base}>{texts.reset}</a>
+      <div className="admin-toolbar-actions"><button className="button admin-secondary" type="submit">{texts.apply}</button><a className="admin-text-button" href={base}>{texts.reset}</a></div>
     </form>
-    <p className="inquiry-count">{texts.total} : {data.total}</p>
-    {data.items.length ? <ul className="inquiry-list">
-      {data.items.map(item => <li key={item.id}>
-        <article className="inquiry-row">
-          <div className="inquiry-person"><h2><a href={`${base}/${item.id}`}>{item.name}</a></h2><p>{item.email}</p></div>
-          <div className="inquiry-meta"><time dateTime={item.created_at}>{adminDate(locale, item.created_at)}</time><p>{texts.kinds[item.kind]} · {texts.languages[item.locale]}</p></div>
-          <span className="inquiry-status" data-status={item.status}>{texts.statuses[item.status]}</span>
-          <a className="inquiry-open" href={`${base}/${item.id}`} aria-label={`${texts.details} : ${item.name}`}>→</a>
-        </article>
-      </li>)}
-    </ul> : <section className="admin-panel"><h2>{texts.emptyTitle}</h2><p>{texts.emptyText}</p></section>}
-    <nav className="inquiry-pagination" aria-label={texts.page}>
-      {data.page > 1 && <a className="admin-text-button" href={pageHref(data.page - 1)}>{texts.previous}</a>}
-      <span>{texts.page} {data.page} / {pages}</span>
-      {data.page < pages && <a className="admin-text-button" href={pageHref(data.page + 1)}>{texts.next}</a>}
-    </nav>
+    <AdminCount>{texts.total} : {data.total}</AdminCount>
+    {data.items.length ? <AdminTable label={texts.title}>
+      <thead><tr>
+        <th scope="col">{texts.name}</th><th scope="col">{texts.date}</th><th scope="col">{texts.kind}</th>
+        <th scope="col">{ui.language}</th><th scope="col">{texts.status}</th><th scope="col"><span className="visually-hidden">{ui.actions}</span></th>
+      </tr></thead>
+      <tbody>{data.items.map(item => <tr key={item.id}>
+        <td><div className="admin-cell-main"><a className="admin-cell-title" href={`${base}/${item.id}`}>{item.name}</a><span className="admin-cell-sub">{item.email}</span></div></td>
+        <td><time dateTime={item.created_at}>{adminDate(locale, item.created_at)}</time></td>
+        <td>{texts.kinds[item.kind]}</td>
+        <td>{texts.languages[item.locale]}</td>
+        <td><span className={`status-chip inquiry-${item.status}`}>{texts.statuses[item.status]}</span></td>
+        <td className="admin-col-actions"><a className="admin-open" href={`${base}/${item.id}`} aria-label={`${texts.details} : ${item.name}`}><AdminIcon name="arrowRight" /></a></td>
+      </tr>)}</tbody>
+    </AdminTable> : <AdminEmpty title={texts.emptyTitle} text={texts.emptyText} />}
+    <AdminPagination label={texts.page} position={`${texts.page} ${data.page} / ${pages}`}
+      previous={data.page > 1 ? { href: pageHref(data.page - 1), label: texts.previous } : undefined}
+      next={data.page < pages ? { href: pageHref(data.page + 1), label: texts.next } : undefined} />
   </>;
 }

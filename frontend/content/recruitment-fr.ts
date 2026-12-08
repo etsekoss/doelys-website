@@ -1,5 +1,5 @@
 export const recruitmentFr = {
-  title: "Candidatures", description: "Consultez les candidatures reçues et suivez leur traitement.", detail: "Fiche candidat", back: "Retour aux candidatures",
+  title: "Candidatures", description: "Consultez les candidatures reçues et suivez leur traitement.", detail: "Fiche candidat", candidate: "Candidat", back: "Retour aux candidatures",
   search: "Rechercher un candidat", view: "Voir la candidature", noteAuthor: "Par", transitionTo: "vers", filters: "Filtrer les candidatures", status: "Statut", kind: "Type de candidature", offer: "Offre", all: "Tous les statuts", allOffers: "Toutes les offres", allKinds: "Tous les types", apply: "Appliquer", reset: "Réinitialiser",
   kinds: {offer:"Liée à une offre",spontaneous:"Spontanée"}, statuses: {received:"Reçue",reviewing:"En cours d’examen",shortlisted:"Présélectionnée",interview:"Entretien",selected:"Retenue",rejected:"Non retenue"},
   date: "Date de réception", total: "Résultats", page: "Page", previous: "Page précédente", next: "Page suivante", empty: "Aucune candidature à afficher", emptyText: "Aucune candidature ne correspond aux filtres actuels.", counts: "Candidatures par statut", countHint: "Les compteurs tiennent compte de la recherche, de l’offre et du type, avant le filtre de statut.",

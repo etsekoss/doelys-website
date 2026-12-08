@@ -27,6 +27,7 @@ export const adminEn: AdminContent = {
     details: { inquiry: "Inquiry details", publication: "Writing", campaign: "Campaign", offer: "Editing the opening", application: "Candidate profile" },
     preview: "Preview",
   },
+  ui: { actions: "Actions", rowActions: "Actions for {name}", language: "Language", languages: "Languages", cancel: "Cancel" },
   access: "Your authorized access",
   account: "Your account",
   role: "Role",

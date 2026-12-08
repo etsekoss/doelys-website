@@ -7,6 +7,7 @@ import { adminFr } from "@/content/admin-fr";
 import { inquiriesEn } from "@/content/inquiries-en";
 import { inquiriesFr } from "@/content/inquiries-fr";
 import { InquiryError } from "@/components/admin/inquiry-error";
+import { AdminPageHeader } from "@/components/admin/ui";
 import { InquiryStatusForm } from "@/components/admin/inquiry-status-form";
 import { adminCookiePolicy, AdminApiError } from "@/lib/admin-api";
 import { adminDate, getInquirySession, readInquiry, type InquiryDetail } from "@/lib/admin-inquiries";
@@ -37,8 +38,10 @@ export default async function InquiryDetailPage({ params, searchParams }: PagePr
   const notices = { saved: texts.saved, conflict: texts.conflict, failure: texts.failure, forbidden: texts.forbidden, invalid: texts.invalid, notFound: texts.notFoundText };
   const csrf = (await cookies()).get(adminCookiePolicy().csrf)?.value ?? "";
   return <>
-    <a className="admin-text-button" href={base}>← {texts.back}</a>
-    <div className="admin-heading"><p className="admin-eyebrow">{texts.title}</p><h1 className="section-title">{texts.detailTitle}</h1></div>
+    <AdminPageHeader title={texts.detailTitle} back={{ href: base, label: texts.back }}>
+      <p className="admin-page-meta"><span className={`status-chip inquiry-${data.status}`}>{texts.statuses[data.status]}</span>
+        <time dateTime={data.created_at}>{adminDate(locale, data.created_at)}</time></p>
+    </AdminPageHeader>
     {typeof notice === "string" && Object.hasOwn(notices, notice) && <p className="admin-notice" role={notice === "saved" ? "status" : "alert"}>{notices[notice as keyof typeof notices]}</p>}
     <div className="inquiry-detail-layout">
       <section className="admin-panel" aria-labelledby="inquiry-person-title">

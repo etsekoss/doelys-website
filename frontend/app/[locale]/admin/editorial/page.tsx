@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -7,6 +8,11 @@ import { editorialFr } from "@/content/editorial-fr";
 import { editorialEn } from "@/content/editorial-en";
 import { EditorialForm } from "@/components/admin/editorial-form";
 import { EditorialError, EditorialHidden, EditorialNotice } from "@/components/admin/editorial-status";
+import { AdminProfileMenu } from "@/components/admin/shell/admin-profile-menu";
+import { AdminButtonLabel, AdminEmpty, AdminPageHeader } from "@/components/admin/ui";
+import { AdminConfirmAction, AdminRowMenu } from "@/components/admin/ui-client";
+import { adminEn } from "@/content/admin-en";
+import { adminFr } from "@/content/admin-fr";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
 import { editorialRequest, getEditorialSession } from "@/lib/editorial-api";
 import { privateImageSrc, type EditorialAuthor, type EditorialCategory, type EditorialMedia } from "@/lib/editorial-types";
@@ -55,29 +61,51 @@ export default async function EditorialCatalog({ searchParams }: PageProps<"/[lo
   const removal = (kind: "author" | "category", id: string, count: number) => count > 0 ? <p className="admin-hint">{texts.references.inUse}</p>
     : <EditorialForm action={action} texts={texts}><EditorialHidden action={`remove-${kind}`} csrf={csrf} id={id} />
       <label className="editorial-check"><input name="confirmed" type="checkbox" required />{texts.references.removeConfirm}</label>
-      <button className="admin-text-button" type="submit">{texts.references.remove}</button></EditorialForm>;
+      <button className="button admin-danger" type="submit">{texts.references.remove}</button></EditorialForm>;
+  const ui = (locale === "fr" ? adminFr : adminEn).ui;
+  const addButton = (label: string, form: ReactNode) => <AdminProfileMenu className="admin-add"
+    summary={<AdminButtonLabel icon="plus">{label}</AdminButtonLabel>}>{form}</AdminProfileMenu>;
+  const catalogRow = (key: string, name: string, meta: string, content: ReactNode) => <li key={key}><details>
+    <summary><span className="catalog-name">{name}</span> <span className="editorial-usage">{meta}</span></summary>
+    <div className="catalog-edit">{content}</div>
+  </details></li>;
   return <>
-    <div className="admin-heading"><h1 className="section-title">{isMedia ? texts.media : texts.catalog}</h1></div><EditorialNotice notice={query.notice} texts={texts} />
-    {isMedia ? <>
-      <section className="admin-panel"><h2>{texts.upload}</h2><p>{texts.mediaHint}</p><EditorialForm action={action} texts={texts} multipart>
+    <AdminPageHeader title={isMedia ? texts.media : texts.catalog} lead={isMedia ? undefined : texts.referencesHint}
+      actions={isMedia ? addButton(texts.upload, <EditorialForm action={action} texts={texts} multipart>
         <EditorialHidden action="upload" csrf={csrf} /><label htmlFor="image-label">{texts.imageLabel}</label><input id="image-label" name="label" required maxLength={120} />
-        <label htmlFor="image-file">{texts.imageFile}</label><input id="image-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required />
+        <label htmlFor="image-file">{texts.imageFile}</label><input id="image-file" name="file" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="image-hint" />
+        <p className="admin-hint" id="image-hint">{texts.mediaHint}</p>
         <button className="button admin-primary" type="submit">{texts.upload}</button>
-      </EditorialForm></section>
-      {media.length ? <ul className="editorial-media-grid">{media.map(image => <li className="admin-panel" key={image.id}>
-        <Image src={privateImageSrc(locale, image.id)} alt="" width={image.width} height={image.height} unoptimized />
-        <h2>{image.label}</h2><p>{image.width} × {image.height} · {Math.ceil(image.size / 1024)} Ko</p>
-        <EditorialForm action={action} texts={texts}><EditorialHidden action="remove-media" csrf={csrf} id={image.id} />
-          <label className="editorial-check"><input name="confirmed" type="checkbox" required />{texts.confirmRemove}</label><button className="admin-text-button" type="submit">{texts.removeMedia}</button></EditorialForm>
-      </li>)}</ul> : <p className="admin-notice">{texts.noMedia}</p>}
-    </> : <>
-      <p className="admin-hint">{texts.referencesHint}</p>
-      <section className="admin-panel editorial-catalog"><h2>{texts.author}</h2>{authors.map(author => <details key={author.id}>
-        <summary>{author.name} <span className="editorial-usage">{author.kind === "organization" ? texts.panel.organization : texts.panel.person} · {usage(author.usage)}</span></summary>
-        {authorForm(author)}{removal("author", author.id, author.usage)}</details>)}<details><summary>{texts.addAuthor}</summary>{authorForm()}</details></section>
-      <section className="admin-panel editorial-catalog"><h2>{texts.category}</h2>{categories.map(category => <details key={category.id}>
-        <summary>{locale === "fr" ? category.name_fr : category.name_en || category.name_fr} <span className="editorial-usage">{usage(category.usage)}</span></summary>
-        {categoryForm(category)}{removal("category", category.id, category.usage)}</details>)}<details><summary>{texts.addCategory}</summary>{categoryForm()}</details></section>
+      </EditorialForm>) : undefined} />
+    <EditorialNotice notice={query.notice} texts={texts} />
+    {isMedia ? media.length ? <ul className="editorial-media-grid">{media.map(image => <li className="admin-media-card" key={image.id}>
+        <div className="admin-media-thumb"><Image src={privateImageSrc(locale, image.id)} alt="" width={image.width} height={image.height} unoptimized /></div>
+        <div className="admin-media-body">
+          <div className="admin-cell-main"><h2 className="admin-cell-title">{image.label}</h2>
+            <p className="admin-cell-sub">{image.width} × {image.height} · {Math.ceil(image.size / 1024)} Ko</p></div>
+          <AdminRowMenu label={ui.rowActions.replace("{name}", image.label)}>
+            <AdminConfirmAction label={texts.removeMedia} title={texts.removeMedia} danger>
+              <EditorialForm action={action} texts={texts}><EditorialHidden action="remove-media" csrf={csrf} id={image.id} />
+                <label className="editorial-check"><input name="confirmed" type="checkbox" required />{texts.confirmRemove}</label>
+                <div className="admin-dialog-actions"><button className="button admin-danger" type="submit">{texts.removeMedia}</button>
+                  <button className="button admin-secondary" type="button" data-dialog-close>{ui.cancel}</button></div>
+              </EditorialForm>
+            </AdminConfirmAction>
+          </AdminRowMenu>
+        </div>
+      </li>)}</ul> : <AdminEmpty icon="image" title={texts.noMedia} text={texts.mediaHint} />
+    : <>
+      <section className="admin-panel editorial-catalog" aria-labelledby="catalog-authors">
+        <div className="admin-section-header"><h2 id="catalog-authors">{texts.author}</h2>{addButton(texts.addAuthor, authorForm())}</div>
+        <ul className="catalog-list">{authors.map(author => catalogRow(author.id, author.name,
+          `${author.kind === "organization" ? texts.panel.organization : texts.panel.person} · ${usage(author.usage)}`,
+          <>{authorForm(author)}<div className="catalog-removal">{removal("author", author.id, author.usage)}</div></>))}</ul>
+      </section>
+      <section className="admin-panel editorial-catalog" aria-labelledby="catalog-categories">
+        <div className="admin-section-header"><h2 id="catalog-categories">{texts.category}</h2>{addButton(texts.addCategory, categoryForm())}</div>
+        <ul className="catalog-list">{categories.map(category => catalogRow(category.id, locale === "fr" ? category.name_fr : category.name_en || category.name_fr,
+          usage(category.usage), <>{categoryForm(category)}<div className="catalog-removal">{removal("category", category.id, category.usage)}</div></>))}</ul>
+      </section>
     </>}
   </>;
 }

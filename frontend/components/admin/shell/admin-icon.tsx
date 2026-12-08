@@ -28,6 +28,15 @@ const paths = {
   trendDown: "M4 7l6 6 4-4 6 6M14 15h6V9",
   trendFlat: "M5 12h14",
   arrowRight: "M5 12h14M13 6l6 6-6 6",
+  arrowLeft: "M19 12H5M11 6l-6 6 6 6",
+  plus: "M12 5v14M5 12h14",
+  more: "M12 4.75a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5M12 10.75a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5M12 16.75a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5",
+  upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
+  inbox: "M4 13l2.5-8h11l2.5 8M4 13v6h16v-6M4 13h4.5l1.5 2.5h4l1.5-2.5H20",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M16 16l4.5 4.5",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v6M12 7.5h.01",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  alert: "M12 3.5 2.5 20h19zM12 10v4.5M12 17.5h.01",
 } as const;
 
 export type AdminIconName = keyof typeof paths;

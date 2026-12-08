@@ -6,6 +6,11 @@ import { editorialFr } from "@/content/editorial-fr";
 import { editorialEn } from "@/content/editorial-en";
 import { EditorialForm } from "@/components/admin/editorial-form";
 import { EditorialError, EditorialHidden, EditorialNotice } from "@/components/admin/editorial-status";
+import { AdminIcon } from "@/components/admin/shell/admin-icon";
+import { AdminButtonLabel, AdminCount, AdminEmpty, AdminPageHeader, AdminPagination, AdminTable } from "@/components/admin/ui";
+import { AdminConfirmAction, AdminRowMenu } from "@/components/admin/ui-client";
+import { adminEn } from "@/content/admin-en";
+import { adminFr } from "@/content/admin-fr";
 import { adminCookiePolicy, AdminApiError } from "@/lib/admin-api";
 import { editorialRequest, getEditorialSession } from "@/lib/editorial-api";
 import { editorialDate, editorialId, type EditorialCategory, type PublicationPage, type PublicationStatus } from "@/lib/editorial-types";
@@ -46,15 +51,20 @@ export default async function PublicationsAdmin({ searchParams }: PageProps<"/[l
   // Permanent deletion is reserved to administrators; editors archive and restore.
   const canDelete = session.user.permissions.includes("publication_deletion");
   const pageHref = (number: number) => `?${new URLSearchParams([...query, ["page", String(number)]])}`;
+  const ui = (locale === "fr" ? adminFr : adminEn).ui;
+  const confirmActions = (label: string, danger = false) => <div className="admin-dialog-actions">
+    <button className={danger ? "button admin-danger" : "button admin-primary"} type="submit">{label}</button>
+    <button className="button admin-secondary" type="button" data-dialog-close>{texts.panel.cancel}</button>
+  </div>;
   return <>
-    <div className="admin-heading"><h1 className="section-title">{texts.title}</h1>
-      <EditorialForm action={action} texts={texts}>
-        <EditorialHidden action="create" csrf={csrf} language={locale} /><button className="button admin-primary" type="submit">{texts.create}</button>
-      </EditorialForm>
-    </div>
+    <AdminPageHeader title={texts.title} actions={<EditorialForm action={action} texts={texts}>
+      <EditorialHidden action="create" csrf={csrf} language={locale} />
+      <button className="button admin-primary" type="submit"><AdminButtonLabel icon="plus">{texts.create}</AdminButtonLabel></button>
+    </EditorialForm>} />
     <EditorialNotice notice={params.notice} texts={texts} />
-    <form className="admin-filters" method="get" role="search" aria-label={texts.filters}>
-      <div className="admin-field admin-filter-search"><label htmlFor="filter-q">{l.search}</label><input id="filter-q" name="q" type="search" defaultValue={filters.q} maxLength={120} /></div>
+    <form className="admin-toolbar" method="get" role="search" aria-label={texts.filters}>
+      <div className="admin-field admin-toolbar-search"><label htmlFor="filter-q">{l.search}</label>
+        <span className="admin-search"><AdminIcon name="search" /><input id="filter-q" name="q" type="search" defaultValue={filters.q} maxLength={120} /></span></div>
       <div className="admin-field"><label htmlFor="filter-status">{l.status}</label>
         <select id="filter-status" name="status" defaultValue={filters.status}><option value="">{l.allStatuses}</option>
           {statuses.map(status => <option key={status} value={status}>{texts.statuses[status]}</option>)}</select></div>
@@ -64,50 +74,53 @@ export default async function PublicationsAdmin({ searchParams }: PageProps<"/[l
       <div className="admin-field"><label htmlFor="filter-locale">{l.language}</label>
         <select id="filter-locale" name="locale" defaultValue={filters.locale}><option value="">{l.allLanguages}</option>
           {locales.map(value => <option key={value} value={value}>{value === "fr" ? texts.french : texts.english}</option>)}</select></div>
-      <div className="admin-filter-actions"><button className="button admin-secondary" type="submit">{texts.apply}</button>
+      <div className="admin-toolbar-actions"><button className="button admin-secondary" type="submit">{texts.apply}</button>
         {filtered && <a className="admin-text-button" href={`/${locale}/admin/publications`}>{texts.clear}</a>}</div>
     </form>
-    <p className="admin-count" role="status">{data.total === 1 ? l.count.one : l.count.other.replace("{count}", String(data.total))}</p>
-    {data.items.length ? <ul className="editorial-admin-list">{data.items.map(item => {
-      const current = item.translations.find(version => version.locale === locale) ?? item.translations[0];
-      const updated = item.translations.map(version => version.updated_at).sort().at(-1);
-      const category = current?.category_id ? names.get(current.category_id) : null;
-      return <li key={item.id} className="editorial-admin-item">
-        <div className="editorial-admin-main">
-          <a className="editorial-admin-title" href={`/${locale}/admin/publications/${item.id}?language=${current?.locale ?? locale}`}>{current?.title || texts.untitled}</a>
-          <p className="editorial-admin-meta">
-            {category && <span>{category}</span>}
-            {updated && <span>{l.updated} <time dateTime={updated}>{editorialDate(locale, updated)}</time></span>}
-            {item.translations.some(version => version.featured) && <span className="status-chip status-featured">{l.featured}</span>}
-          </p>
-        </div>
-        <ul className="editorial-admin-languages" aria-label={l.languages}>{locales.map(value => {
-          const version = item.translations.find(entry => entry.locale === value);
-          const status = item.archived_at ? "archived" : version?.status ?? "missing";
-          return <li key={value}><a href={`/${locale}/admin/publications/${item.id}?language=${value}`}>
-            <span className="editorial-admin-locale">{value.toUpperCase()}</span> <span className={`status-chip status-${status}`}>{texts.statuses[status]}</span></a></li>;
-        })}</ul>
-        <div className="editorial-admin-actions">
-          {item.archived_at ? <>
-            <EditorialForm action={action} texts={texts}><EditorialHidden action="restore" csrf={csrf} id={item.id} />
-              <input type="hidden" name="back" value={here} /><button className="admin-text-button" type="submit">{texts.manage.restore}</button></EditorialForm>
-            {canDelete && <details className="editorial-admin-delete"><summary>{texts.manage.remove}</summary>
-              <EditorialForm action={action} texts={texts}><EditorialHidden action="delete" csrf={csrf} id={item.id} /><input type="hidden" name="back" value={here} />
-                <p>{texts.manage.removeSummary.replace("{languages}", String(item.translations.length)).replace("{redirects}", String(item.redirects))}</p>
-                <label className="editorial-check"><input type="checkbox" name="confirmed" required />{texts.manage.removeConfirm}</label>
-                <button className="button admin-danger" type="submit">{texts.manage.remove}</button>
-              </EditorialForm>
-            </details>}
-          </> : <details className="editorial-admin-delete"><summary>{texts.manage.archive}</summary>
-            <EditorialForm action={action} texts={texts}><EditorialHidden action="archive" csrf={csrf} id={item.id} /><input type="hidden" name="back" value={here} />
-              <p>{texts.manage.archiveConfirm}</p><button className="button admin-secondary" type="submit">{texts.manage.archive}</button></EditorialForm>
-          </details>}
-        </div>
-      </li>;
-    })}</ul> : <p className="admin-notice">{filtered ? l.noMatch : texts.emptyAdmin}</p>}
-    {data.total > data.page_size && <nav className="inquiry-pagination" aria-label={texts.page}>
-      {data.page > 1 && <a href={pageHref(data.page - 1)}>{texts.previous}</a>}<span>{texts.page} {data.page}</span>
-      {data.page * data.page_size < data.total && <a href={pageHref(data.page + 1)}>{texts.next}</a>}
-    </nav>}
+    <AdminCount live>{data.total === 1 ? l.count.one : l.count.other.replace("{count}", String(data.total))}</AdminCount>
+    {data.items.length ? <AdminTable label={texts.title}>
+      <thead><tr>
+        <th scope="col">{texts.titleField}</th><th scope="col">{texts.category}</th><th scope="col">{l.languages}</th>
+        <th scope="col">{l.updated}</th><th scope="col"><span className="visually-hidden">{texts.manage.actions}</span></th>
+      </tr></thead>
+      <tbody>{data.items.map(item => {
+        const current = item.translations.find(version => version.locale === locale) ?? item.translations[0];
+        const updated = item.translations.map(version => version.updated_at).sort().at(-1);
+        const category = current?.category_id ? names.get(current.category_id) : null;
+        const title = current?.title || texts.untitled, edit = `/${locale}/admin/publications/${item.id}?language=${current?.locale ?? locale}`;
+        return <tr key={item.id}>
+          <td><div className="admin-cell-main"><a className="admin-cell-title" href={edit}>{title}</a>
+            {item.translations.some(version => version.featured) && <span><span className="status-chip status-featured">{l.featured}</span></span>}</div></td>
+          <td className="admin-cell-muted">{category ?? "—"}</td>
+          <td><ul className="admin-cell-chips" aria-label={l.languages}>{locales.map(value => {
+            const version = item.translations.find(entry => entry.locale === value);
+            const status = item.archived_at ? "archived" : version?.status ?? "missing";
+            return <li key={value}><a className="admin-locale-link" href={`/${locale}/admin/publications/${item.id}?language=${value}`}>
+              <span className="admin-locale-code">{value.toUpperCase()}</span> <span className={`status-chip status-${status}`}>{texts.statuses[status]}</span></a></li>;
+          })}</ul></td>
+          <td className="admin-cell-muted">{updated ? <time dateTime={updated}>{editorialDate(locale, updated)}</time> : "—"}</td>
+          <td className="admin-col-actions"><AdminRowMenu label={ui.rowActions.replace("{name}", title)}>
+            <a href={edit}>{l.open}</a>
+            {item.archived_at ? <>
+              <EditorialForm action={action} texts={texts}><EditorialHidden action="restore" csrf={csrf} id={item.id} />
+                <input type="hidden" name="back" value={here} /><button type="submit">{texts.manage.restore}</button></EditorialForm>
+              {canDelete && <AdminConfirmAction label={texts.manage.remove} title={texts.manage.remove} danger>
+                <EditorialForm action={action} texts={texts}><EditorialHidden action="delete" csrf={csrf} id={item.id} /><input type="hidden" name="back" value={here} />
+                  <p>{texts.manage.removeSummary.replace("{languages}", String(item.translations.length)).replace("{redirects}", String(item.redirects))}</p>
+                  <label className="editorial-check"><input type="checkbox" name="confirmed" required />{texts.manage.removeConfirm}</label>
+                  {confirmActions(texts.manage.remove, true)}
+                </EditorialForm>
+              </AdminConfirmAction>}
+            </> : <AdminConfirmAction label={texts.manage.archive} title={texts.manage.archive}>
+              <EditorialForm action={action} texts={texts}><EditorialHidden action="archive" csrf={csrf} id={item.id} /><input type="hidden" name="back" value={here} />
+                <p>{texts.manage.archiveConfirm}</p>{confirmActions(texts.manage.archive)}</EditorialForm>
+            </AdminConfirmAction>}
+          </AdminRowMenu></td>
+        </tr>;
+      })}</tbody>
+    </AdminTable> : <AdminEmpty icon="document" title={filtered ? l.noMatch : texts.emptyAdmin} />}
+    <AdminPagination label={texts.page} position={`${texts.page} ${data.page}`}
+      previous={data.page > 1 ? { href: pageHref(data.page - 1), label: texts.previous } : undefined}
+      next={data.page * data.page_size < data.total ? { href: pageHref(data.page + 1), label: texts.next } : undefined} />
   </>;
 }

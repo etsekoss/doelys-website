@@ -8,6 +8,10 @@ import { newsletterEn } from "@/content/newsletter-en";
 import { newsletterFr } from "@/content/newsletter-fr";
 import { NewsletterError } from "@/components/admin/newsletter/newsletter-error";
 import { SubscriberActions } from "@/components/admin/newsletter/subscriber-actions";
+import { AdminIcon } from "@/components/admin/shell/admin-icon";
+import { AdminCount, AdminEmpty, AdminPageHeader, AdminPagination, AdminTable } from "@/components/admin/ui";
+import { adminEn } from "@/content/admin-en";
+import { adminFr } from "@/content/admin-fr";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
 import { isLocale } from "@/lib/locales";
 import { getNewsletterSession, newsletterRequest } from "@/lib/newsletter-admin";
@@ -57,8 +61,9 @@ export default async function SubscribersPage({ searchParams }: PageProps<"/[loc
   const counts = result.counts;
   const canErase = session.user.permissions.includes("newsletter_deletion");
   const dialogTexts = locale === "fr" ? editorialFr : editorialEn;
+  const ui = (locale === "fr" ? adminFr : adminEn).ui;
   return <>
-    <div className="admin-heading"><p className="admin-eyebrow">{texts.group}</p><h1 className="section-title">{texts.subscribers}</h1><p className="admin-hint">{t.description}</p></div>
+    <AdminPageHeader title={texts.subscribers} lead={t.description} />
     {notice && <p className="admin-notice" role="status">{notice}</p>}
     <section aria-label={t.counts}>
       <dl className="newsletter-counts">
@@ -67,38 +72,37 @@ export default async function SubscribersPage({ searchParams }: PageProps<"/[loc
         {(["pending", "unsubscribed", "suppressed"] as const).map(key => <div key={key}><dt>{texts.subscriberStatuses[key]}</dt><dd>{counts[key]}</dd></div>)}
       </dl>
     </section>
-    <form className="inquiry-filters" method="get" action={base} aria-label={texts.filters}>
-      <div><label htmlFor="subscriber-query">{texts.search}</label>
-        <input id="subscriber-query" name="query" type="search" defaultValue={query} maxLength={200} autoComplete="off" /></div>
-      <div><label htmlFor="subscriber-status">{texts.status}</label><select id="subscriber-status" name="status" defaultValue={status}>
+    <form className="admin-toolbar" method="get" action={base} aria-label={texts.filters}>
+      <div className="admin-field admin-toolbar-search"><label htmlFor="subscriber-query">{texts.search}</label>
+        <span className="admin-search"><AdminIcon name="search" /><input id="subscriber-query" name="query" type="search" defaultValue={query} maxLength={200} autoComplete="off" /></span></div>
+      <div className="admin-field"><label htmlFor="subscriber-status">{texts.status}</label><select id="subscriber-status" name="status" defaultValue={status}>
         <option value="">{texts.allStatuses}</option>{subscriberStatuses.map(value => <option key={value} value={value}>{texts.subscriberStatuses[value]}</option>)}
       </select></div>
-      <div><label htmlFor="subscriber-language">{texts.language}</label><select id="subscriber-language" name="language" defaultValue={language}>
+      <div className="admin-field"><label htmlFor="subscriber-language">{texts.language}</label><select id="subscriber-language" name="language" defaultValue={language}>
         <option value="">{texts.allLanguages}</option>{(["fr", "en"] as const).map(value => <option key={value} value={value}>{texts.languages[value]}</option>)}
       </select></div>
-      <button className="button admin-primary" type="submit">{texts.apply}</button><a className="admin-text-button" href={base}>{texts.reset}</a>
+      <div className="admin-toolbar-actions"><button className="button admin-secondary" type="submit">{texts.apply}</button><a className="admin-text-button" href={base}>{texts.reset}</a></div>
     </form>
-    <p className="inquiry-count">{texts.total} : {result.total}</p>
-    {result.items.length ? <div className="newsletter-table-wrap" role="region" aria-label={texts.subscribers} tabIndex={0}><table className="newsletter-table">
+    <AdminCount>{texts.total} : {result.total}</AdminCount>
+    {result.items.length ? <AdminTable label={texts.subscribers}>
       <thead><tr>
         <th scope="col">{t.email}</th><th scope="col">{texts.language}</th><th scope="col">{texts.status}</th>
-        <th scope="col">{t.consent}</th><th scope="col">{t.confirmed}</th><th scope="col">{t.actions}</th>
+        <th scope="col">{t.consent}</th><th scope="col">{t.confirmed}</th><th scope="col"><span className="visually-hidden">{t.actions}</span></th>
       </tr></thead>
       <tbody>{result.items.map(item => <tr key={item.id}>
-        <th scope="row">{item.email}</th>
+        <th scope="row"><span className="admin-cell-title">{item.email}</span></th>
         <td>{texts.languages[item.locale]}</td>
         <td><span className={`status-chip subscriber-${item.status}`}>{texts.subscriberStatuses[item.status]}</span>
-          {item.suppression_reason && <span className="admin-hint"> ({t.reasons[item.suppression_reason]})</span>}</td>
-        <td><time dateTime={item.consent_at}>{adminDateTime(locale, item.consent_at)}</time>
-          <span className="admin-hint"> · {t.consentVersion.replace("{version}", item.consent_version)}</span></td>
-        <td>{item.confirmed_at ? <time dateTime={item.confirmed_at}>{adminDateTime(locale, item.confirmed_at)}</time> : "—"}</td>
-        <td><SubscriberActions locale={locale} csrf={csrf} subscriber={item} canErase={canErase} texts={texts} dialogTexts={dialogTexts} /></td>
+          {item.suppression_reason && <span className="admin-cell-sub"> ({t.reasons[item.suppression_reason]})</span>}</td>
+        <td><div className="admin-cell-main"><time dateTime={item.consent_at}>{adminDateTime(locale, item.consent_at)}</time>
+          <span className="admin-cell-sub">{t.consentVersion.replace("{version}", item.consent_version)}</span></div></td>
+        <td className="admin-cell-muted">{item.confirmed_at ? <time dateTime={item.confirmed_at}>{adminDateTime(locale, item.confirmed_at)}</time> : "—"}</td>
+        <td className="admin-col-actions"><SubscriberActions locale={locale} csrf={csrf} subscriber={item} canErase={canErase} texts={texts} dialogTexts={dialogTexts}
+          menuLabel={ui.rowActions.replace("{name}", item.email)} /></td>
       </tr>)}</tbody>
-    </table></div> : <section className="admin-panel"><h2>{t.emptyTitle}</h2><p>{t.emptyText}</p></section>}
-    <nav className="inquiry-pagination" aria-label={texts.page}>
-      {result.page > 1 && <a className="admin-text-button" href={pageHref(result.page - 1)}>{texts.previous}</a>}
-      <span>{texts.page} {result.page} / {pages}</span>
-      {result.page < pages && <a className="admin-text-button" href={pageHref(result.page + 1)}>{texts.next}</a>}
-    </nav>
+    </AdminTable> : <AdminEmpty icon="users" title={t.emptyTitle} text={t.emptyText} />}
+    <AdminPagination label={texts.page} position={`${texts.page} ${result.page} / ${pages}`}
+      previous={result.page > 1 ? { href: pageHref(result.page - 1), label: texts.previous } : undefined}
+      next={result.page < pages ? { href: pageHref(result.page + 1), label: texts.next } : undefined} />
   </>;
 }

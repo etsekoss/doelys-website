@@ -5,6 +5,10 @@ import { getContent } from "@/content";
 import { newsletterEn } from "@/content/newsletter-en";
 import { newsletterFr } from "@/content/newsletter-fr";
 import { CreateCampaign } from "@/components/admin/newsletter/create-campaign";
+import { AdminIcon } from "@/components/admin/shell/admin-icon";
+import { AdminButtonLabel, AdminCount, AdminEmpty, AdminPageHeader, AdminPagination, AdminTable } from "@/components/admin/ui";
+import { adminEn } from "@/content/admin-en";
+import { adminFr } from "@/content/admin-fr";
 import { NewsletterError } from "@/components/admin/newsletter/newsletter-error";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
 import { getNewsletterSession, newsletterRequest } from "@/lib/newsletter-admin";
@@ -52,43 +56,39 @@ export default async function CampaignsPage({ searchParams }: PageProps<"/[local
   };
   const total = (item: CampaignSummary) => Object.entries(item.stats)
     .filter(([key]) => ["pending", "sent", "failed", "skipped", "cancelled"].includes(key)).reduce((sum, [, value]) => sum + value, 0);
+  const ui = (locale === "fr" ? adminFr : adminEn).ui;
   return <>
-    <div className="admin-heading admin-heading-actions">
-      <div><p className="admin-eyebrow">{texts.group}</p><h1 className="section-title">{texts.campaigns}</h1><p className="admin-hint">{t.description}</p></div>
-      <CreateCampaign locale={locale} csrf={csrf} texts={texts} />
-    </div>
+    <AdminPageHeader title={texts.campaigns} lead={t.description}
+      actions={<CreateCampaign locale={locale} csrf={csrf} texts={texts} label={<AdminButtonLabel icon="plus">{t.create}</AdminButtonLabel>} />} />
     {params.notice === "deleted" && <p className="admin-notice" role="status">{t.deleted}</p>}
-    <form className="inquiry-filters" method="get" action={base} aria-label={texts.filters}>
-      <div><label htmlFor="campaign-status">{texts.status}</label><select id="campaign-status" name="status" defaultValue={status}>
+    <form className="admin-toolbar" method="get" action={base} aria-label={texts.filters}>
+      <div className="admin-field"><label htmlFor="campaign-status">{texts.status}</label><select id="campaign-status" name="status" defaultValue={status}>
         <option value="">{texts.allStatuses}</option>{campaignStatuses.map(value => <option key={value} value={value}>{texts.campaignStatuses[value]}</option>)}
       </select></div>
-      <button className="button admin-primary" type="submit">{texts.apply}</button><a className="admin-text-button" href={base}>{texts.reset}</a>
+      <div className="admin-toolbar-actions"><button className="button admin-secondary" type="submit">{texts.apply}</button><a className="admin-text-button" href={base}>{texts.reset}</a></div>
     </form>
-    <p className="inquiry-count">{texts.total} : {result.total}</p>
-    {result.items.length ? <ul className="inquiry-list">
-      {result.items.map(item => {
+    <AdminCount>{texts.total} : {result.total}</AdminCount>
+    {result.items.length ? <AdminTable label={texts.campaigns}>
+      <thead><tr>
+        <th scope="col">{t.name}</th><th scope="col">{texts.status}</th><th scope="col">{t.date}</th>
+        <th scope="col">{ui.languages}</th><th scope="col"><span className="visually-hidden">{ui.actions}</span></th>
+      </tr></thead>
+      <tbody>{result.items.map(item => {
         const subject = item.subjects[locale] || item.subjects[locale === "fr" ? "en" : "fr"] || t.noSubject;
-        return <li key={item.id}>
-          <article className="inquiry-row campaign-row">
-            <div className="inquiry-person">
-              <h2><a href={`${base}/${item.id}`}>{item.name || t.untitled}</a></h2>
-              <p>{t.subject} : {subject}</p>
-            </div>
-            <div className="inquiry-meta">
-              <p>{when(item)}</p>
-              <p>{item.languages.map(language => texts.languages[language]).join(" · ") || "—"}
-                {item.launched_at && <> · {t.sent.replace("{sent}", String(item.stats.sent)).replace("{total}", String(total(item)))}</>}</p>
-            </div>
-            <span className={`status-chip campaign-${item.status}`}>{texts.campaignStatuses[item.status]}</span>
-            <a className="inquiry-open" href={`${base}/${item.id}`} aria-label={`${t.open} : ${item.name || t.untitled}`}>→</a>
-          </article>
-        </li>;
-      })}
-    </ul> : <section className="admin-panel"><h2>{t.emptyTitle}</h2><p>{t.emptyText}</p></section>}
-    <nav className="inquiry-pagination" aria-label={texts.page}>
-      {result.page > 1 && <a className="admin-text-button" href={pageHref(result.page - 1)}>{texts.previous}</a>}
-      <span>{texts.page} {result.page} / {pages}</span>
-      {result.page < pages && <a className="admin-text-button" href={pageHref(result.page + 1)}>{texts.next}</a>}
-    </nav>
+        const name = item.name || t.untitled;
+        return <tr key={item.id}>
+          <td><div className="admin-cell-main"><a className="admin-cell-title" href={`${base}/${item.id}`}>{name}</a>
+            <span className="admin-cell-sub">{t.subject} : {subject}</span></div></td>
+          <td><span className={`status-chip campaign-${item.status}`}>{texts.campaignStatuses[item.status]}</span></td>
+          <td><div className="admin-cell-main"><span>{when(item)}</span>
+            {item.launched_at && <span className="admin-cell-sub">{t.sent.replace("{sent}", String(item.stats.sent)).replace("{total}", String(total(item)))}</span>}</div></td>
+          <td className="admin-cell-muted">{item.languages.map(language => texts.languages[language]).join(" · ") || "—"}</td>
+          <td className="admin-col-actions"><a className="admin-open" href={`${base}/${item.id}`} aria-label={`${t.open} : ${name}`}><AdminIcon name="arrowRight" /></a></td>
+        </tr>;
+      })}</tbody>
+    </AdminTable> : <AdminEmpty icon="broadcast" title={t.emptyTitle} text={t.emptyText} />}
+    <AdminPagination label={texts.page} position={`${texts.page} ${result.page} / ${pages}`}
+      previous={result.page > 1 ? { href: pageHref(result.page - 1), label: texts.previous } : undefined}
+      next={result.page < pages ? { href: pageHref(result.page + 1), label: texts.next } : undefined} />
   </>;
 }

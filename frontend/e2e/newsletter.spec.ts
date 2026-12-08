@@ -39,7 +39,7 @@ async function expectAccessible(context: BrowserContext, url: string, previewLab
       await audit.evaluate(label => [...document.querySelectorAll("button")]
         .find(button => button.textContent?.trim() === label)?.click(), previewLabel);
       await audit.waitForFunction(() => document.querySelector<HTMLIFrameElement>("dialog[open] iframe")
-        ?.contentDocument?.body.textContent?.includes("DOELYS"));
+        ?.contentDocument?.body?.textContent?.includes("DOELYS"));
     }
     const axe = new AxeBuilder({ page: audit });
     expect((await (previewLabel ? axe.include("dialog[open]") : axe).analyze()).violations).toEqual([]);
@@ -51,7 +51,7 @@ async function expectNoOverflow(page: Page, name: string) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(() => scrollTo(0, 0));
     const wide = await page.evaluate(() => [...document.querySelectorAll("body *")]
-      .filter(element => element.getBoundingClientRect().right > innerWidth + 1 && !element.closest(".visually-hidden, .sr-only, .newsletter-table-wrap"))
+      .filter(element => element.getBoundingClientRect().right > innerWidth + 1 && !element.closest(".visually-hidden, .sr-only, .admin-table-wrap"))
       .slice(0, 6).map(element => `${element.tagName.toLowerCase()}${[...element.classList].map(item => `.${item}`).join("")}`));
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px: ${wide.join(", ")}`).toBe(0);
     if (process.env.ADMIN_REVIEW_DIRECTORY && test.info().project.name === "chromium")
@@ -336,6 +336,7 @@ for (const [locale, texts, editorTexts] of [["fr", newsletterFr, editorialFr], [
       // The administrator sees the unsubscription, then erases the address for good.
       await page.goto(subscribers);
       await expect(row).toContainText(t.subscriberStatuses.unsubscribed);
+      await row.locator(".admin-row-menu > summary").click();
       await row.getByRole("button", { name: `${t.subscriberList.erase} : ${address}`, exact: true }).click();
       const erase = page.getByRole("dialog", { name: t.subscriberList.eraseTitle.replace("{email}", address), exact: true });
       await erase.getByLabel(t.subscriberList.eraseConfirm, { exact: true }).check();
@@ -346,7 +347,7 @@ for (const [locale, texts, editorTexts] of [["fr", newsletterFr, editorialFr], [
 
       // The sent campaign stays listed; a draft can be deleted by an administrator.
       await page.goto(campaigns);
-      await expect(page.locator(".campaign-row").filter({ hasText: `Campagne ${marker}` }).locator(".status-chip")).toHaveText(t.campaignStatuses.sent);
+      await expect(page.getByRole("row").filter({ hasText: `Campagne ${marker}` }).locator(".status-chip")).toHaveText(t.campaignStatuses.sent);
       await expectNoOverflow(page, `newsletter-campaigns-${locale}`);
       await expectAccessible(context, page.url());
       await page.getByRole("button", { name: t.campaignList.create, exact: true }).click();

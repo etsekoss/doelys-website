@@ -278,6 +278,20 @@ Les textes du tableau de bord sont centralisés dans `frontend/content/dashboard
 - Ajout : « Votre rôle ne permet pas de consulter le journal de sécurité. » / « Your role does not allow you to view the security journal. ».
 - Retrait : l’ancien titre « Votre espace DOELYS » / « Your DOELYS workspace », remplacé par « Vue d’ensemble ».
 
+### Interfaces harmonisées — lot 6.4
+
+Les en-têtes, colonnes, filtres, statuts et messages reprennent les libellés existants des modules. Nouveaux libellés partagés dans le groupe `ui` de `frontend/content/admin-fr.ts` et `admin-en.ts`, et dans `recruitment-fr.ts`/`recruitment-en.ts` ; français et anglais proposés.
+
+| Français | Anglais proposé |
+|---|---|
+| Actions (colonne, lue par les technologies d’assistance) | Actions |
+| Actions pour {nom} (bouton du menu d’une ligne) | Actions for {name} |
+| Langue / Langues (colonnes) | Language / Languages |
+| Annuler (fenêtres de confirmation) | Cancel |
+| Candidat (colonne des candidatures) | Candidate |
+
+- **Retraits :** surtitres « Gestion », « Newsletter », « Recrutement », « Administration » au-dessus des titres, et flèches textuelles « ← » des liens de retour, remplacées par une icône.
+
 ### Autres interfaces
 
 | Textes | Emplacements de référence | Statut |

@@ -24,6 +24,8 @@ export const adminFr = {
     details: { inquiry: "Détail de la demande", publication: "Rédaction", campaign: "Campagne", offer: "Modification de l’offre", application: "Fiche candidat" },
     preview: "Aperçu",
   },
+  /** Shared labels of lists and tables. */
+  ui: { actions: "Actions", rowActions: "Actions pour {name}", language: "Langue", languages: "Langues", cancel: "Annuler" },
   access: "Vos accès autorisés",
   account: "Votre compte",
   role: "Rôle",

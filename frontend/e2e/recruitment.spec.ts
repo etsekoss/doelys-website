@@ -53,7 +53,7 @@ for(const [locale,t] of [["fr",recruitmentFr],["en",recruitmentEn]] as const) {
     const received=await context.request.post(`/${locale}/applications/submit`,{headers:{Origin:origin,Accept:"application/json"},multipart:{submission_id:randomUUID(),kind:"offer",offer_id:offer.id,first_name:"Candidate",last_name:account.username,email,locale,privacy:"true",privacy_version:applicationPrivacyVersion,phone:"+33 1 00 00 00 00",linkedin:"https://www.linkedin.com/in/example",portfolio:"https://github.com/example",cover_letter:letter,cv:file}});
     expect(received.status(),await received.text()).toBe(201);
     await page.goto(`${base}?q=${encodeURIComponent(email)}`);
-    await expect(page.locator(".inquiry-count")).toHaveText(`${t.total} : 1`);
+    await expect(page.locator(".admin-count")).toHaveText(`${t.total} : 1`);
     await expect(page.locator('[data-status="received"] dd')).toHaveText("1");
     await page.getByLabel(t.kind,{exact:true}).selectOption("offer"); await page.getByLabel(t.offer,{exact:true}).selectOption(offer.id);
     // The filters reload the page: resizing during that navigation stalls Firefox and measures a half-loaded page.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminLogoutForm } from "@/components/admin/logout-form";
+import { AdminPageHeader } from "@/components/admin/ui";
 import { AdminUnavailable } from "@/components/admin/unavailable";
 import { getContent } from "@/content";
 import { adminEn } from "@/content/admin-en";
@@ -31,10 +32,7 @@ export default async function AdminAccountPage({ searchParams }: PageProps<"/[lo
   }).format(new Date(date));
   return (
     <>
-      <div className="admin-heading">
-        <p className="admin-eyebrow">{texts.title}</p>
-        <h1 className="section-title">{texts.shell.account}</h1>
-      </div>
+      <AdminPageHeader title={texts.shell.account} />
       {(notice === "forbidden" || notice === "logoutError") &&
         <p className="admin-error" role="alert">{texts[notice]}</p>}
       {session.recovery_used && <p className="admin-notice" role="status">{texts.recovery}</p>}

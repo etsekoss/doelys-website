@@ -17,7 +17,7 @@ export function EditorialNotice({ notice, texts }: { notice: unknown; texts: Edi
   return message ? <p className="admin-notice" role={message[1]}>{message[0]}</p> : null;
 }
 export function EditorialError({ status, texts, locale }: { status?: number; texts: EditorialContent; locale: Locale }) {
-  return <section className="admin-panel" role="alert"><h1 className="section-title">{status === 403 ? texts.restricted : status === 404 ? texts.notFound : texts.unavailable}</h1>
+  return <section className="admin-state" role="alert"><h1>{status === 403 ? texts.restricted : status === 404 ? texts.notFound : texts.unavailable}</h1>
     <a className="admin-text-button" href={`/${locale}/admin`}>{texts.retry}</a></section>;
 }
 export function EditorialHidden({ action, csrf, id, revision, language }: {

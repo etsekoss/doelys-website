@@ -16,6 +16,7 @@ import { EditorToolbar } from "../editor/toolbar";
 import { FieldRow, describedBy } from "../editor/settings-panel";
 import { useAutosave } from "../editor/use-autosave";
 import { offerOperation } from "./operations";
+import { AdminIcon } from "../shell/admin-icon";
 
 type Texts = CareersContent["admin"];
 type Action = "publish" | "close" | "archive" | "restore" | "delete";
@@ -152,7 +153,7 @@ export function JobWorkspace({ initial, language: initialLanguage, locale, csrf,
   const titles = { publish: t.publish, close: t.close, archive: t.archive, restore: t.restore, delete: t.delete };
   return <div className="workspace job-workspace">
     <div className="workspace-bar" role="region" aria-label={t.edit}>
-      <a className="admin-text-button" href={`/${locale}/admin/offers`}>← {t.back}</a>
+      <a className="admin-back" href={`/${locale}/admin/offers`}><AdminIcon name="arrowLeft" />{t.back}</a>
       <nav className="workspace-languages" aria-label={t.language}>{(["fr", "en"] as const).map(lang => <button key={lang} type="button"
         aria-current={lang === language ? "true" : undefined} disabled={busy} onClick={() => void switchLanguage(lang)}>
         {t.languages[lang]} <span className={`status-chip status-${statusOf(lang)}`}>{t.statuses[statusOf(lang)]}</span>

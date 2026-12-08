@@ -8,6 +8,7 @@
 @import "./styles/editorial.css" layer(components);
 @import "./styles/admin.css" layer(components);
 @import "./styles/careers.css" layer(components);
+@import "./styles/admin-ui.css" layer(components);
 
 /* Design tokens of the approved direction: Marine & Arctic Blue. */
 @theme static {

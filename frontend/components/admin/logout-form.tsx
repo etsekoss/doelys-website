@@ -10,7 +10,7 @@ export function AdminLogoutForm({ locale, csrf, texts }: {
       <button className="button admin-primary" type="submit" name="all" value="false">
         {texts.logout}
       </button>
-      <button className="admin-text-button" type="submit" name="all" value="true">
+      <button className="button admin-secondary" type="submit" name="all" value="true">
         {texts.logoutAll}
       </button>
     </form>

@@ -13,6 +13,7 @@ import { operate, uploadImage, type FieldIssue } from "./operations";
 import { SettingsPanel, type Meta } from "./settings-panel";
 import { EditorToolbar } from "./toolbar";
 import { useAutosave, type SaveState } from "./use-autosave";
+import { AdminIcon } from "../shell/admin-icon";
 
 type Props = {
   locale: Locale; language: Locale; csrf: string; initial: PublicationInfo; texts: EditorialContent;
@@ -255,7 +256,7 @@ export function PublicationWorkspace({ locale, language, csrf, initial, texts, c
 
   return <div className="workspace">
     <div className="workspace-bar" role="region" aria-label={texts.editor.workspace}>
-      <a className="admin-text-button" href={`/${locale}/admin/publications`}>← {texts.back}</a>
+      <a className="admin-back" href={`/${locale}/admin/publications`}><AdminIcon name="arrowLeft" />{texts.back}</a>
       <nav className="workspace-languages" aria-label={texts.contentLanguage}>{(["fr", "en"] as const).map(lang =>
         <a key={lang} href={`?language=${lang}`} aria-current={lang === language ? "page" : undefined}>
           {lang === "fr" ? texts.french : texts.english} <span className={`status-chip status-${statusOf(lang)}`}>{texts.statuses[statusOf(lang)]}</span>

@@ -9,6 +9,7 @@ import { applicationDate as adminDate } from "@/lib/recruitment-types";
 import { applicationStatuses, type ApplicationDetail, type ApplicationStatus } from "@/lib/recruitment-types";
 import { ConfirmDialog } from "../editor/dialogs";
 import { ApplicationStatusBadge } from "./application-status";
+import { AdminPageHeader } from "../ui";
 
 export function ApplicationFollowUp({ initial, csrf, locale, texts: t, canErase, children }: { initial: ApplicationDetail; csrf: string; locale: Locale; texts: RecruitmentContent; canErase: boolean; children: ReactNode }) {
   const router = useRouter();
@@ -31,7 +32,9 @@ export function ApplicationFollowUp({ initial, csrf, locale, texts: t, canErase,
     finally { setBusy(false); setConfirm(false); }
   }
   return <div className="application-profile">
-    <header className="admin-heading application-heading"><p className="admin-eyebrow">{t.detail}</p><div className="application-title-row"><h1 className="section-title">{data.first_name} {data.last_name}</h1><div className="application-current-status" aria-live="polite" aria-atomic="true"><span className="visually-hidden">{t.status} : </span><ApplicationStatusBadge status={data.status} label={t.statuses[data.status]}/></div></div></header>
+    <AdminPageHeader title={`${data.first_name} ${data.last_name}`} back={{ href: `/${locale}/admin/applications`, label: t.back }}>
+      <div className="admin-page-meta application-current-status" aria-live="polite" aria-atomic="true"><span className="visually-hidden">{t.status} : </span><ApplicationStatusBadge status={data.status} label={t.statuses[data.status]}/></div>
+    </AdminPageHeader>
     <noscript><p className="admin-notice" role="alert">{t.requiresScript}</p></noscript>
     {notice && <div className="admin-notice" role={notice.error ? "alert":"status"}><p>{notice.text}</p>{notice.conflict && <button className="admin-text-button" type="button" onClick={() => { if (!note || window.confirm(t.discard)) window.location.reload(); }}>{t.reload}</button>}</div>}
     {deleting && <p className="admin-notice" role="alert">{t.erasurePending}</p>}

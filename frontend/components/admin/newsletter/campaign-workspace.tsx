@@ -18,6 +18,7 @@ import { uploadImage, type FieldIssue } from "../editor/operations";
 import { EditorToolbar } from "../editor/toolbar";
 import { useAutosave, type SaveState } from "../editor/use-autosave";
 import { newsletterOperate } from "./operations";
+import { AdminIcon } from "../shell/admin-icon";
 
 type Texts = NewsletterContent["admin"];
 type Props = {
@@ -259,7 +260,7 @@ export function CampaignWorkspace({ locale, csrf, initial, audience: initialAudi
   const launched = !!info.launched_at;
   return <div className="workspace campaign-workspace">
     <div className="workspace-bar" role="region" aria-label={w.region}>
-      <a className="admin-text-button" href={`/${locale}/admin/newsletter/campaigns`}>← {w.back}</a>
+      <a className="admin-back" href={`/${locale}/admin/newsletter/campaigns`}><AdminIcon name="arrowLeft" />{w.back}</a>
       <span className={`status-chip campaign-${info.status}`}>{texts.campaignStatuses[info.status]}</span>
       <p className={`workspace-save save-${autosave.state.kind}`} role="status" aria-live="polite">{editable ? saveLabel(autosave.state, editorTexts, locale) : ""}</p>
       <div className="workspace-actions">

@@ -49,7 +49,8 @@ async function responsive(page: Page, name: string) {
       const sections = await page.locator(".job-editor-field").all();
       for (let index = 1; index < sections.length; index++) {
         const previous = (await sections[index - 1].boundingBox())!, current = (await sections[index].boundingBox())!;
-        expect(current.y - previous.y - previous.height).toBeGreaterThanOrEqual(48);
+        // Firefox rounds layout positions to 1/60 px: allow that rounding, not a smaller gap.
+        expect(current.y - previous.y - previous.height).toBeGreaterThanOrEqual(48 - 0.01);
       }
     }
     if (process.env.ADMIN_REVIEW_DIRECTORY && test.info().project.name === "chromium") await page.screenshot({ path: `${process.env.ADMIN_REVIEW_DIRECTORY}/${name}-${width}.png`, fullPage: true });

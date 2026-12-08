@@ -1,6 +1,6 @@
 import type { RecruitmentContent } from "./recruitment-fr";
 export const recruitmentEn: RecruitmentContent = {
-  title: "Applications", description: "Review received applications and track their progress.", detail: "Candidate profile", back: "Back to applications",
+  title: "Applications", description: "Review received applications and track their progress.", detail: "Candidate profile", candidate: "Candidate", back: "Back to applications",
   search: "Search for a candidate", view: "View application", noteAuthor: "By", transitionTo: "to", filters: "Filter applications", status: "Status", kind: "Application type", offer: "Opening", all: "All statuses", allOffers: "All openings", allKinds: "All types", apply: "Apply filters", reset: "Reset",
   kinds: {offer:"For an opening",spontaneous:"Unsolicited"}, statuses: {received:"Received",reviewing:"Under review",shortlisted:"Shortlisted",interview:"Interview",selected:"Selected",rejected:"Not selected"},
   date: "Received on", total: "Results", page: "Page", previous: "Previous page", next: "Next page", empty: "No applications to display", emptyText: "No applications match the current filters.", counts: "Applications by status", countHint: "Counts reflect the search, opening and type, before the status filter.",

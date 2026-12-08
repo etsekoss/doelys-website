@@ -76,7 +76,6 @@
   .application-form .cv-drop input { position: static; height: auto; opacity: 1; padding: 12px; }
 }
 .job-settings > .button { margin-top: 20px; }
-.application-filters { gap: 16px; padding: 20px; }
 .application-counts { margin-top: 20px; }
 .application-counts .newsletter-counts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 8px; margin-bottom: 8px; }
 .application-counts .newsletter-counts > div { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; padding: 12px; }
@@ -96,19 +95,7 @@
 .application-status-rejected .application-status-mark { position: relative; border: 0; border-radius: 0; }
 .application-status-rejected .application-status-mark::before, .application-status-rejected .application-status-mark::after { content: ""; position: absolute; top: 3px; left: 0; width: 9px; height: 1.5px; background: currentColor; transform: rotate(45deg); }
 .application-status-rejected .application-status-mark::after { transform: rotate(-45deg); }
-.application-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(120px, 0.65fr); grid-template-areas: "person target meta action"; align-items: center; gap: 16px; padding: 18px 4px; }
-.application-row > * { min-width: 0; }
-.application-row .inquiry-person { grid-area: person; }
-.application-row-target { grid-area: target; }
-.application-row p.application-offer-title { color: var(--color-navy); font-size: 14px; font-weight: 600; }
-.application-row-target p + p { margin-top: 4px; }
-.application-row-meta { grid-area: meta; display: grid; justify-items: start; gap: 6px; }
-.application-open { grid-area: action; display: inline-flex; align-items: center; justify-self: end; max-width: 100%; }
 .application-profile { margin-top: 12px; }
-.application-heading { margin-bottom: 20px; }
-.application-heading .admin-eyebrow { margin-bottom: 12px; }
-.application-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; }
-.application-heading .section-title { min-width: 0; max-width: 100%; font-size: clamp(28px, 3vw, 40px); overflow-wrap: anywhere; }
 .application-current-status { flex: none; max-width: 100%; }
 .application-profile .admin-panel { padding: clamp(20px, 2vw, 28px); }
 .application-profile .admin-panel h2 { font-size: 21px; }
@@ -147,16 +134,10 @@
 .application-erasure { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; border-left: 3px solid #9b1c2c; }
 .application-profile .application-erasure > .admin-hint { flex: 1 1 320px; margin: 0; }
 .application-erasure .button { margin: 0; min-height: 44px; padding: 10px 20px; font-size: 14px; }
-@media (max-width: 1100px) {
-  .application-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "person meta" "target action"; }
-}
 @media (max-width: 900px) {
   .application-profile-grid, .application-follow-up { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
-  .application-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "person" "target" "meta" "action"; gap: 12px; }
-  .application-row-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
-  .application-open { justify-self: start; }
   .application-profile-grid .admin-details { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .application-status-actions { flex-direction: column; align-items: stretch; gap: 12px; }
   .application-status-actions .admin-field { flex-basis: auto; max-width: none; }
@@ -181,12 +162,6 @@
 .job-workspace .workspace-more { position: static; }
 .job-workspace .workspace-menu { right: 12px; max-width: calc(100% - 24px); }
 .job-contract-field { display: grid; align-content: start; gap: 16px; min-width: 0; }
-.job-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: end; gap: 20px; }
-.job-filters > div { min-width: 0; }
-.job-filters label { white-space: normal; overflow-wrap: anywhere; }
-.job-filters input, .job-filters select { width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px; border: 1px solid var(--color-muted); border-radius: 6px; background: var(--color-white); font-size: 15px; }
-.job-filters .job-filter-actions { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 12px 20px; }
-.job-filters .job-filter-actions > * { min-height: 48px; display: inline-flex; align-items: center; }
 @media (max-width: 820px) {
   .careers-reasons ul { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .careers-reasons { padding-bottom: 40px; }

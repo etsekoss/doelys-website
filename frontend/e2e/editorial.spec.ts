@@ -418,11 +418,11 @@ for (const [locale, texts] of [["fr", editorialFr], ["en", editorialEn]] as cons
 
     // Administration list: search and status filters.
     await page.goto(`/${locale}/admin/publications?q=${encodeURIComponent(marker)}`);
-    const row = page.locator(".editorial-admin-item").filter({ hasText: title });
+    const row = page.getByRole("row").filter({ hasText: title });
     await expect(row).toHaveCount(1);
     await expect(row.locator(`.status-chip.status-published`)).toHaveText(texts.statuses.published);
     await page.goto(`/${locale}/admin/publications?q=${encodeURIComponent(marker)}&status=archived`);
-    await expect(page.locator(".editorial-admin-item")).toHaveCount(0);
+    await expect(page.getByRole("row")).toHaveCount(0);
     await expectAccessible(context, `/${locale}/admin/publications?q=${encodeURIComponent(marker)}`);
 
     // The language link of the administration keeps the edited content language.
@@ -459,6 +459,8 @@ for (const [locale, texts] of [["fr", editorialFr], ["en", editorialEn]] as cons
     expect(editorDelete.status()).toBe(403);
     await page.goto(`/${locale}/admin/publications?q=${encodeURIComponent(marker)}&status=archived`);
     await expect(row).toHaveCount(1);
+    // Row actions sit behind the "more" button of the table row.
+    await row.locator(".admin-row-menu > summary").click();
     await expect(row.getByRole("button", { name: texts.manage.restore, exact: true })).toBeVisible();
     await expect(row.getByText(texts.manage.remove, { exact: true })).toHaveCount(0);
 

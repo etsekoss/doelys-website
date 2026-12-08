@@ -9,6 +9,7 @@ import { AdminApiError } from "@/lib/admin-api";
 import { editorialRequest, getEditorialSession } from "@/lib/editorial-api";
 import { editorialId, privateImageSrc, type Article } from "@/lib/editorial-types";
 import { isLocale } from "@/lib/locales";
+import { AdminIcon } from "@/components/admin/shell/admin-icon";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getContent();
@@ -36,7 +37,7 @@ export default async function PublicationPreview({ params, searchParams }: PageP
   }
   if (!session) redirect(`/${locale}/admin/login`);
   return <div className="editorial-preview">
-    <a className="admin-text-button" href={`/${locale}/admin/publications/${id}?language=${language}`}>← {texts.backToEditor}</a>
+    <a className="admin-back" href={`/${locale}/admin/publications/${id}?language=${language}`}><AdminIcon name="arrowLeft" />{texts.backToEditor}</a>
     <p className="admin-notice editorial-preview-banner" role="note"><strong>{texts.previewLabel}</strong> {texts.previewHint}</p>
     {/* Article labels follow the content language, as on the public page. */}
     <ArticleView article={article!} texts={language === "fr" ? editorialFr : editorialEn}

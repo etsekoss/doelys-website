@@ -272,6 +272,18 @@ L’effacement administratif exige confirmation explicite et révision courante.
 - **Couleurs par module :** `--admin-module-*` (relations, contenus, communication, recrutement) sur `.admin-shell`, repris par les cartes, « À traiter », l’activité récente et les séries (`--admin-series-*`). Palette sans vert (bleu, violet, rose, orange). Les textes secondaires du tableau de bord utilisent `--admin-text-secondary` (6,5:1 sur blanc). Elle a été vérifiée pour la distinction en vision des couleurs altérée et un contraste d’au moins 3:1 sur blanc ; la légende et le tableau évitent de reposer sur la couleur seule.
 - **Compte et sécurité :** `/admin/account` regroupe compte, session, déconnexion et déconnexion de toutes les sessions. `/admin/security` affiche le journal d’audit, avec un refus explicite sans la permission `audit`. Les erreurs de déconnexion (`forbidden`, `logoutError`) renvoient vers `/admin/account`.
 
+## Interfaces harmonisées — lot 6.4
+
+Les briques communes des pages de gestion sont dans `components/admin/ui.tsx` (rendu serveur) et `components/admin/ui-client.tsx` (comportements clients). Leurs styles sont dans `app/styles/admin-ui.css`, importé après les autres feuilles et limité au cadre connecté (`.admin-app`) : le site public et la connexion gardent leurs styles.
+
+- **Composants serveur :** `AdminPageHeader` (titre, introduction, retour, actions en haut à droite), `AdminTable` (région focalisable qui défile horizontalement, positionnée pour contenir les textes masqués des en-têtes), `AdminEmpty`, `AdminPagination` (masquée sur une seule page) et `AdminCount`.
+- **Menu d’actions par ligne :** `AdminRowMenu`, divulgation native utilisable sans scripts. Avec scripts, le panneau est placé en position fixe contre le bouton (au-dessus s’il manque de place), pour ne pas être rogné par un tableau défilant ; il suit son bouton pendant le défilement. Échap, un clic extérieur ou un redimensionnement le ferment.
+- **Confirmations :** `AdminConfirmAction` ouvre le `Dialog` natif existant, rendu dans `document.body`, autour du formulaire serveur inchangé (CSRF, permissions, révision) ; un bouton `data-dialog-close` annule et le focus revient au bouton du menu. Sans scripts, le même formulaire se déplie dans le menu. Les fenêtres des espaces de rédaction et des abonnés gardent `ConfirmDialog`, avec le même style.
+- **Création :** les boutons existants (`EditorialForm`, `CreateCampaign`, `CreateOffer`) sont placés dans l’en-tête. Les formulaires d’auteur, de catégorie et d’import d’image s’ouvrent dans un panneau `<details>` (`AdminProfileMenu` réutilisé), sans dépendance.
+- **Statuts :** les classes existantes (`status-*`, `campaign-*`, `subscriber-*`, `inquiry-*`) reçoivent un repère de forme en `::before` : rond vide, demi-rond, losange, coche, pause, tiret ou carré. Les candidatures gardent leur badge à repère.
+- **Géométrie commune :** rayon 8 px pour boutons, champs et menus, 14 px pour panneaux et tableaux ; boutons de 44 px (48 px en en-tête) ; bordure des champs à 3:1 ; textes secondaires en `--admin-text-secondary`. Les anciens styles publics (`.button` en pilule, `.section-title`) sont neutralisés dans le cadre connecté.
+- **Tests :** les suites de bout en bout ciblent les lignes par rôle (`row`) et ouvrent le menu `.admin-row-menu > summary` avant une action de ligne.
+
 ## Exploitation locale
 
 ### Première configuration

@@ -6,6 +6,10 @@ import { careersFr } from "@/content/careers-fr";
 import { careersEn } from "@/content/careers-en";
 import { CareerError } from "@/components/admin/careers/error";
 import { CreateOffer } from "@/components/admin/careers/create-offer";
+import { AdminIcon } from "@/components/admin/shell/admin-icon";
+import { AdminButtonLabel, AdminCount, AdminEmpty, AdminPageHeader, AdminPagination, AdminTable } from "@/components/admin/ui";
+import { adminEn } from "@/content/admin-en";
+import { adminFr } from "@/content/admin-fr";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
 import { careersRequest, getCareersSession } from "@/lib/careers-api";
 import { offerStatuses, type JobPage, type OfferStatus, type CareerConfig } from "@/lib/careers-types";
@@ -45,33 +49,49 @@ export default async function OffersPage({ searchParams }: PageProps<"/[locale]/
   const pages = Math.max(1, Math.ceil(result.total / result.page_size));
   const href = (page: number) => { const query = new URLSearchParams(filters); query.set("page", String(page)); return `${base}?${query}`; };
   if (result.page > pages) redirect(href(pages));
+  const ui = (locale === "fr" ? adminFr : adminEn).ui;
   return <>
-    <header className="admin-heading admin-heading-actions"><div><p className="admin-eyebrow">{t.group}</p><h1 className="section-title">{t.title}</h1><p className="admin-hint">{t.description}</p></div><CreateOffer locale={locale} csrf={csrf} texts={t} /></header>
+    <AdminPageHeader title={t.title} lead={t.description}
+      actions={<CreateOffer locale={locale} csrf={csrf} texts={t} label={<AdminButtonLabel icon="plus">{t.create}</AdminButtonLabel>} />} />
     {params.notice === "deleted" && <p className="admin-notice" role="status">{t.deleted}</p>}
-    <form className="inquiry-filters job-filters" method="get" action={base} aria-label={t.filters}>
-      <div><label htmlFor="offer-q">{t.search}</label><input id="offer-q" type="search" name="q" maxLength={180} defaultValue={filters.get("q") ?? ""} /></div>
-      <div><label htmlFor="offer-status">{t.status}</label><select id="offer-status" name="status" defaultValue={filters.get("status") ?? ""}>
+    <form className="admin-toolbar" method="get" action={base} aria-label={t.filters}>
+      <div className="admin-field admin-toolbar-search"><label htmlFor="offer-q">{t.search}</label>
+        <span className="admin-search"><AdminIcon name="search" /><input id="offer-q" type="search" name="q" maxLength={180} defaultValue={filters.get("q") ?? ""} /></span></div>
+      <div className="admin-field"><label htmlFor="offer-status">{t.status}</label><select id="offer-status" name="status" defaultValue={filters.get("status") ?? ""}>
         <option value="">{t.allStatuses}</option>{offerStatuses.map(status => <option key={status} value={status}>{t.statuses[status]}</option>)}
       </select></div>
-      <div><label htmlFor="offer-locale">{t.language}</label><select id="offer-locale" name="locale" defaultValue={filters.get("locale") ?? ""}>
+      <div className="admin-field"><label htmlFor="offer-locale">{t.language}</label><select id="offer-locale" name="locale" defaultValue={filters.get("locale") ?? ""}>
         <option value="">{t.allLanguages}</option>{(["fr", "en"] as const).map(language => <option key={language} value={language}>{t.languages[language]}</option>)}
       </select></div>
-      <div><label htmlFor="offer-domain">{t.fields.domain}</label><input id="offer-domain" name="domain" maxLength={180} defaultValue={filters.get("domain") ?? ""} /></div>
-      <div><label htmlFor="offer-contract">{t.fields.contract}</label><input id="offer-contract" name="contract" maxLength={180} defaultValue={filters.get("contract") ?? ""} /></div>
-      <div className="job-filter-actions"><button className="button admin-primary" type="submit">{t.apply}</button><a className="admin-text-button" href={base}>{t.reset}</a></div>
+      <div className="admin-field"><label htmlFor="offer-domain">{t.fields.domain}</label><input id="offer-domain" name="domain" maxLength={180} defaultValue={filters.get("domain") ?? ""} /></div>
+      <div className="admin-field"><label htmlFor="offer-contract">{t.fields.contract}</label><input id="offer-contract" name="contract" maxLength={180} defaultValue={filters.get("contract") ?? ""} /></div>
+      <div className="admin-toolbar-actions"><button className="button admin-secondary" type="submit">{t.apply}</button><a className="admin-text-button" href={base}>{t.reset}</a></div>
     </form>
-    <p className="inquiry-count">{t.total} : {result.total}</p>
-    {result.items.length ? <ul className="inquiry-list">{result.items.map(offer => {
-      const version = offer.versions.find(v => v.locale === (filters.get("locale") ?? locale)) ?? offer.versions[0];
-      return <li key={offer.id}><article className="inquiry-row">
-        <div className="inquiry-person"><h2><a href={`${base}/${offer.id}?language=${version.locale}`}>{version.title || t.untitled}</a></h2><p>{version.location} · {version.contract} · {version.domain}</p></div>
-        <div className="inquiry-meta">{offer.versions.map(v => <p key={v.locale}>{t.languages[v.locale]} : {t.statuses[v.status]}</p>)}</div>
-        <span className="status-chip">{t.statuses[version.status]}</span><a className="inquiry-open" href={`${base}/${offer.id}?language=${version.locale}`} aria-label={`${t.open} : ${version.title || t.untitled}`}>→</a>
-      </article></li>;
-    })}</ul> : <section className="admin-panel"><h2>{t.empty}</h2><p>{t.emptyText}</p></section>}
-    <nav className="inquiry-pagination" aria-label={t.page}>
-      {result.page > 1 && <a href={href(result.page - 1)}>{t.previous}</a>}<span>{t.page} {result.page} / {pages}</span>{result.page < pages && <a href={href(result.page + 1)}>{t.next}</a>}
-    </nav>
+    <AdminCount>{t.total} : {result.total}</AdminCount>
+    {result.items.length ? <AdminTable label={t.title}>
+      <thead><tr>
+        <th scope="col">{t.fields.title}</th><th scope="col">{t.fields.contract}</th><th scope="col">{t.fields.domain}</th>
+        <th scope="col">{ui.languages}</th><th scope="col"><span className="visually-hidden">{ui.actions}</span></th>
+      </tr></thead>
+      <tbody>{result.items.map(offer => {
+        const version = offer.versions.find(v => v.locale === (filters.get("locale") ?? locale)) ?? offer.versions[0];
+        const title = version.title || t.untitled, open = `${base}/${offer.id}?language=${version.locale}`;
+        return <tr key={offer.id}>
+          <td><div className="admin-cell-main"><a className="admin-cell-title" href={open}>{title}</a>
+            {version.location && <span className="admin-cell-sub">{version.location}</span>}</div></td>
+          <td className="admin-cell-muted">{version.contract || "—"}</td>
+          <td className="admin-cell-muted">{version.domain || "—"}</td>
+          <td><ul className="admin-cell-chips" aria-label={ui.languages}>{offer.versions.map(v => <li key={v.locale}>
+            <a className="admin-locale-link" href={`${base}/${offer.id}?language=${v.locale}`}>
+              <span className="admin-locale-code">{v.locale.toUpperCase()}</span> <span className={`status-chip status-${v.status}`}>{t.statuses[v.status]}</span></a>
+          </li>)}</ul></td>
+          <td className="admin-col-actions"><a className="admin-open" href={open} aria-label={`${t.open} : ${title}`}><AdminIcon name="arrowRight" /></a></td>
+        </tr>;
+      })}</tbody>
+    </AdminTable> : <AdminEmpty icon="briefcase" title={t.empty} text={t.emptyText} />}
+    <AdminPagination label={t.page} position={`${t.page} ${result.page} / ${pages}`}
+      previous={result.page > 1 ? { href: href(result.page - 1), label: t.previous } : undefined}
+      next={result.page < pages ? { href: href(result.page + 1), label: t.next } : undefined} />
     <ApplicationSettings initial={config} csrf={csrf} locale={locale} texts={t} applications={locale === "fr" ? applicationsFr : applicationsEn} />
   </>;
 }

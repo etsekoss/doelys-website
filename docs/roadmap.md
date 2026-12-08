@@ -18,7 +18,8 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 5.3 | Gestion administrative des candidatures, statuts, notes et notifications | Validé et commité par le responsable |
 | 6 | Refonte UX/UI du back-office à partir de la maquette validée, par sous-lots (les campagnes newsletter, prévues initialement ici, ont été intégrées au lot 4) | En cours |
 | 6.2 | Structure générale de l’administration : navigation latérale groupée et réductible, menu mobile, en-tête avec fil d’Ariane, profil, langue, retour au site et déconnexion | Validé et commité par le responsable |
-| 6.3 | Nouveau tableau de bord : indicateurs, graphique d’activité, éléments à traiter, activité récente, actions rapides ; pages dédiées « Mon compte et ma session » et « Journal de sécurité » | Réalisé ; validation locale du responsable attendue |
+| 6.3 | Nouveau tableau de bord : indicateurs, graphique d’activité, éléments à traiter, activité récente, actions rapides ; pages dédiées « Mon compte et ma session » et « Journal de sécurité » | Validé et commité par le responsable |
+| 6.4 | Harmonisation UX/UI des interfaces administratives sur le modèle du tableau de bord : en-têtes, boutons, tableaux, recherche et filtres, pagination, statuts, menus d’actions, confirmations, états vides et messages | Réalisé ; validation locale du responsable attendue |
 | 7 | Recette transversale et préparation de l’exploitation | Après intégration des modules |
 
 Chaque module doit être administrable et vérifié avant d’être considéré comme terminé. Les tests pertinents accompagnent chaque évolution ; ils ne sont pas reportés à la recette finale.
@@ -86,6 +87,19 @@ Le lot 6.3 remplace l’ancienne vue d’ensemble par le tableau de bord de la m
 - **Actions rapides :** bandeau horizontal en bas de page avec « Créer une publication », « Créer une campagne » et « Créer une offre ». Chaque action n’apparaît qu’avec la permission requise et ouvre directement l’espace de rédaction.
 - **Mon compte et ma session :** page dédiée, ouverte depuis le menu de profil. Elle regroupe les informations du compte et de la session, la déconnexion et « Déconnecter toutes mes sessions ».
 - **Journal de sécurité :** page dédiée, ouverte depuis la navigation. Elle reprend le journal d’audit existant, réservé aux rôles qui ont la permission correspondante.
+
+Le lot 6.4 applique l’identité visuelle du tableau de bord à toutes les interfaces de gestion, sans nouvelle fonctionnalité ni changement du backend, des données ou des permissions.
+
+- **En-têtes :** un titre par page, une courte introduction lorsqu’elle existait, le bouton de création en haut à droite (« Nouvel article », « Nouvelle campagne », « Nouvelle offre », « Ajouter une image »). Les surtitres en capitales sont retirés : le fil d’Ariane situe déjà la page. Les fiches de détail affichent un lien de retour, leur statut et leur date.
+- **Listes de gestion :** tableaux à colonnes explicites pour les demandes de contact, publications, abonnés, campagnes, offres, candidatures et le journal de sécurité. Barre de recherche et de filtres commune au-dessus, nombre de résultats, pagination en bas (masquée quand tout tient sur une page). Sur petit écran, le tableau défile dans sa zone sans élargir la page.
+- **Actions par ligne :** bouton à trois points (« Actions pour … » pour les technologies d’assistance) ouvrant un menu court ; les actions irréversibles (archiver, supprimer définitivement, désabonner, effacer, supprimer une image) demandent une confirmation dans une fenêtre, avec l’action principale puis « Annuler ».
+- **Statuts :** pastilles communes à tous les modules ; le libellé porte le sens, un repère de forme et la couleur le renforcent (sans vert).
+- **Auteurs et catégories :** une section par type, bouton d’ajout en haut à droite, une ligne par entrée qui déplie son formulaire et la suppression des éléments inutilisés.
+- **Médias :** import en haut à droite, une carte par image avec son menu d’actions.
+- **Messages :** informations et succès en bleu, erreurs en rouge, avec une icône ; états vides et pages d’erreur ou d’accès refusé sur un même modèle.
+- **Espaces de rédaction :** barre d’actions, panneaux, boutons, champs et fenêtres harmonisés par les styles seulement ; le fonctionnement des éditeurs est inchangé.
+
+La recherche globale, les notifications et la gestion des utilisateurs restent hors périmètre.
 
 ## Publications et médias
 
