@@ -6,7 +6,6 @@ import { newsletterEn } from "@/content/newsletter-en";
 import { newsletterFr } from "@/content/newsletter-fr";
 import { CreateCampaign } from "@/components/admin/newsletter/create-campaign";
 import { NewsletterError } from "@/components/admin/newsletter/newsletter-error";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
 import { getNewsletterSession, newsletterRequest } from "@/lib/newsletter-admin";
 import { adminDateTime, campaignStatuses, type CampaignPage, type CampaignStatus, type CampaignSummary } from "@/lib/newsletter-types";
@@ -53,7 +52,7 @@ export default async function CampaignsPage({ searchParams }: PageProps<"/[local
   };
   const total = (item: CampaignSummary) => Object.entries(item.stats)
     .filter(([key]) => ["pending", "sent", "failed", "skipped", "cancelled"].includes(key)).reduce((sum, [, value]) => sum + value, 0);
-  return <AdminWorkspace locale={locale} session={session} active="campaigns">
+  return <>
     <div className="admin-heading admin-heading-actions">
       <div><p className="admin-eyebrow">{texts.group}</p><h1 className="section-title">{texts.campaigns}</h1><p className="admin-hint">{t.description}</p></div>
       <CreateCampaign locale={locale} csrf={csrf} texts={texts} />
@@ -91,5 +90,5 @@ export default async function CampaignsPage({ searchParams }: PageProps<"/[local
       <span>{texts.page} {result.page} / {pages}</span>
       {result.page < pages && <a className="admin-text-button" href={pageHref(result.page + 1)}>{texts.next}</a>}
     </nav>
-  </AdminWorkspace>;
+  </>;
 }

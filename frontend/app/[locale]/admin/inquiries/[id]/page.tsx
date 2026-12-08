@@ -7,7 +7,6 @@ import { adminFr } from "@/content/admin-fr";
 import { inquiriesEn } from "@/content/inquiries-en";
 import { inquiriesFr } from "@/content/inquiries-fr";
 import { InquiryError } from "@/components/admin/inquiry-error";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { InquiryStatusForm } from "@/components/admin/inquiry-status-form";
 import { adminCookiePolicy, AdminApiError } from "@/lib/admin-api";
 import { adminDate, getInquirySession, readInquiry, type InquiryDetail } from "@/lib/admin-inquiries";
@@ -37,7 +36,7 @@ export default async function InquiryDetailPage({ params, searchParams }: PagePr
   const { notice } = await searchParams;
   const notices = { saved: texts.saved, conflict: texts.conflict, failure: texts.failure, forbidden: texts.forbidden, invalid: texts.invalid, notFound: texts.notFoundText };
   const csrf = (await cookies()).get(adminCookiePolicy().csrf)?.value ?? "";
-  return <AdminWorkspace locale={locale} session={session} active="inquiries">
+  return <>
     <a className="admin-text-button" href={base}>← {texts.back}</a>
     <div className="admin-heading"><p className="admin-eyebrow">{texts.title}</p><h1 className="section-title">{texts.detailTitle}</h1></div>
     {typeof notice === "string" && Object.hasOwn(notices, notice) && <p className="admin-notice" role={notice === "saved" ? "status" : "alert"}>{notices[notice as keyof typeof notices]}</p>}
@@ -57,5 +56,5 @@ export default async function InquiryDetailPage({ params, searchParams }: PagePr
       </section>
       <section className="admin-panel inquiry-message" aria-labelledby="inquiry-message-title"><h2 id="inquiry-message-title">{texts.message}</h2><p>{data.message}</p></section>
     </div>
-  </AdminWorkspace>;
+  </>;
 }

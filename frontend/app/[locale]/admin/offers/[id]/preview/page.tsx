@@ -2,7 +2,6 @@ import { notFound, redirect } from "next/navigation";
 import { getContent } from "@/content";
 import { careersFr } from "@/content/careers-fr";
 import { careersEn } from "@/content/careers-en";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { CareerError } from "@/components/admin/careers/error";
 import { JobView } from "@/components/careers/job-view";
 import { AdminApiError } from "@/lib/admin-api";
@@ -27,9 +26,9 @@ export default async function Preview({ params, searchParams }: PageProps<"/[loc
     return <CareerError status={error instanceof AdminApiError ? error.status : undefined} locale={locale} texts={texts} />;
   }
   if (!session) redirect(`/${locale}/admin/login`);
-  return <AdminWorkspace locale={locale} session={session} active="offers">
+  return <>
     <p className="admin-notice" role="note">{texts.admin.previewLabel}</p>
     <a className="admin-text-button" href={`/${locale}/admin/offers/${id}?language=${language}`}>{texts.admin.edit}</a>
     <JobView job={job!} locale={language} texts={language === "fr" ? careersFr : careersEn} back={`/${locale}/admin/offers`} />
-  </AdminWorkspace>;
+  </>;
 }

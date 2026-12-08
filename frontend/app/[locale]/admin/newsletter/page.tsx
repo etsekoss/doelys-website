@@ -8,7 +8,6 @@ import { newsletterEn } from "@/content/newsletter-en";
 import { newsletterFr } from "@/content/newsletter-fr";
 import { NewsletterError } from "@/components/admin/newsletter/newsletter-error";
 import { SubscriberActions } from "@/components/admin/newsletter/subscriber-actions";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
 import { isLocale } from "@/lib/locales";
 import { getNewsletterSession, newsletterRequest } from "@/lib/newsletter-admin";
@@ -58,7 +57,7 @@ export default async function SubscribersPage({ searchParams }: PageProps<"/[loc
   const counts = result.counts;
   const canErase = session.user.permissions.includes("newsletter_deletion");
   const dialogTexts = locale === "fr" ? editorialFr : editorialEn;
-  return <AdminWorkspace locale={locale} session={session} active="subscribers">
+  return <>
     <div className="admin-heading"><p className="admin-eyebrow">{texts.group}</p><h1 className="section-title">{texts.subscribers}</h1><p className="admin-hint">{t.description}</p></div>
     {notice && <p className="admin-notice" role="status">{notice}</p>}
     <section aria-label={t.counts}>
@@ -101,5 +100,5 @@ export default async function SubscribersPage({ searchParams }: PageProps<"/[loc
       <span>{texts.page} {result.page} / {pages}</span>
       {result.page < pages && <a className="admin-text-button" href={pageHref(result.page + 1)}>{texts.next}</a>}
     </nav>
-  </AdminWorkspace>;
+  </>;
 }

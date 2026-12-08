@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { getContent } from "@/content";
 import { careersFr } from "@/content/careers-fr";
 import { careersEn } from "@/content/careers-en";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { CareerError } from "@/components/admin/careers/error";
 import { CreateOffer } from "@/components/admin/careers/create-offer";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
@@ -46,7 +45,7 @@ export default async function OffersPage({ searchParams }: PageProps<"/[locale]/
   const pages = Math.max(1, Math.ceil(result.total / result.page_size));
   const href = (page: number) => { const query = new URLSearchParams(filters); query.set("page", String(page)); return `${base}?${query}`; };
   if (result.page > pages) redirect(href(pages));
-  return <AdminWorkspace locale={locale} session={session} active="offers">
+  return <>
     <header className="admin-heading admin-heading-actions"><div><p className="admin-eyebrow">{t.group}</p><h1 className="section-title">{t.title}</h1><p className="admin-hint">{t.description}</p></div><CreateOffer locale={locale} csrf={csrf} texts={t} /></header>
     {params.notice === "deleted" && <p className="admin-notice" role="status">{t.deleted}</p>}
     <form className="inquiry-filters job-filters" method="get" action={base} aria-label={t.filters}>
@@ -74,5 +73,5 @@ export default async function OffersPage({ searchParams }: PageProps<"/[locale]/
       {result.page > 1 && <a href={href(result.page - 1)}>{t.previous}</a>}<span>{t.page} {result.page} / {pages}</span>{result.page < pages && <a href={href(result.page + 1)}>{t.next}</a>}
     </nav>
     <ApplicationSettings initial={config} csrf={csrf} locale={locale} texts={t} applications={locale === "fr" ? applicationsFr : applicationsEn} />
-  </AdminWorkspace>;
+  </>;
 }

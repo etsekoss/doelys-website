@@ -6,7 +6,6 @@ import { careersFr } from "@/content/careers-fr";
 import { careersEn } from "@/content/careers-en";
 import { editorialFr } from "@/content/editorial-fr";
 import { editorialEn } from "@/content/editorial-en";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { CareerError } from "@/components/admin/careers/error";
 import { JobWorkspace } from "@/components/admin/careers/job-workspace";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
@@ -37,9 +36,9 @@ export default async function OfferPage({ params, searchParams }: PageProps<"/[l
   }
   if (!session) redirect(`/${locale}/admin/login`);
   const csrf = (await cookies()).get(adminCookiePolicy().csrf)?.value ?? "";
-  return <AdminWorkspace locale={locale} session={session} active="offers">
+  return <>
     <h1 className="visually-hidden">{texts.admin.edit}</h1><noscript><p className="admin-notice" role="alert">{texts.admin.requiresScript}</p></noscript>
     <JobWorkspace initial={offer!} locale={locale} language={isLocale(query.language) ? query.language : locale} csrf={csrf} texts={texts.admin}
       editorTexts={locale === "fr" ? editorialFr : editorialEn} canDelete={session.user.permissions.includes("career_deletion")} />
-  </AdminWorkspace>;
+  </>;
 }

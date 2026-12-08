@@ -3,7 +3,6 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminLogoutForm } from "@/components/admin/logout-form";
 import { AdminUnavailable } from "@/components/admin/unavailable";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { getContent } from "@/content";
 import { adminEn } from "@/content/admin-en";
 import { adminFr } from "@/content/admin-fr";
@@ -34,7 +33,7 @@ export default async function AdminHomePage({ searchParams }: PageProps<"/[local
     dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris",
   }).format(new Date(date));
   return (
-    <AdminWorkspace locale={locale} session={session} active="overview">
+    <>
       <div className="admin-heading">
         <p className="admin-eyebrow">{texts.title}</p>
         <h1 className="section-title">{texts.welcome}</h1>
@@ -76,6 +75,6 @@ export default async function AdminHomePage({ searchParams }: PageProps<"/[local
           </table> : <p>{texts.auditEmpty}</p>}
         </section>
       )}
-    </AdminWorkspace>
+    </>
   );
 }

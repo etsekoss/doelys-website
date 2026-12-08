@@ -5,7 +5,6 @@ import { adminEn } from "@/content/admin-en";
 import { adminFr } from "@/content/admin-fr";
 import { inquiriesEn } from "@/content/inquiries-en";
 import { inquiriesFr } from "@/content/inquiries-fr";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { InquiryError } from "@/components/admin/inquiry-error";
 import { adminRequest, AdminApiError } from "@/lib/admin-api";
 import { adminDate, getInquirySession, inquiryKinds, inquiryStatuses, type InquiryPage } from "@/lib/admin-inquiries";
@@ -44,7 +43,7 @@ export default async function InquiriesPage({ searchParams }: PageProps<"/[local
   const pages = Math.max(1, Math.ceil(data.total / data.page_size));
   const pageHref = (page: number) => `${base}?${new URLSearchParams({ page: String(page), ...(status ? { status } : {}), ...(kind ? { kind } : {}) })}`;
   if (data.page > pages) redirect(pageHref(pages));
-  return <AdminWorkspace locale={locale} session={session} active="inquiries">
+  return <>
     <div className="admin-heading"><p className="admin-eyebrow">{texts.management}</p><h1 className="section-title">{texts.title}</h1><p className="admin-hint">{texts.description}</p></div>
     <form className="inquiry-filters" method="get" action={base} aria-label={texts.filters}>
       <div><label htmlFor="status-filter">{texts.status}</label><select id="status-filter" name="status" defaultValue={status}>
@@ -71,5 +70,5 @@ export default async function InquiriesPage({ searchParams }: PageProps<"/[local
       <span>{texts.page} {data.page} / {pages}</span>
       {data.page < pages && <a className="admin-text-button" href={pageHref(data.page + 1)}>{texts.next}</a>}
     </nav>
-  </AdminWorkspace>;
+  </>;
 }

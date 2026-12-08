@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { getContent } from "@/content";
 import { editorialFr } from "@/content/editorial-fr";
 import { editorialEn } from "@/content/editorial-en";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { EditorialForm } from "@/components/admin/editorial-form";
 import { EditorialError, EditorialHidden, EditorialNotice } from "@/components/admin/editorial-status";
 import { adminCookiePolicy, AdminApiError } from "@/lib/admin-api";
@@ -47,7 +46,7 @@ export default async function PublicationsAdmin({ searchParams }: PageProps<"/[l
   // Permanent deletion is reserved to administrators; editors archive and restore.
   const canDelete = session.user.permissions.includes("publication_deletion");
   const pageHref = (number: number) => `?${new URLSearchParams([...query, ["page", String(number)]])}`;
-  return <AdminWorkspace locale={locale} session={session} active="publications">
+  return <>
     <div className="admin-heading"><h1 className="section-title">{texts.title}</h1>
       <EditorialForm action={action} texts={texts}>
         <EditorialHidden action="create" csrf={csrf} language={locale} /><button className="button admin-primary" type="submit">{texts.create}</button>
@@ -110,5 +109,5 @@ export default async function PublicationsAdmin({ searchParams }: PageProps<"/[l
       {data.page > 1 && <a href={pageHref(data.page - 1)}>{texts.previous}</a>}<span>{texts.page} {data.page}</span>
       {data.page * data.page_size < data.total && <a href={pageHref(data.page + 1)}>{texts.next}</a>}
     </nav>}
-  </AdminWorkspace>;
+  </>;
 }

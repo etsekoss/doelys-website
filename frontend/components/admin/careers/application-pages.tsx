@@ -4,7 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { getContent } from "@/content";
 import { recruitmentFr } from "@/content/recruitment-fr";
 import { recruitmentEn } from "@/content/recruitment-en";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
 import { careersRequest, getCareersSession } from "@/lib/careers-api";
 import { editorialId } from "@/lib/editorial-types";
@@ -37,7 +36,7 @@ export async function ApplicationsList({searchParams}: {searchParams:Promise<Rec
   const result=data!, pages=Math.max(1,Math.ceil(result.total/result.page_size));
   const href=(page:number)=>{const query=new URLSearchParams(filters); query.set("page",String(page)); return `${base}?${query}`;};
   if(result.page>pages) redirect(href(pages));
-  return <AdminWorkspace locale={locale} session={session} active="applications">
+  return <>
     <header className="admin-heading"><h1 className="section-title">{t.title}</h1><p className="admin-hint">{t.description}</p></header>
     {params.notice === "erased" && <p className="admin-notice" role="status">{t.erased}</p>}
     <form className="inquiry-filters job-filters application-filters" method="get" action={base} aria-label={t.filters}>
@@ -56,7 +55,7 @@ export async function ApplicationsList({searchParams}: {searchParams:Promise<Rec
       <a className="admin-text-button application-open" href={`${base}/${row.id}`} aria-label={`${t.view} : ${row.first_name} ${row.last_name}`}>{t.view}</a>
     </article></li>)}</ul> : <section className="admin-panel"><h2>{t.empty}</h2><p>{t.emptyText}</p></section>}
     <nav className="inquiry-pagination" aria-label={t.page}>{result.page>1 && <a href={href(result.page-1)}>{t.previous}</a>}<span>{t.page} {result.page} / {pages}</span>{result.page<pages && <a href={href(result.page+1)}>{t.next}</a>}</nav>
-  </AdminWorkspace>;
+  </>;
 }
 
 export async function ApplicationProfile({params}: {params:Promise<{id:string}>}) {
@@ -67,7 +66,7 @@ export async function ApplicationProfile({params}: {params:Promise<{id:string}>}
   if(!session) redirect(`/${locale}/admin/login`);
   const row=data!, csrf=(await cookies()).get(adminCookiePolicy().csrf)?.value??"";
   const safeLink=(value:string)=>/^https?:\/\//i.test(value) ? value:undefined;
-  return <AdminWorkspace locale={locale} session={session} active="applications">
+  return <>
     <a className="admin-text-button" href={`/${locale}/admin/applications`}>← {t.back}</a>
     <ApplicationFollowUp initial={row} csrf={csrf} locale={locale} texts={t} canErase={session.user.permissions.includes("application_deletion")}>
     <div className="application-profile-grid">
@@ -82,5 +81,5 @@ export async function ApplicationProfile({params}: {params:Promise<{id:string}>}
       </dl></section>
     </div>
     </ApplicationFollowUp>
-  </AdminWorkspace>;
+  </>;
 }

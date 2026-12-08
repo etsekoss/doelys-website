@@ -8,7 +8,6 @@ import { newsletterEn } from "@/content/newsletter-en";
 import { newsletterFr } from "@/content/newsletter-fr";
 import { CampaignWorkspace } from "@/components/admin/newsletter/campaign-workspace";
 import { NewsletterError } from "@/components/admin/newsletter/newsletter-error";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
 import { editorialId, type EditorialMedia } from "@/lib/editorial-types";
 import { getNewsletterSession, newsletterRequest } from "@/lib/newsletter-admin";
@@ -40,11 +39,11 @@ export default async function CampaignPage({ params }: PageProps<"/[locale]/admi
   }
   if (!session) redirect(`/${locale}/admin/login`);
   const csrf = (await cookies()).get(adminCookiePolicy().csrf)?.value ?? "";
-  return <AdminWorkspace locale={locale} session={session} active="campaigns">
+  return <>
     <h1 className="visually-hidden">{texts.workspace.title}</h1>
     <noscript><p className="admin-notice" role="alert">{texts.workspace.requiresScript}</p></noscript>
     <CampaignWorkspace locale={locale} csrf={csrf} initial={campaign!} audience={audience!} media={media!} texts={texts}
       editorTexts={locale === "fr" ? editorialFr : editorialEn} canDelete={session.user.permissions.includes("newsletter_deletion")}
       canUpload={session.user.permissions.includes("media")} />
-  </AdminWorkspace>;
+  </>;
 }

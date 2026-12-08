@@ -99,7 +99,7 @@ for (const [locale, texts] of [["fr", adminFr], ["en", adminEn]] as const) {
     await fill(totp(account.secret));
     await expect(page).toHaveURL(new RegExp(`/${locale}/admin$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(texts.welcome);
-    await expect(page.getByText(account.username, { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText(account.username, { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: texts.audit, exact: true })).toBeVisible();
 
     const sessionCookie = (await context.cookies()).find(cookie => cookie.name === "doelys-admin-local")!;

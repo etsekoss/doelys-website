@@ -4,7 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { getContent } from "@/content";
 import { editorialFr } from "@/content/editorial-fr";
 import { editorialEn } from "@/content/editorial-en";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { PublicationWorkspace } from "@/components/admin/editor/publication-workspace";
 import { EditorialError } from "@/components/admin/editorial-status";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
@@ -39,12 +38,12 @@ export default async function PublicationEditor({ params, searchParams }: PagePr
   }
   if (!session) redirect(`/${locale}/admin/login`);
   const csrf = (await cookies()).get(adminCookiePolicy().csrf)?.value ?? "";
-  return <AdminWorkspace locale={locale} session={session} active="publications">
+  return <>
     <h1 className="visually-hidden">{texts.edit}</h1>
     <noscript><p className="admin-notice" role="alert">{texts.editor.requiresScript}</p></noscript>
     {/* One workspace per content language: switching language reloads its own draft and revision. */}
     <PublicationWorkspace key={language} locale={locale} language={language} csrf={csrf} initial={publication!} texts={texts}
       authors={authors!} categories={categories!} media={media!} canUpload={session.user.permissions.includes("media")}
       canDelete={session.user.permissions.includes("publication_deletion")} />
-  </AdminWorkspace>;
+  </>;
 }

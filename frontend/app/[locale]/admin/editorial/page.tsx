@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { getContent } from "@/content";
 import { editorialFr } from "@/content/editorial-fr";
 import { editorialEn } from "@/content/editorial-en";
-import { AdminWorkspace } from "@/components/admin/workspace";
 import { EditorialForm } from "@/components/admin/editorial-form";
 import { EditorialError, EditorialHidden, EditorialNotice } from "@/components/admin/editorial-status";
 import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
@@ -57,7 +56,7 @@ export default async function EditorialCatalog({ searchParams }: PageProps<"/[lo
     : <EditorialForm action={action} texts={texts}><EditorialHidden action={`remove-${kind}`} csrf={csrf} id={id} />
       <label className="editorial-check"><input name="confirmed" type="checkbox" required />{texts.references.removeConfirm}</label>
       <button className="admin-text-button" type="submit">{texts.references.remove}</button></EditorialForm>;
-  return <AdminWorkspace locale={locale} session={session} active={isMedia ? "media" : "catalog"}>
+  return <>
     <div className="admin-heading"><h1 className="section-title">{isMedia ? texts.media : texts.catalog}</h1></div><EditorialNotice notice={query.notice} texts={texts} />
     {isMedia ? <>
       <section className="admin-panel"><h2>{texts.upload}</h2><p>{texts.mediaHint}</p><EditorialForm action={action} texts={texts} multipart>
@@ -80,5 +79,5 @@ export default async function EditorialCatalog({ searchParams }: PageProps<"/[lo
         <summary>{locale === "fr" ? category.name_fr : category.name_en || category.name_fr} <span className="editorial-usage">{usage(category.usage)}</span></summary>
         {categoryForm(category)}{removal("category", category.id, category.usage)}</details>)}<details><summary>{texts.addCategory}</summary>{categoryForm()}</details></section>
     </>}
-  </AdminWorkspace>;
+  </>;
 }

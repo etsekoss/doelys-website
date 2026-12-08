@@ -236,6 +236,21 @@ Les libellés, erreurs, confirmations d’effacement et aides du suivi privé FR
 
 Les accusés candidats FR/EN et la notification interne sont centralisés dans `backend/app/services/application_emails.py`. L’accusé reprend la confirmation ci-dessus, avec salutation et signature DOELYS. La notification interne « Nouvelle candidature reçue — DOELYS » contient uniquement une invitation à consulter la fiche dans l’administration sécurisée et son lien. Aucun texte saisi par le candidat ni CV n’est repris. Aucun e-mail n’accompagne un changement de statut. Les permissions et événements d’audit ont leurs traductions dans les dictionnaires administratifs existants.
 
+### Cadre de l’administration — lot 6.2
+
+Les textes du cadre sont centralisés dans le groupe `shell` de `frontend/content/admin-fr.ts` et `admin-en.ts`. Les noms de groupes français ont été demandés par le responsable ; les autres textes et l’anglais sont proposés. Les rubriques reprennent les libellés existants des modules.
+
+| Français | Anglais proposé |
+|---|---|
+| Relations, Contenus, Communication, Recrutement, Administration (groupes demandés) | Relations, Content, Communication, Recruitment, Administration |
+| Réduire la barre latérale / Agrandir la barre latérale | Collapse sidebar / Expand sidebar |
+| Ouvrir le menu de l’administration / Fermer le menu | Open administration menu / Close menu |
+| Fil d’Ariane | Breadcrumb |
+| Voir le site | View website |
+| Profil et compte | Profile and account |
+| Mon compte et ma session | My account and session |
+| Détail de la demande, Rédaction, Campagne, Modification de l’offre, Fiche candidat, Aperçu (fil d’Ariane) | Inquiry details, Writing, Campaign, Editing the opening, Candidate profile, Preview |
+
 ### Autres interfaces
 
 | Textes | Emplacements de référence | Statut |

@@ -235,6 +235,18 @@ La réception valide insère dossier, événement initial et deux messages d’o
 
 L’effacement administratif exige confirmation explicite et révision courante. Il réutilise le marquage `deleting`, qui bloque le CV et les modifications avant suppression du fichier, puis du dossier, de ses notes et de son historique. Les lignes d’outbox conservées sont supprimées dès le marquage. Le verrouillage suit l’ordre outbox puis dossier, comme le worker : un envoi déjà commencé peut se terminer avant le marquage, mais aucun nouvel envoi ne démarre ensuite. Un e-mail déjà transmis ne peut pas être rappelé. En cas d’échec du stockage, la réponse `erasure_pending` invite l’administrateur à reprendre l’effacement ; la réconciliation opérateur existante peut aussi le terminer. Aucune durée ni purge automatique de candidature n’est activée ; les décisions de confidentialité restent dans la roadmap.
 
+## Cadre de l’administration — lot 6.2
+
+`app/[locale]/admin/layout.tsx` lit la session, mémoïsée pour la requête et partagée avec la page. Avec une session valide, il affiche le cadre de `components/admin/shell/` ; sinon (connexion, API indisponible), il garde le cadre simple. Les pages conservent leurs propres contrôles de session, de permission, d’erreur et de 404 : le cadre ne remplace aucun contrôle API.
+
+- **Navigation :** décrite une seule fois dans `sections.ts`. Chaque entrée porte la permission déjà exigée par l’API ; les groupes vides sont retirés et aucun module non livré n’est listé.
+- **Rubrique active et fil d’Ariane :** dérivés de l’adresse (chemin et paramètre `tab` des médias), avec les niveaux détail et aperçu.
+- **Préférence de la barre réduite :** cookie fonctionnel `doelys-admin-sidebar` (`collapsed` ou `expanded`, un an, `SameSite=Strict`, `Secure` en HTTPS). Il ne contient aucune donnée de compte et reste lisible par script ; le serveur le lit pour éviter un changement de mise en page au chargement.
+- **Infobulles :** en position fixe, pour ne pas être rognées par la barre. Elles suivent survol et focus et se ferment avec Échap. Elles sont masquées aux technologies d’assistance, car le libellé reste dans le nom accessible du lien.
+- **Petits écrans :** sous 900 px, la navigation passe dans un `<dialog>` modal natif : focus contenu, Échap, fond cliquable et retour du focus au bouton.
+- **Menu de profil :** divulgation native `<details>`, donc utilisable sans scripts. La déconnexion reste un POST vers `/{locale}/admin/logout` avec jeton CSRF.
+- **Styles :** les variables graphiques de l’administration (`--admin-*` : barre latérale, rubrique active, bordures, ombres, rayons, hauteur d’en-tête) sont centralisées sur `.admin-shell` dans `app/styles/admin.css`. Les icônes sont des SVG internes, sans dépendance.
+
 ## Exploitation locale
 
 ### Première configuration

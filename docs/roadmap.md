@@ -15,8 +15,9 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 4 | Newsletter, outbox généralisée et gestion des campagnes | Réalisé ; recette locale terminée par le responsable |
 | 5.1 | Page Carrières et gestion des offres d’emploi et de stage | Validé et commité par le responsable |
 | 5.2 | Réception publique des candidatures et stockage privé sécurisé des CV | Validé et commité par le responsable |
-| 5.3 | Gestion administrative des candidatures, statuts, notes et notifications | Réalisé ; validation locale du responsable attendue |
-| 6 | Campagnes newsletter | Périmètre intégré au lot 4 lors de la reprise demandée par le responsable ; pas de second développement prévu |
+| 5.3 | Gestion administrative des candidatures, statuts, notes et notifications | Validé et commité par le responsable |
+| 6 | Refonte UX/UI du back-office à partir de la maquette validée, par sous-lots (les campagnes newsletter, prévues initialement ici, ont été intégrées au lot 4) | En cours |
+| 6.2 | Structure générale de l’administration : navigation latérale groupée et réductible, menu mobile, en-tête avec fil d’Ariane, profil, langue, retour au site et déconnexion | Réalisé ; validation locale du responsable attendue |
 | 7 | Recette transversale et préparation de l’exploitation | Après intégration des modules |
 
 Chaque module doit être administrable et vérifié avant d’être considéré comme terminé. Les tests pertinents accompagnent chaque évolution ; ils ne sont pas reportés à la recette finale.
@@ -54,6 +55,15 @@ Aucune destination factice. Publications et Carrières ont des états vides FR/E
 L’accès est local, avec mots de passe Argon2id, TOTP obligatoire, récupération à usage unique et sessions opaques révocables. Quatre rôles : administrateur, éditeur, communication et recrutement. Les contacts sont réservés à l’administrateur. Contrats et permissions : [Architecture, sécurité et exploitation](architecture.md).
 
 L’administration doit permettre progressivement de gérer publications/catégories, brouillons et traductions, images/médias, abonnés et campagnes, offres, candidatures/CV et demandes de contact, sans modifier le code source.
+
+Le lot 6.2 applique la structure de la maquette validée à tout l’espace connecté.
+
+- **Barre latérale bleu marine :** logo DOELYS et icônes cohérentes ; la rubrique active est signalée visuellement et pour les technologies d’assistance.
+- **Groupes :** Relations (demandes de contact), Contenus (publications, auteurs et catégories, médias), Communication (abonnés, campagnes), Recrutement (offres, candidatures) et Administration (journal de sécurité, section existante de la vue d’ensemble). Seuls les modules livrés et autorisés par les permissions existantes apparaissent ; un groupe vide est masqué.
+- **Réduction :** la barre se réduit aux icônes, avec des infobulles au survol et au clavier. La préférence est mémorisée dans le navigateur. Sous 900 px, la navigation s’ouvre dans un panneau latéral escamotable.
+- **En-tête :** fil d’Ariane dynamique, retour au site public, sélecteur de langue et menu de profil (nom, rôle, accès au compte et à la session, déconnexion sécurisée). « Déconnecter toutes mes sessions » reste sur la vue d’ensemble.
+
+Le nouveau tableau de bord, les graphiques, les indicateurs, les badges de compteurs, la recherche globale et les notifications ne font pas partie de ce lot ; aucun contrôle factice n’est affiché.
 
 ## Publications et médias
 
@@ -147,13 +157,16 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
 - Le backend accepte le type `quote`, mais les champs propres à une demande de devis ne sont pas définis. Le formulaire public reste un contact.
 - Les limites retenues sont celles du cahier des charges : nom de 2 à 120 caractères et message de 10 à 3 000 caractères. La V9 conserve des valeurs différentes ; harmoniser cette référence lors d’une révision autorisée.
 - Sans JavaScript, la page 404 localisée reste blanche malgré le statut 404 et `noindex`. Une solution doit préserver les deux langues sans recopier toutes les routes ni introduire une option expérimentale sans justification.
+- Recherche globale et notifications de la maquette : préciser leur fonctionnement (périmètre, sources, droits, rafraîchissement) avant tout développement. Elles ne sont pas affichées.
+- Rubriques « Utilisateurs et permissions » et « Paramètres » de la maquette : aucun module correspondant n’existe ; elles ne sont pas affichées. Les badges de compteurs de la navigation attendent la refonte du tableau de bord.
+- Libellé « Médiathèque » de la maquette : « Médias » est conservé, comme sur la page existante, jusqu’à décision. « Journal de sécurité » renvoie à la section d’audit de la vue d’ensemble, et « Mon compte et ma session » à la section du compte ; des pages dédiées restent à définir.
 - Valider avant l’ouverture publique du recrutement : base juridique, notice FR/EN et coordonnées d’exercice des droits, durées selon le devenir de la candidature, éventuelle CVthèque avec accord distinct, traitement des sauvegardes et accès des destinataires. Les champs du formulaire sont arrêtés pour le lot 5.2 ; aucune durée ni conservation en CVthèque n’est activée par défaut. L’accusé de prise de connaissance ne constitue pas un consentement marketing.
 
 ### Avant mise en ligne
 
 - Fournir le moyen de contact de secours auquel renvoie le message d’échec du formulaire.
 - Compléter éditeur, responsable de publication, hébergeur, droits des personnes et durées de conservation des contacts/empreintes réseau. Définir aussi la conservation des événements de sécurité et des dossiers candidats.
-- Revoir la mention de confidentialité « aucun cookie » : l’administration utilise des cookies techniques. Le texte en place reste proposé, sans modification du code dans le cadre du nettoyage documentaire.
+- Revoir la mention de confidentialité « aucun cookie » : l’administration utilise des cookies techniques (session, CSRF) et un cookie de préférence d’affichage de la barre latérale. Le texte en place reste proposé, sans modification du code dans le cadre du nettoyage documentaire.
 - Arrêter hébergement, domaine/`SITE_URL`, HTTPS, secrets et sauvegarde/restauration de la base avec la clé de chiffrement administrateur. Le proxy doit ajouter l’adresse du visiteur à la fin de `X-Forwarded-For`.
 - Configurer domaine vérifié Resend, expéditeur et destinataires professionnels ; prévoir la validation des événements de remise, rebond et plainte. Aucun envoi réel en développement.
 
