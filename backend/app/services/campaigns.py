@@ -440,7 +440,9 @@ def transition(
                     OutboxEmail.kind == "campaign",
                     OutboxEmail.status == "pending",
                 )
-                .values(status="cancelled", secret=None, completed_at=func.now())
+                .values(
+                    status="cancelled", secret=None, dispatch_payload=None, completed_at=func.now()
+                )
             )
             campaign.completed_at = func.now()
         campaign.status = target

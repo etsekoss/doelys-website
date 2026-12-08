@@ -77,7 +77,7 @@ def cancel_pending(session: Session, subscriber_id: UUID, kinds: tuple[str, ...]
             OutboxEmail.status == "pending",
             OutboxEmail.kind.in_(kinds),
         )
-        .values(status="skipped", secret=None, completed_at=func.now())
+        .values(status="skipped", secret=None, dispatch_payload=None, completed_at=func.now())
     )
 
 

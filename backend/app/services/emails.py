@@ -1,13 +1,14 @@
 """Email content and delivery."""
 
 import logging
+import math
 import os
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from email.message import EmailMessage
 from email.policy import SMTP
-from email.utils import formatdate, make_msgid
+from email.utils import formatdate, make_msgid, parseaddr
 from pathlib import Path
 from typing import Protocol
 
@@ -130,6 +131,14 @@ class RateLimitedError(RuntimeError):
         super().__init__(message)
 
 
+class PermanentEmailError(RuntimeError):
+    """Rejected request: repeating it unchanged cannot succeed."""
+
+
+class TransientEmailError(RuntimeError):
+    """Delivery is uncertain: retry the exact request with its original key."""
+
+
 class EmailSender(Protocol):
     def send(self, email: Email, idempotency_key: str) -> str:
         """Send an email and return the provider's identifier. Raise on failure."""
@@ -194,19 +203,39 @@ class CaptureSender(LogSender):
 
 class ResendSender:
     def __init__(
-        self, api_key: str, sender: str, transport: httpx2.BaseTransport | None = None
+        self,
+        api_key: str,
+        sender: str,
+        transport: httpx2.BaseTransport | None = None,
+        *,
+        editorial_api_key: str | None = None,
+        policy: EmailSettings | None = None,
     ) -> None:
         self._sender = sender
+        self._keys = {
+            "notifications.doelys.com": api_key,
+            "news.doelys.com": editorial_api_key or api_key,
+        }
+        self._separate_keys = editorial_api_key is not None
+        self.policy = policy
+        self.pause = 0.0
         self._client = httpx2.Client(
             base_url="https://api.resend.com",
             headers={"Authorization": f"Bearer {api_key}", "User-Agent": "doelys-backend"},
             timeout=10,
+            trust_env=False,
             transport=transport,
         )
 
     def send(self, email: Email, idempotency_key: str) -> str:
+        self.pause = 0.0
+        sending_address = email.sender or self._sender
+        domain = parseaddr(sending_address)[1].rsplit("@", 1)[-1].lower()
+        if self._separate_keys and domain not in self._keys:
+            raise PermanentEmailError("Unsupported sending domain")
+        key = self._keys.get(domain, self._keys["notifications.doelys.com"])
         body = {
-            "from": email.sender or self._sender,
+            "from": sending_address,
             "to": [email.to],
             "reply_to": email.reply_to,
             "subject": email.subject,
@@ -216,16 +245,61 @@ class ResendSender:
             body["html"] = email.html
         if email.headers:
             body["headers"] = email.headers
-        response = self._client.post(
-            "/emails", headers={"Idempotency-Key": idempotency_key}, json=body
-        )
-        if response.status_code == 429:
-            raise RateLimitedError(
-                f"Resend 429: {response.text[:500]}", retry_after(response.headers)
+        try:
+            response = self._client.post(
+                "/emails",
+                headers={"Idempotency-Key": idempotency_key, "Authorization": f"Bearer {key}"},
+                json=body,
             )
-        if response.is_error:
-            raise RuntimeError(f"Resend {response.status_code}: {response.text[:500]}")
-        return response.json()["id"]
+        except httpx2.TransportError:
+            raise TransientEmailError("Resend transport failure") from None
+        if response.status_code == 429:
+            code = self.error_code(response)
+            delay = retry_after(response.headers)
+            if code in ("daily_quota_exceeded", "monthly_quota_exceeded"):
+                from datetime import UTC, datetime, timedelta
+
+                now = datetime.now(UTC)
+                reset = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+                if code == "monthly_quota_exceeded":
+                    reset = reset.replace(day=1)
+                    if reset <= now:
+                        reset = (now.replace(day=28) + timedelta(days=4)).replace(
+                            day=1, hour=0, minute=0, second=0, microsecond=0
+                        )
+                delay = max(delay, (reset - now).total_seconds())
+            raise RateLimitedError("Resend 429", delay)
+        if (
+            response.status_code >= 500
+            or response.status_code == 408
+            or (
+                response.status_code == 409
+                and self.error_code(response) == "concurrent_idempotent_requests"
+            )
+        ):
+            raise TransientEmailError(f"Resend {response.status_code}")
+        if not 200 <= response.status_code < 300:
+            raise PermanentEmailError(f"Resend {response.status_code}")
+        try:
+            provider_id = response.json()["id"]
+            if not isinstance(provider_id, str) or not provider_id or len(provider_id) > 255:
+                raise ValueError
+        except ValueError, KeyError, TypeError:
+            raise TransientEmailError("Invalid Resend response") from None
+        if response.headers.get("ratelimit-remaining") == "0":
+            self.pause = retry_after({"retry-after": response.headers.get("ratelimit-reset", "1")})
+        return provider_id
+
+    @staticmethod
+    def error_code(response: httpx2.Response) -> str:
+        try:
+            data = response.json()
+            return data.get("name", "") if isinstance(data, dict) else ""
+        except ValueError:
+            return ""
+
+    def close(self) -> None:
+        self._client.close()
 
 
 def retry_after(headers: Mapping[str, str]) -> float:
@@ -234,13 +308,18 @@ def retry_after(headers: Mapping[str, str]) -> float:
         seconds = float(headers.get("retry-after", "1"))
     except ValueError:
         seconds = 1.0
-    return min(max(seconds, 1.0), 3600.0)
+    return min(max(seconds, 1.0), 32 * 86400.0) if math.isfinite(seconds) else 1.0
 
 
 def create_sender(settings: EmailSettings) -> EmailSender:
     if settings.email_backend == "resend":
         # Each email carries its sender; the system address is only a fallback.
-        return ResendSender(settings.resend_api_key.get_secret_value(), settings.email_from_system)
+        return ResendSender(
+            settings.resend_transactional_api_key.get_secret_value(),
+            settings.email_from_system,
+            editorial_api_key=settings.resend_editorial_api_key.get_secret_value(),
+            policy=settings,
+        )
     if settings.email_capture_dir is not None:
         return CaptureSender(settings.email_capture_dir)
     return LogSender()

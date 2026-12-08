@@ -112,6 +112,8 @@ Sender = Annotated[str, AfterValidator(sender_address)]
 class EmailSettings(ReplySettings):
     """Only the worker loads these, so the API never holds the Resend key."""
 
+    model_config = SettingsConfigDict(hide_input_in_errors=True)
+
     email_backend: Literal["log", "resend"] = "log"
     notification_email: EmailStr
     recruitment_notification_email: EmailStr | None = None
@@ -123,7 +125,13 @@ class EmailSettings(ReplySettings):
     email_from_system: Sender = DEFAULT_SENDERS["system"]
     email_from_subscription: Sender = DEFAULT_SENDERS["subscription"]
     email_from_newsletter: Sender = DEFAULT_SENDERS["newsletter"]
-    resend_api_key: SecretStr | None = None
+    resend_transactional_api_key: SecretStr | None = None
+    resend_editorial_api_key: SecretStr | None = None
+    # Explicit allocations for DOELYS, agreed with the owner of the shared Resend account.
+    # Zero deliberately prevents enabling real delivery without a budget decision.
+    resend_daily_budget: int = Field(default=0, ge=0)
+    resend_monthly_budget: int = Field(default=0, ge=0)
+    resend_send_interval_ms: int = Field(default=1000, ge=1000, le=60_000)
     # Pause between two campaign emails, below the provider's rate limit.
     campaign_send_interval_ms: int = Field(default=600, ge=0, le=60_000)
     # Development only: simulated emails are also written to this directory.
@@ -131,8 +139,26 @@ class EmailSettings(ReplySettings):
 
     @model_validator(mode="after")
     def require_resend_values(self) -> Self:
-        if self.email_backend == "resend" and not self.resend_api_key:
-            raise ValueError("RESEND_API_KEY is required to send with Resend")
+        if self.email_backend == "resend":
+            if not self.resend_transactional_api_key or not self.resend_editorial_api_key:
+                raise ValueError(
+                    "Both RESEND_TRANSACTIONAL_API_KEY and RESEND_EDITORIAL_API_KEY are required"
+                )
+            if self.resend_transactional_api_key == self.resend_editorial_api_key:
+                raise ValueError("Resend sending keys must be distinct")
+            if not self.resend_daily_budget or not self.resend_monthly_budget:
+                raise ValueError(
+                    "Explicit RESEND_DAILY_BUDGET and RESEND_MONTHLY_BUDGET are required"
+                )
+            for channel in DEFAULT_SENDERS:
+                domain = (
+                    parseaddr(getattr(self, f"email_from_{channel}"))[1].rsplit("@", 1)[-1].lower()
+                )
+                expected = (
+                    "news.doelys.com" if channel == "newsletter" else "notifications.doelys.com"
+                )
+                if domain != expected:
+                    raise ValueError(f"Invalid Resend sending domain for {channel}")
         if self.email_backend == "resend" and self.email_capture_dir is not None:
             raise ValueError("EMAIL_CAPTURE_DIR is for simulated sending only")
         return self

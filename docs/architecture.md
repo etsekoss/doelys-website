@@ -24,7 +24,7 @@ flowchart LR
 
 Les applications frontend et backend restent développables, testables et déployables indépendamment. Les services métier sont séparés des routes et de la validation.
 
-Next.js détient le jeton technique API ; aucun navigateur n’appelle directement FastAPI. Seul le worker reçoit la configuration Resend. La clé de chiffrement des facteurs administrateur est réservée à l’API, jamais passée à Next.js ou au worker. Les secrets locaux sont ignorés par Git et exclus des images.
+Next.js détient le jeton technique API ; aucun navigateur n’appelle directement FastAPI. Seul le worker reçoit les clés d’envoi Resend ; l’API reçoit uniquement le secret de signature des webhooks. La clé de chiffrement des facteurs administrateur est réservée à l’API, jamais passée à Next.js ou au worker. Les secrets locaux sont ignorés par Git et exclus des images.
 
 ## Décisions structurantes
 
@@ -187,7 +187,7 @@ La programmation exige une confirmation explicite, un objet et du contenu valide
 
 Les messages transactionnels restent prioritaires (priorité 0, campagnes 1). Le worker utilise `FOR UPDATE SKIP LOCKED`, une clé d’idempotence par ligne, des reprises exponentielles bornées et une pause entre destinataires (600 ms par défaut). Un 429 respecte `Retry-After` sans consommer une tentative. L’outbox ajoute `skipped` et `cancelled` à `pending`, `sent`, `failed`. Le suivi distingue accepté (`sent`), remis (`delivered`), échoué, exclu, annulé, rebond et plainte ; une campagne terminée n’implique pas que tous ses e-mails ont été remis. Après interruption au-delà de la fenêtre d’idempotence fournisseur, aucune absence de doublon ne peut être garantie.
 
-Next.js relaie les événements bruts de `/webhooks/resend` vers l’API ; celle-ci vérifie HMAC Svix, identifiant et horodatage (tolérance de cinq minutes), puis déduplique en base. Sans `RESEND_WEBHOOK_SECRET`, elle refuse les événements (503). Remise, rebond et plainte sont pris en compte ; rebond/plainte excluent l’adresse et les messages en attente. Les événements d’identifiants fournisseur inconnus sont ignorés. Configuration Resend externe et envoi réel restent hors de la recette locale. Contrats détaillés : [OpenAPI](api/openapi.json). Corps de campagne : 512 Ko dans l’API, 600 Ko dans Next.js ; événements : 64 Ko. Les limites des contacts et petits formulaires ne changent pas.
+Next.js relaie les événements bruts de `/webhooks/resend` vers l’API ; celle-ci vérifie HMAC Svix, identifiant et horodatage (tolérance de cinq minutes), puis déduplique en base. Sans `RESEND_WEBHOOK_SECRET`, elle refuse les événements (503). Remise, échec, rebond et plainte sont pris en compte ; rebond/plainte excluent l’adresse et les messages en attente. Les événements sans correspondance locale ne conservent que leurs identifiants, type et dates pour un rapprochement ultérieur, jamais leur corps personnel. Configuration Resend externe et envoi réel restent hors de la recette locale. Contrats détaillés : [OpenAPI](api/openapi.json). Corps de campagne : 512 Ko dans l’API, 600 Ko dans Next.js ; événements : 64 Ko. Les limites des contacts et petits formulaires ne changent pas.
 
 Les formulaires de confirmation/désabonnement passent par `/{fr,en}/newsletter/submit`, avec lecture bornée à 2 Ko. Ils fonctionnent avec ou sans scripts. Une origine externe est refusée ; lorsque `no-referrer` rend l’origine d’une soumission native opaque, seuls les en-têtes navigateur indiquant une navigation depuis la même origine sont acceptés. Après POST natif, une redirection affiche un résultat sans propager le jeton ; ce résultat est un simple message d’interface et ne constitue jamais une preuve de consentement. Seule la base conserve l’état réel de l’abonnement.
 
@@ -438,6 +438,46 @@ Ces opérations relèvent du responsable du domaine. Le projet ne crée aucun co
    - impressions, clics, CTR et position moyenne par page, pays et langue.
 5. **Après toute modification de domaine, de redirection ou de structure :** resoumettre le sitemap et inspecter les URL concernées.
 
+## Transport Resend — lot 7.6.2
+
+Le transport utilise le client HTTP déjà installé, l’outbox PostgreSQL et le worker existants. Aucun SDK, service de file, écran, modèle éditorial ou déclencheur métier n’est ajouté. `EMAIL_BACKEND=log` demeure le défaut ; Compose le force en développement et en test. Aucune clé réelle ni configuration distante n’est nécessaire aux tests.
+
+### Configuration réservée au backend
+
+| Paramètre | Responsabilité |
+|---|---|
+| `RESEND_TRANSACTIONAL_API_KEY` | Clé « Sending access », limitée à `notifications.doelys.com` : contact, recrutement, système et confirmation d’abonnement. Worker seulement. |
+| `RESEND_EDITORIAL_API_KEY` | Autre clé « Sending access », limitée à `news.doelys.com` : campagnes et tests éditoriaux. Worker seulement. |
+| `RESEND_DAILY_BUDGET`, `RESEND_MONTHLY_BUDGET` | Allocations DOELYS explicites, fixées avec le responsable du compte partagé et de RESTOVAER. Zéro par défaut bloque l’activation réelle. |
+| `RESEND_SEND_INTERVAL_MS` | Cadence commune aux deux clés et à tous les workers utilisant cette base : au moins 1 000 ms entre réservations. |
+| `RESEND_WEBHOOK_SECRET` | Secret de signature du point de réception ; API seulement, jamais Next.js. En Compose local, l’API reçoit ses secrets via `backend/.env.admin`, le worker via `backend/.env`. |
+
+En mode réel, la configuration refuse les clés manquantes ou identiques, les budgets nuls, la capture locale et les expéditeurs hors du domaine de leur canal. L’ancien `RESEND_API_KEY` unique ne permet plus d’activer l’envoi. Les erreurs de configuration masquent les valeurs d’entrée. Ne placer aucune de ces valeurs dans une variable `NEXT_PUBLIC_*`, une image ou un fichier versionné. Les réglages d’expéditeur et de Reply-To du lot 7.6.1 restent inchangés.
+
+### Envoi, reprises et interruptions
+
+La migration additive `0014` ajoute le checkpoint de dispatch, les informations minimales de livraison et la table de budget partagé ; elle ne réécrit aucune donnée antérieure. Après vérification isolée, elle est appliquée à la base de développement, sauvegardée au préalable dans `backups/pre-0014-20261208T231107/` (ignoré par Git, accès local restreint). La restauration isolée et les empreintes des colonnes antérieures et des trois stockages persistants confirment leur conservation. Les services API/worker sont reconstruits et Compose Watch rétabli ; les envois restent simulés et les purges désactivées.
+
+Avant toute tentative, le worker vérifie l’éligibilité existante, réserve le budget puis enregistre dans une courte transaction la copie exacte du message et la date du premier dispatch. Un bail de 30 secondes utilise `next_attempt_at` ; une seconde transaction reprend le verrou avant l’appel réseau. Ainsi, une interruption après acceptation distante conserve le même UUID d’outbox, le même expéditeur, le même HTML, le même texte et les mêmes en-têtes au redémarrage. La copie contient des données personnelles et des liens secrets : elle reste dans la base privée, n’est jamais journalisée, et est effacée après acceptation, annulation, exclusion ou rejet définitif. Un échec transitoire conserve cette copie pour permettre la reprise ; l’historique suit la conservation des e-mails et les blocages juridiques existants.
+
+Le délai HTTP est de 10 secondes, sans reprise implicite du client. Les timeouts, erreurs réseau, 408, 5xx et `concurrent_idempotent_requests` déclenchent les reprises progressives existantes ; les rejets permanents, dont `invalid_idempotent_request`, arrêtent la ligne sans générer une nouvelle clé. Les corps d’erreur fournisseur sont ignorés. L’identifiant fournisseur n’est accepté qu’après validation de la réponse ; une réponse 2xx illisible est traitée comme incertaine.
+
+Les clés d’idempotence Resend expirent après **24 heures**. Le worker borne donc les tentatives à **23 heures depuis le checkpoint initial**, avec une heure de marge, même après redémarrage ou pauses 429. Les seize tentatives restent un plafond supplémentaire. `--retry-failed` ne réactive ni les rejets permanents, ni les fenêtres expirées, ni les échecs de livraison déjà signalés. Les anciennes tentatives sans date fiable sont bloquées en mode réel (`LegacyDispatchNeedsReview`). Une intervention humaine doit rapprocher les messages incertains avec le fournisseur ; aucune réémission automatique après expiration et aucune promesse d’« exactement une fois » au-delà de cette fenêtre.
+
+### Quotas du compte partagé
+
+La table `email_transport_state` conserve une cadence et des compteurs communs à tous les workers DOELYS, par jour et mois UTC, indépendamment de la clé. Chaque tentative HTTP, y compris les reprises et rejets, consomme une unité locale : c’est volontairement plus conservateur que le décompte fournisseur. Un 429 impose une pause commune ; `Retry-After` est respecté, sans réduction à une heure. Les quotas journaliers/mensuels épuisés reportent jusqu’à la prochaine frontière UTC correspondante. Un succès avec `ratelimit-remaining=0` reporte aussi les autres envois selon `ratelimit-reset`. Les pauses longues n’immobilisent pas le traitement périodique du worker.
+
+Deux clés **n’isolent pas** les limites du compte Resend. Le site ne consulte ni ne modifie RESTOVAER et n’utilise aucune clé « Full access » pour lire l’usage du compte. Les budgets et la cadence DOELYS doivent être alloués en laissant une réserve pour RESTOVAER, les autres applications et les éventuels e-mails entrants, puis confrontés aux limites réelles du plan. Cette allocation protège la part DOELYS ; garantir la capacité restante malgré une consommation externe inconnue exige une coordination au niveau du compte, hors du présent développement. Ne pas activer les envois réels avant cet arbitrage.
+
+### Webhooks et confidentialité
+
+Le relais existant transmet les octets sans conversion JSON ; l’API vérifie la signature sur ce corps brut avant parsing. Les signatures multiples permettent une rotation côté fournisseur, tout en conservant la tolérance de cinq minutes. La clé doit être un secret base64 valide d’au moins seize octets ; les requêtes altérées, sans signature ou trop anciennes sont refusées. L’identifiant Svix déduplique les traitements dans la même transaction que leurs effets.
+
+Les événements `email.delivered`, `email.failed`, `email.bounced` et `email.complained` sont corrélés à l’identifiant Resend. Les événements reçus avant la validation de la transaction d’envoi sont rapprochés dès le retour fournisseur ; un verrou transactionnel de corrélation ferme la course entre ces deux opérations. Leur corps, destinataire, objet et motif libre ne sont pas conservés. Les doublons sont sans effet. L’heure de création fournisseur départage livraison/échec ; les rebonds et plaintes restent prioritaires, une plainte ne pouvant être rétrogradée par un rebond tardif. Une livraison tardive ne réactive jamais un abonnement exclu. `sent` signifie toujours « accepté » et le résultat de livraison est conservé séparément, sans changement du dashboard ni envoi automatique supplémentaire. Le double opt-in, l’éligibilité par langue et le désabonnement restent les règles existantes.
+
+Références : [envoi](https://resend.com/docs/api-reference/emails/send-email), [idempotence](https://resend.com/docs/dashboard/emails/idempotency-keys), [erreurs](https://resend.com/docs/api-reference/errors), [limites partagées](https://resend.com/docs/api-reference/rate-limit), [signature des webhooks](https://resend.com/docs/webhooks/verify-webhooks-requests), [types d’événements](https://resend.com/docs/webhooks/event-types).
+
 ## Modèles d’e-mails — lot 7.6.1
 
 Les neuf modèles V1 validés (maquettes HTML FR/EN) sont intégrés au rendu existant. Le transport réel relève du lot 7.6.2 : ce lot n’envoie rien, n’appelle pas Resend et ne modifie ni DNS ni configuration externe.
@@ -661,6 +701,6 @@ Une fois la cause d’échec corrigée, remettre les e-mails abandonnés en file
 docker compose exec worker python -m app.worker --retry-failed
 ```
 
-La fenêtre de déduplication fournisseur des clés d’idempotence est limitée ; ne pas garantir l’absence de doublon après une interruption qui la dépasse. Ne pas activer un transport réel pour une vérification locale.
+La commande conserve la clé, la copie du message et la date initiale. Elle exclut les rejets permanents et les fenêtres de 23 heures expirées : voir le [transport Resend](#transport-resend--lot-762). Ne pas activer un transport réel pour une vérification locale.
 
 Avant ouverture réelle, traiter les [points ouverts](roadmap.md#points-ouverts), dont HTTPS, secrets, sauvegardes/restauration de la base avec la clé et politique de conservation. Cette procédure ne couvre aucun déploiement.

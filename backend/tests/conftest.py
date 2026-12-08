@@ -99,7 +99,7 @@ def engine(migrated_engine):
             text(
                 "TRUNCATE newsletter_subscribers, newsletter_attempts, "
                 "newsletter_campaigns, outbox_emails, email_events, "
-                "newsletter_exclusions, retention_holds CASCADE"
+                "newsletter_exclusions, retention_holds, email_transport_state CASCADE"
             )
         )
     return migrated_engine

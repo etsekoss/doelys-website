@@ -118,8 +118,8 @@ def test_sending_is_simulated_by_default(monkeypatch):
 
 
 def test_resend_requires_its_configuration(monkeypatch):
-    monkeypatch.delenv("RESEND_API_KEY", raising=False)
-    with pytest.raises(ValidationError, match="RESEND_API_KEY"):
+    monkeypatch.delenv("RESEND_TRANSACTIONAL_API_KEY", raising=False)
+    with pytest.raises(ValidationError, match="RESEND_TRANSACTIONAL_API_KEY"):
         EmailSettings(_env_file=None, notification_email="team@example.com", email_backend="resend")
 
 
@@ -147,7 +147,8 @@ def test_resend_sends_html_and_list_headers():
 
 
 @pytest.mark.parametrize(
-    ("value", "expected"), [("12", 12.0), ("0", 1.0), ("x", 1.0), ("9999", 3600.0)]
+    ("value", "expected"),
+    [("12", 12.0), ("0", 1.0), ("x", 1.0), ("9999", 9999.0), ("nan", 1.0), ("inf", 1.0)],
 )
 def test_resend_rate_limit_tells_when_to_retry(value, expected):
     transport = httpx2.MockTransport(
@@ -202,7 +203,10 @@ def test_capture_is_only_for_simulated_sending(monkeypatch, tmp_path):
             _env_file=None,
             notification_email="team@example.com",
             email_backend="resend",
-            resend_api_key="test-key",
+            resend_transactional_api_key="test-transactional-key",
+            resend_editorial_api_key="test-editorial-key",
+            resend_daily_budget=100,
+            resend_monthly_budget=1000,
             email_capture_dir=tmp_path,
         )
 

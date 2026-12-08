@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import time
+from itertools import permutations
 
 import pytest
 from sqlalchemy import select
@@ -135,3 +136,50 @@ def test_events_are_refused_without_a_configured_secret(client, monkeypatch):
 def test_malformed_signed_events_are_refused(client):
     body = b"not json"
     assert client.post(URL, content=body, headers=signed(body)).status_code == 400
+
+
+@pytest.mark.parametrize(
+    "sequence", list(permutations(("email.delivered", "email.bounced", "email.complained")))
+)
+def test_out_of_order_events_never_revive_a_suppressed_address(
+    client, engine, delivered_email, sequence
+):
+    for kind in sequence:
+        body = event(kind)
+        assert (
+            client.post(URL, content=body, headers=signed(body, "msg_" + kind)).status_code == 204
+        )
+    assert subscriber_state(engine, delivered_email) == ("suppressed", "complaint")
+    with Session(engine) as session:
+        sent = session.scalar(select(OutboxEmail).where(OutboxEmail.provider_id == "provider-1"))
+        assert sent.delivery_state == "complained"
+        assert sent.delivered_at is not None
+        assert len(session.scalars(select(EmailEvent)).all()) == 3
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_delivery_and_failure_use_provider_time_not_arrival_time(
+    client, engine, delivered_email, reverse
+):
+    values = [
+        {
+            "type": "email.delivered",
+            "created_at": "2026-12-07T10:00:00Z",
+            "data": {"email_id": "provider-1"},
+        },
+        {
+            "type": "email.failed",
+            "created_at": "2026-12-07T11:00:00Z",
+            "data": {"email_id": "provider-1"},
+        },
+    ]
+    for value in reversed(values) if reverse else values:
+        body = json.dumps(value).encode()
+        assert (
+            client.post(URL, content=body, headers=signed(body, "msg_" + value["type"])).status_code
+            == 204
+        )
+    with Session(engine) as session:
+        sent = session.scalar(select(OutboxEmail).where(OutboxEmail.provider_id == "provider-1"))
+        assert sent.delivery_state == "failed" and sent.status == "sent"
+    assert subscriber_state(engine, delivered_email) == ("active", None)

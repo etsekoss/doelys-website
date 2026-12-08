@@ -130,6 +130,11 @@ class OutboxEmail(Base):
     next_attempt_at: Mapped[datetime] = mapped_column(server_default=func.now())
     last_error: Mapped[str | None]
     provider_id: Mapped[str | None] = mapped_column(index=True)
+    # Persisted before contacting the provider: retries must keep the exact payload and age.
+    dispatch_payload: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    dispatch_started_at: Mapped[datetime | None]
+    delivery_state: Mapped[str | None]
+    delivery_event_at: Mapped[datetime | None]
     sent_at: Mapped[datetime | None]
     delivered_at: Mapped[datetime | None]
     completed_at: Mapped[datetime | None] = mapped_column(index=True)
@@ -284,7 +289,22 @@ class EmailEvent(Base):
         ForeignKey("outbox_emails.id", ondelete="SET NULL"), index=True
     )
     type: Mapped[str]
+    provider_id: Mapped[str | None] = mapped_column(index=True)
+    occurred_at: Mapped[datetime | None]
     received_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+
+
+class EmailTransportState(Base):
+    """One shared DOELYS sending budget and cooldown, across both keys and all workers."""
+
+    __tablename__ = "email_transport_state"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    next_request_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    usage_day: Mapped[str] = mapped_column(server_default="")
+    usage_month: Mapped[str] = mapped_column(server_default="")
+    daily_requests: Mapped[int] = mapped_column(server_default="0")
+    monthly_requests: Mapped[int] = mapped_column(server_default="0")
 
 
 class AdminUser(Base):
