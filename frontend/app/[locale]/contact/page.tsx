@@ -2,14 +2,18 @@ import type { Metadata } from "next";
 import { ContactForm } from "@/components/contact-form";
 import { SitePage } from "@/components/site-page";
 import { getContent } from "@/content";
+import { pageOpenGraph } from "@/lib/metadata";
 import { alternates } from "@/lib/site";
+
+const paths = { fr: "/contact", en: "/contact" };
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale, contact } = await getContent();
   return {
     title: contact.title,
     description: contact.text,
-    alternates: alternates(locale, { fr: "/contact", en: "/contact" }),
+    alternates: alternates(locale, paths),
+    openGraph: pageOpenGraph(locale, paths),
   };
 }
 

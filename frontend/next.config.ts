@@ -13,6 +13,10 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+// Only the public production build may be indexed: every other build answers "noindex" on every
+// response, files included (see lib/site.ts). Read at build time.
+const indexingEnabled = process.env.SITE_INDEXING_ENABLED === "true";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   logging: {
@@ -46,6 +50,7 @@ const nextConfig: NextConfig = {
         { key: "Content-Security-Policy", value: contentSecurityPolicy },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "X-Content-Type-Options", value: "nosniff" },
+        ...(indexingEnabled ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
       ],
     },
     {

@@ -124,6 +124,23 @@ test("chooses the language of the browser, and French by default", async ({ requ
   }
 });
 
+for (const content of [fr, en]) {
+  test(`describes the ${content.locale} home page to search engines with its visible facts`, async ({ page }) => {
+    await page.goto(`/${content.locale}`);
+    await expect(page).toHaveTitle(content.metadata.title);
+    // The test stack is built like the indexable public site.
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`/${content.locale}$`));
+    await expect(page.locator('link[hreflang="x-default"]')).toHaveAttribute("href", /^https?:\/\/[^/]+\/?$/);
+    await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", content.locale === "fr" ? "fr_FR" : "en_US");
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", `DOELYS — ${content.signature}`);
+    const graph = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!)["@graph"];
+    expect(graph.map((node: { "@type": string }) => node["@type"])).toEqual(["WebSite", "Organization"]);
+    expect(graph[1].description).toBe(content.why.paragraphs[0]);
+    await expect(page.getByRole("main").getByText(graph[1].description, { exact: true })).toBeVisible();
+  });
+}
+
 test("links each page to its translation", async ({ page }) => {
   await page.goto("/fr/mentions-legales");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(

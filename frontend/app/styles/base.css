@@ -220,6 +220,13 @@ button {
     color: var(--color-muted);
   }
 
+  /* A link within running text must stand out by more than its colour (WCAG 1.4.1), as in forms. */
+  p:where(:not(.form-privacy)) a:not([class]) {
+    color: var(--color-arctic-deep);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .section-title + p {
     margin: 20px 0 32px;
   }

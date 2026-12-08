@@ -9,6 +9,7 @@ import { SitePage } from "@/components/site-page";
 import { publicArticles } from "@/lib/editorial-api";
 import { editorialSlug, type ArticlePage } from "@/lib/editorial-types";
 import { institutionalContents, institutionalPaths, publicationPath } from "@/lib/navigation";
+import { pageOpenGraph } from "@/lib/metadata";
 import { alternates } from "@/lib/site";
 
 /** Published content changes without a rebuild: render each request with fresh data. */
@@ -34,6 +35,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const filters = readFilters(await searchParams);
   return {
     title, description, alternates: alternates(locale, institutionalPaths("publications")),
+    openGraph: pageOpenGraph(locale, institutionalPaths("publications")),
     // Searches, filters and later pages stay reachable but are not indexed as separate pages.
     ...(filters.q || filters.category || filters.page > 1 ? { robots: { index: false, follow: true } } : {}),
   };

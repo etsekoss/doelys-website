@@ -13,7 +13,10 @@ export function proxy(request: NextRequest) {
       .map((language) => language.trim().slice(0, 2).toLowerCase())
       .find(isLocale) ?? "fr";
   url.pathname = `/${locale}${url.pathname === "/" ? "" : url.pathname}`;
-  return NextResponse.redirect(url);
+  const response = NextResponse.redirect(url);
+  // The destination depends on the visitor's language: shared caches must keep one per language.
+  response.headers.set("Vary", "Accept-Language");
+  return response;
 }
 
 export const config = {

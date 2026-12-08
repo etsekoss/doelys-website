@@ -7,12 +7,15 @@ import { PublicationCard } from "@/components/editorial/article-card";
 import { ArticleView } from "@/components/editorial/article-view";
 import { Contact } from "@/components/sections/contact";
 import { SitePage } from "@/components/site-page";
+import { StructuredData } from "@/components/structured-data";
 import { AdminApiError } from "@/lib/admin-api";
 import { publicRedirect, readPublicArticle, relatedArticles } from "@/lib/editorial-api";
 import { editorialSlug, publicImageSrc, type Article, type ArticleCard } from "@/lib/editorial-types";
 import type { Locale } from "@/lib/locales";
-import { institutionalPaths, publicationPath } from "@/lib/navigation";
-import { siteUrl } from "@/lib/site";
+import { openGraph } from "@/lib/metadata";
+import { institutionalContents, institutionalPaths, publicationPath } from "@/lib/navigation";
+import { siteName, siteUrl } from "@/lib/site";
+import { breadcrumbs, languageTags, organizationReference } from "@/lib/structured-data";
 
 /** Published content changes without a rebuild: render each request with fresh data. */
 export const dynamic = "force-dynamic";
@@ -57,31 +60,37 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = article.seo_title || article.title, description = article.seo_description || article.description;
   return {
     title, description,
+    // Without a French version, visitors in other languages are offered the only one published.
     alternates: { canonical, languages: { ...paths, "x-default": paths.fr ?? canonical } },
-    openGraph: {
-      type: "article", title, description, url: canonical, locale: article.locale,
+    openGraph: openGraph(article.locale, canonical, Object.keys(paths) as Locale[], {
+      type: "article", title, description,
       publishedTime: article.published_at ?? undefined, modifiedTime: article.updated_at,
       authors: article.author ? [article.author.name] : undefined, section: article.category?.name,
-      images: article.cover ? [{ url: publicImageSrc(article.locale, article.cover.id), width: article.cover.width,
-        height: article.cover.height, alt: article.cover_alt }] : undefined,
-    },
+      ...(article.cover ? { images: [{ url: publicImageSrc(article.locale, article.cover.id), width: article.cover.width,
+        height: article.cover.height, alt: article.cover_alt }] } : {}),
+    }),
   };
 }
 
-function structuredData(article: Article) {
+function articleData(article: Article) {
   const url = `${siteUrl}${publicationPath(article.locale, article.slug)}`;
-  const data = {
+  return {
     "@context": "https://schema.org", "@type": "Article", headline: article.title, description: article.description,
-    inLanguage: article.locale === "fr" ? "fr-FR" : "en-US", url, mainEntityOfPage: url,
+    inLanguage: languageTags[article.locale], url, mainEntityOfPage: url,
     datePublished: article.published_at ?? undefined, dateModified: article.updated_at,
     articleSection: article.category?.name,
     author: article.author ? { "@type": article.author.kind === "organization" ? "Organization" : "Person", name: article.author.name } : undefined,
-    publisher: { "@type": "Organization", name: "DOELYS", url: siteUrl },
+    publisher: organizationReference(),
     image: article.cover ? [`${siteUrl}${publicImageSrc(article.locale, article.cover.id)}`] : undefined,
   };
-  // Escape "<" so that no stored text can close the script element.
-  return JSON.stringify(data).replace(/</g, "\\u003c");
 }
+
+/** Home page, publication list and article, as reached through the navigation and the back link. */
+const trail = (article: Article) => breadcrumbs([
+  { name: siteName, path: `/${article.locale}` },
+  { name: institutionalContents[article.locale].publications.title, path: publicationPath(article.locale) },
+  { name: article.title, path: publicationPath(article.locale, article.slug) },
+]);
 
 export default async function PublicationArticle({ params }: Props) {
   const { locale } = await getContent();
@@ -105,7 +114,8 @@ export default async function PublicationArticle({ params }: Props) {
     : `${institutionalPaths("publications")[other]}?translation=missing`;
   return (
     <SitePage translatedPath={translatedPath}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(article) }} />
+      <StructuredData data={articleData(article)} />
+      <StructuredData data={trail(article)} />
       <ArticleView article={article} texts={texts} imageSrc={id => publicImageSrc(locale, id)}
         back={{ href: publicationPath(locale), label: texts.back }} />
       {related.length > 0 && <section className="publication-related" data-section="light" aria-labelledby="related-title">

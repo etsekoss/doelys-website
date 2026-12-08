@@ -7,7 +7,7 @@ export const en: Content = {
   otherLanguage: { label: "FR", name: "Français" },
 
   metadata: {
-    title: "DOELYS — Think higher. Build better.",
+    title: "DOELYS — Data platform consulting and engineering",
     description:
       "We design and modernize the data platforms your business relies on to run its operations and make decisions.",
   },

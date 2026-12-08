@@ -181,6 +181,26 @@ for (const locale of ["fr", "en"] as const) {
     await expect(page.locator(".admin-sidebar")).toHaveCount(0);
   });
 
+  test(`meets the automated WCAG 2.2 AA checks on every administration module in ${locale}`, async ({ page, context }, info) => {
+    test.skip(!process.env.ADMIN_E2E_CREDENTIALS, "Run scripts/test-admin.ps1 for temporary local accounts");
+    test.setTimeout(240_000);
+    await login(page, context, locale, fixture(info.project.name, locale, "navigation"), 7);
+    const inquiryId = fixture(info.project.name, locale, "contacts").inquiryId!;
+    const nav = page.getByRole("navigation", { name: inquiries.navigation, exact: true });
+    const modules = await nav.getByRole("link").evaluateAll(links => links.map(link => link.getAttribute("href")!));
+    // Target size (2.5.8) is a WCAG 2.2 rule that axe only runs when its tag is requested.
+    const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of [...modules, `/${locale}/admin/inquiries/${inquiryId}`, `/${locale}/admin/account`]) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze();
+        expect(violations.map(violation => `${width} ${path} ${violation.id}: ${violation.nodes.map(node => node.target.join(" ")).join(", ")}`)).toEqual([]);
+      }
+    }
+  });
+
   test(`shows an editor only the modules of its role in ${locale}`, async ({ page, context }, info) => {
     test.skip(!process.env.ADMIN_E2E_CREDENTIALS, "Run scripts/test-admin.ps1 for temporary local accounts");
     await login(page, context, locale, fixture(info.project.name, locale, "navigation-editor"), 8);

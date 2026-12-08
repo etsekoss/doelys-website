@@ -174,7 +174,10 @@ for (const [locale, texts, editor] of [["fr", careersFr, editorialFr], ["en", ca
     const publicPage = await context.newPage();
     try {
       await publicPage.goto(path); await expect(publicPage.getByRole("heading", { level: 1 })).toHaveText(title);
-      await expect(publicPage.locator('script[type="application/ld+json"]')).toHaveCount(0);
+      // Breadcrumbs only: no JobPosting until offers hold a structured location and contract.
+      const structured = await publicPage.locator('script[type="application/ld+json"]').allTextContents();
+      expect(structured.map(text => JSON.parse(text)["@type"])).toEqual(["BreadcrumbList"]);
+      expect(JSON.parse(structured[0]).itemListElement.at(-1)).toMatchObject({ position: 3, name: title });
       await responsive(publicPage, `offer-public-${locale}`); await accessible(context, path);
       await expect(publicPage.getByRole("contentinfo").locator(".footer-language")).toHaveAttribute("href", `${careersPath(other)}?translation=missing`);
     } finally { await publicPage.close(); }

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { SitePage } from "@/components/site-page";
 import { contents, getContent } from "@/content";
 import { isLocale } from "@/lib/locales";
+import { pageOpenGraph } from "@/lib/metadata";
 import { alternates } from "@/lib/site";
 
 /** Localized legal and institutional pages; other paths return a translated 404. */
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await findPage(params);
   // notFound() here would give the 404 page the home page title: the page itself calls it.
   if (!page) return { title: content.notFound.title };
-  return { title: page.title, alternates: alternates(content.locale, page.paths) };
+  return { title: page.title, alternates: alternates(content.locale, page.paths), openGraph: pageOpenGraph(content.locale, page.paths) };
 }
 
 export default async function LegalPage({ params }: Props) {

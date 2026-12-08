@@ -3,10 +3,14 @@ import { notFound, redirect } from "next/navigation";
 import { careersFr } from "@/content/careers-fr";
 import { careersEn } from "@/content/careers-en";
 import { SitePage } from "@/components/site-page";
+import { StructuredData } from "@/components/structured-data";
 import { AdminApiError } from "@/lib/admin-api";
 import { publicCareerConfig, publicJobs, readPublicJob } from "@/lib/careers-api";
 import { careersPath, type PublicJob, type PublicJobPage } from "@/lib/careers-types";
 import { isLocale, type Locale } from "@/lib/locales";
+import { openGraph } from "@/lib/metadata";
+import { siteName } from "@/lib/site";
+import { breadcrumbs } from "@/lib/structured-data";
 import { JobView } from "./job-view";
 import { applicationPath } from "@/lib/applications";
 
@@ -25,6 +29,7 @@ export async function careersMetadata(props: IndexProps, expected: Locale): Prom
   const { page } = await props.searchParams;
   return { title: t.title, description: t.introduction,
     alternates: { canonical: careersPath(locale), languages: { fr: careersPath("fr"), en: careersPath("en"), "x-default": careersPath("fr") } },
+    openGraph: openGraph(locale, careersPath(locale), ["fr", "en"]),
     ...(page && page !== "1" ? { robots: { index: false, follow: true } } : {}) };
 }
 
@@ -84,9 +89,12 @@ async function loadJob(props: JobProps, expected: Locale) {
 export async function jobMetadata(props: JobProps, expected: Locale): Promise<Metadata> {
   try {
     const { locale, job } = await loadJob(props, expected);
-    const languages = Object.fromEntries(Object.entries(job.translations).map(([lang, slug]) => [lang, careersPath(lang as Locale, slug)]));
-    if (languages.fr) languages["x-default"] = languages.fr;
-    return { title: job.title, description: [job.title, job.location, job.contract, job.domain].join(" · "), alternates: { canonical: careersPath(locale, job.slug), languages }, openGraph: { type: "website", title: job.title, url: careersPath(locale, job.slug) } };
+    const translated = Object.keys(job.translations) as Locale[], canonical = careersPath(locale, job.slug);
+    const languages: Record<string, string> = Object.fromEntries(Object.entries(job.translations).map(([lang, slug]) => [lang, careersPath(lang as Locale, slug)]));
+    // Without a French version, visitors in other languages are offered the only one published.
+    languages["x-default"] = languages.fr ?? canonical;
+    return { title: job.title, description: [job.title, job.location, job.contract, job.domain].join(" · "), alternates: { canonical, languages },
+      openGraph: openGraph(locale, canonical, translated, { title: job.title }) };
   } catch (error) {
     if (error instanceof AdminApiError && error.status !== 404) return { title: textsOf(expected).title, robots: { index: false, follow: false } };
     throw error;
@@ -102,5 +110,14 @@ export async function JobPage(props: JobProps, expected: Locale) {
   }
   const { locale, job } = result, language = other(locale);
   const destination = job.translations[language] ? careersPath(language, job.translations[language]) : `${careersPath(language)}?translation=missing`;
-  return <SitePage translatedPath={destination.replace(`/${language}`, "")}><JobView job={job} locale={locale} texts={textsOf(locale)} applyHref={applicationPath(locale, job.id)} /></SitePage>;
+  // Breadcrumbs only: a JobPosting needs a structured location and contract that offers do not hold yet.
+  const trail = breadcrumbs([
+    { name: siteName, path: `/${locale}` },
+    { name: textsOf(locale).title, path: careersPath(locale) },
+    { name: job.title, path: careersPath(locale, job.slug) },
+  ]);
+  return <SitePage translatedPath={destination.replace(`/${language}`, "")}>
+    <StructuredData data={trail} />
+    <JobView job={job} locale={locale} texts={textsOf(locale)} applyHref={applicationPath(locale, job.id)} />
+  </SitePage>;
 }

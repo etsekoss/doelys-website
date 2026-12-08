@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { getContent } from "@/content";
 import { locales } from "@/lib/locales";
-import { siteUrl } from "@/lib/site";
+import { defaultShareImage, openGraphLocales } from "@/lib/metadata";
+import { indexingEnabled, siteName, siteUrl } from "@/lib/site";
 import "../globals.css";
 
 const jakarta = localFont({
@@ -17,10 +18,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const { locale, metadata } = await getContent();
   return {
     metadataBase: new URL(siteUrl),
-    title: { default: metadata.title, template: "%s — DOELYS" },
+    title: { default: metadata.title, template: `%s — ${siteName}` },
     description: metadata.description,
-    openGraph: { type: "website", siteName: "DOELYS", locale },
+    applicationName: siteName,
+    openGraph: { type: "website", siteName, locale: openGraphLocales[locale], images: [defaultShareImage] },
     twitter: { card: "summary_large_image" },
+    // Outside the public production build, nothing is indexed (see lib/site.ts).
+    ...(indexingEnabled ? {} : { robots: { index: false, follow: false } }),
   };
 }
 

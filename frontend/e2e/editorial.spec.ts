@@ -372,8 +372,10 @@ for (const [locale, texts] of [["fr", editorialFr], ["en", editorialEn]] as cons
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${articlePath}$`));
     await expect(page.locator(`link[rel="alternate"][hreflang="${other}"]`)).toHaveCount(0);
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
-    const structured = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+    const [structured, trail] = (await page.locator('script[type="application/ld+json"]').allTextContents()).map(text => JSON.parse(text));
     expect(structured).toMatchObject({ "@type": "Article", headline: title, author: { "@type": "Organization", name: `Auteur ${marker}` } });
+    expect(trail).toMatchObject({ "@type": "BreadcrumbList" });
+    expect(trail.itemListElement.map((item: { name: string }) => item.name)).toEqual(["DOELYS", institutionalContents[locale].publications.title, title]);
     const cover = page.locator(".article-cover img");
     await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     expect(new URL(await cover.evaluate((image: HTMLImageElement) => image.src)).pathname).toMatch(new RegExp(`^/${locale}/publications/media/`));

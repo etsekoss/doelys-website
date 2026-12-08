@@ -44,6 +44,8 @@ services:
     image: doelys-frontend
     environment:
       API_TOKEN: *api-token
+      # Checks the public site's indexing directives; this network is internal and never published.
+      SITE_INDEXING_ENABLED: "true"
     ports: !reset []
 
   e2e:

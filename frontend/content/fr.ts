@@ -7,7 +7,7 @@ export const fr = {
   otherLanguage: { label: "EN", name: "English" },
 
   metadata: {
-    title: "DOELYS — Think higher. Build better.",
+    title: "DOELYS — Conseil et ingénierie des plateformes de données",
     description:
       "Nous concevons et modernisons les plateformes de données sur lesquelles votre entreprise s’appuie pour piloter ses activités et prendre ses décisions.",
   },

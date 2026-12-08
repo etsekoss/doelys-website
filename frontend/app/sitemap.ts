@@ -7,23 +7,23 @@ import { careersPath } from "@/lib/careers-types";
 import type { SitemapEntry } from "@/lib/editorial-types";
 import type { Locale } from "@/lib/locales";
 import { institutionalPaths, publicationPath } from "@/lib/navigation";
-import { siteUrl } from "@/lib/site";
+import { defaultLanguagePath, siteUrl } from "@/lib/site";
 
 /** Published articles change without a rebuild, so the sitemap is generated on each request. */
 export const dynamic = "force-dynamic";
 
-/** Only published translations: drafts, previews, private media and administration never appear. */
-async function articles(): Promise<MetadataRoute.Sitemap> {
-  let entries: SitemapEntry[];
-  try { entries = await publicSitemap(); } catch { return []; }
-  const versions = new Map<string, Partial<Record<Locale, string>>>();
+/**
+ * One entry per published version, with the same language alternates as the page itself: the
+ * French version, or the only one published, is the default for other languages.
+ */
+function versions(entries: SitemapEntry[], path: (locale: Locale, slug: string) => string): MetadataRoute.Sitemap {
+  const languages = new Map<string, Record<string, string>>();
   for (const entry of entries)
-    versions.set(entry.id, { ...versions.get(entry.id), [entry.locale]: `${siteUrl}${publicationPath(entry.locale, entry.slug)}` });
-  return entries.map(entry => ({
-    url: `${siteUrl}${publicationPath(entry.locale, entry.slug)}`,
-    lastModified: entry.updated_at,
-    alternates: { languages: versions.get(entry.id) },
-  }));
+    languages.set(entry.id, { ...languages.get(entry.id), [entry.locale]: `${siteUrl}${path(entry.locale, entry.slug)}` });
+  return entries.map(entry => {
+    const url = `${siteUrl}${path(entry.locale, entry.slug)}`, alternates = languages.get(entry.id)!;
+    return { url, lastModified: entry.updated_at, alternates: { languages: { ...alternates, "x-default": alternates.fr ?? url } } };
+  });
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -36,15 +36,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { fr: `/${fr.legal.privacy.slug}`, en: `/${en.legal.privacy.slug}` },
   ];
   const pages = paths.flatMap((path) => {
-    const languages = { fr: `${siteUrl}/fr${path.fr}`, en: `${siteUrl}/en${path.en}` };
-    return Object.values(languages).map((url) => ({ url, alternates: { languages } }));
+    const urls = { fr: `${siteUrl}/fr${path.fr}`, en: `${siteUrl}/en${path.en}` };
+    const languages = { ...urls, "x-default": `${siteUrl}${defaultLanguagePath(`/fr${path.fr}`)}` };
+    return Object.values(urls).map((url) => ({ url, alternates: { languages } }));
   });
-  let jobs: SitemapEntry[] = [];
-  try { jobs = await jobSitemap(); } catch { /* Preserve fixed pages when the API is unavailable. */ }
-  const versions = new Map<string, Partial<Record<Locale, string>>>();
-  for (const entry of jobs) versions.set(entry.id, { ...versions.get(entry.id), [entry.locale]: `${siteUrl}${careersPath(entry.locale, entry.slug)}` });
-  return [...pages, ...(await articles()), ...jobs.map(entry => ({
-    url: `${siteUrl}${careersPath(entry.locale, entry.slug)}`, lastModified: entry.updated_at,
-    alternates: { languages: versions.get(entry.id) },
-  }))];
+  // Drafts, previews, private media and administration never appear; an unavailable API keeps the fixed pages.
+  const [articles, jobs] = await Promise.all([publicSitemap().catch(() => []), jobSitemap().catch(() => [])]);
+  return [...pages, ...versions(articles, publicationPath), ...versions(jobs, careersPath)];
 }
