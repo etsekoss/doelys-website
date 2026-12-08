@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { siteUrl } from "./site";
 
 export type AdminRole = "admin" | "editor" | "marketing" | "recruiter";
-export type AdminPermission = "accounts" | "audit" | "inquiries" | "publications" | "publication_deletion" | "media" | "newsletter" | "newsletter_deletion" | "careers" | "career_deletion";
+export type AdminPermission = "accounts" | "audit" | "inquiries" | "publications" | "publication_deletion" | "media" | "newsletter" | "newsletter_deletion" | "careers" | "career_deletion" | "application_deletion";
 export type AdminSession = {
   user: { id: string; username: string; role: AdminRole; permissions: AdminPermission[] };
   created_at: string;

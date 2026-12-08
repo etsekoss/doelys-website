@@ -111,7 +111,7 @@ def test_receive_private_cv_replay_and_no_email(
         assert str(row.offer_id) == offer["id"] and row.offer_title == "Offre de test"
         assert row.privacy_version == PRIVACY_VERSION and row.privacy_acknowledged_at
         assert row.erase_after is None
-        assert session.scalar(select(func.count()).select_from(OutboxEmail)) == 0
+        assert session.scalar(select(func.count()).select_from(OutboxEmail)) == 2
         path = files.path_for(row.cv_key)
         assert path.read_bytes() == content and path.stat().st_mode & 0o777 == 0o600
         assert not list((private_storage / "quarantine").iterdir())

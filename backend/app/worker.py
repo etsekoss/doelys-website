@@ -19,6 +19,7 @@ from app.config import EmailSettings
 from app.db import get_engine
 from app.models import NewsletterCampaign, OutboxEmail
 from app.services import campaigns, newsletter
+from app.services.application_emails import compose as compose_application
 from app.services.emails import EmailSender, RateLimitedError, build_email, create_sender
 from app.services.newsletter_emails import compose
 
@@ -44,7 +45,11 @@ def retry_delay(attempts: int) -> timedelta:
 
 
 def process_next(
-    engine: Engine, sender: EmailSender, notification_email: str, campaign_pause: float = 0.0
+    engine: Engine,
+    sender: EmailSender,
+    notification_email: str,
+    campaign_pause: float = 0.0,
+    recruitment_email: str | None = None,
 ) -> Processed | None:
     """Send the next due email. Return None when there is nothing to send.
 
@@ -69,7 +74,9 @@ def process_next(
         if outbox is None:
             return None
 
-        if outbox.inquiry_id is not None:
+        if outbox.application_id is not None:
+            email = compose_application(session, outbox, recruitment_email or notification_email)
+        elif outbox.inquiry_id is not None:
             email = build_email(outbox, notification_email)
         else:
             email = compose(session, outbox, notification_email)
@@ -91,7 +98,11 @@ def process_next(
             return Processed(pause=error.retry_after)
         except Exception as error:  # One failing email must not block the others.
             outbox.attempts += 1
-            outbox.last_error = f"{type(error).__name__}: {error}"
+            outbox.last_error = (
+                type(error).__name__
+                if outbox.application_id
+                else f"{type(error).__name__}: {error}"
+            )
             if outbox.attempts >= MAX_ATTEMPTS:
                 outbox.status = "failed"
             else:
@@ -158,7 +169,13 @@ def main() -> None:
         if moment - scheduled_at >= POLL_SECONDS:
             schedule_campaigns(engine)
             scheduled_at = moment
-        processed = process_next(engine, sender, settings.notification_email, campaign_pause)
+        processed = process_next(
+            engine,
+            sender,
+            settings.notification_email,
+            campaign_pause,
+            settings.recruitment_notification_email,
+        )
         if processed is None:
             stop.wait(POLL_SECONDS)
         elif processed.pause:

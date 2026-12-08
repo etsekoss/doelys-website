@@ -14,8 +14,8 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 3 | Publications et médias éditoriaux | Réalisé ; recette locale terminée par le responsable |
 | 4 | Newsletter, outbox généralisée et gestion des campagnes | Réalisé ; recette locale terminée par le responsable |
 | 5.1 | Page Carrières et gestion des offres d’emploi et de stage | Validé et commité par le responsable |
-| 5.2 | Réception publique des candidatures et stockage privé sécurisé des CV | Réalisé et vérifié ; validation locale du responsable attendue |
-| 5.3 | Gestion administrative des candidatures, statuts, notes et notifications | Non commencé ; hors lot 5.2 |
+| 5.2 | Réception publique des candidatures et stockage privé sécurisé des CV | Validé et commité par le responsable |
+| 5.3 | Gestion administrative des candidatures, statuts, notes et notifications | Réalisé ; validation locale du responsable attendue |
 | 6 | Campagnes newsletter | Périmètre intégré au lot 4 lors de la reprise demandée par le responsable ; pas de second développement prévu |
 | 7 | Recette transversale et préparation de l’exploitation | Après intégration des modules |
 
@@ -97,7 +97,11 @@ Le lot 5.1 est limité à la page Carrières publique (introduction et arguments
 
 Le lot 5.2 active « Postuler » sur les offres ouvertes et permet d’activer ou désactiver la candidature spontanée depuis les réglages. Le formulaire commun FR/EN, sans compte, exige prénom, nom, e-mail, CV PDF de 5 Mo maximum et prise de connaissance des règles de confidentialité ; téléphone, lettre de motivation libre, LinkedIn, portfolio/GitHub et, pour une candidature spontanée, poste/domaine recherché sont facultatifs. Les textes français de la page Carrières restent inchangés ; les nouveaux libellés et propositions anglaises sont référencés dans [contenus](contenus.md#candidatures--lot-52).
 
-La réception enregistre une candidature « Reçue » après validation des champs, de la disponibilité de l’offre ou du réglage spontané, du PDF et du contrôle antivirus. Le stockage privé persistant est distinct de la médiathèque. Limites de soumission, refus des fichiers actifs/chiffrés, accès autorisé aux documents, nettoyage et mécanismes d’effacement sont décrits dans [architecture](architecture.md#réception-des-candidatures--lot-52). Aucun tableau de bord candidat, gestion de statuts, note, notification, suivi par le candidat ou analyse automatique de CV n’est livré : ces fonctions relèvent du lot 5.3. Le développement s’arrête pour validation locale après cette réception sécurisée.
+La réception enregistre une candidature « Reçue » après validation des champs, de la disponibilité de l’offre ou du réglage spontané, du PDF et du contrôle antivirus. Le stockage privé persistant est distinct de la médiathèque. Limites de soumission, refus des fichiers actifs/chiffrés, accès autorisé aux documents, nettoyage et mécanismes d’effacement sont décrits dans [architecture](architecture.md#réception-des-candidatures--lot-52).
+
+Le lot 5.3 ajoute « Candidatures » sous « Offres » pour les administrateurs et recruteurs : recherche par nom, prénom ou e-mail, filtres offre/statut/type, compteurs réels et pagination. La fiche donne accès aux informations reçues, aux liens professionnels, au CV privé, aux notes internes et à l’historique des statuts. Les six statuts sont Reçue, En cours d’examen, Présélectionnée, Entretien, Retenue et Non retenue. Un changement de statut ne déclenche jamais d’e-mail. Les modifications concurrentes sont détectées avant écrasement.
+
+Chaque nouvelle réception met en file un accusé dans la langue du candidat et une notification interne vers une adresse configurable, avec lien vers la fiche protégée et sans CV joint. Les candidatures antérieures ne déclenchent aucun envoi rétroactif. Les e-mails restent simulés en local. L’effacement définitif exige un administrateur et une confirmation explicite ; il supprime dossier, CV, notes, historique et e-mails conservés en file. Aucune durée de conservation n’est imposée. Le calendrier d’entretiens, la messagerie interne, le classement ou l’analyse automatique, les notifications de statut et l’espace candidat restent exclus. Arrêt après le lot 5.3 pour validation locale, sans refonte globale du back-office.
 
 Présenter la philosophie de travail approuvée, offres d’emploi, stages et alternances réels, pages individuelles, fermeture d’une offre, candidatures ciblées et spontanées. Prévoir brouillons/publication FR/EN, formulaires, dépôt sécurisé, confirmation de réception et traitement des dossiers dans l’administration. Une page sans offre reste transparente ; tout nouveau texte de philosophie demande validation.
 

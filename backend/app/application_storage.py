@@ -8,17 +8,34 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_engine
-from app.models import JobApplication
+from app.models import JobApplication, OutboxEmail
 from app.services import application_files as files
+from app.services.careers import CareerError
 
 
-def erase(session: Session, application_id: UUID) -> None:
+def erase(session: Session, application_id: UUID, expected_revision: int | None = None) -> None:
     # A committed tombstone blocks downloads before deleting the file. Retry is safe after a crash.
     with session.begin():
+        # Match the worker's outbox -> application lock order; no send can start after marking.
+        session.execute(
+            select(OutboxEmail.id)
+            .where(OutboxEmail.application_id == application_id)
+            .order_by(OutboxEmail.id)
+            .with_for_update()
+        ).all()
         record = session.get(JobApplication, application_id, with_for_update=True)
         if record is None:
             return
+        if (
+            expected_revision is not None
+            and record.document_state == "clean"
+            and record.revision != expected_revision
+        ):
+            raise CareerError(409)
         record.document_state = "deleting"
+        session.execute(
+            OutboxEmail.__table__.delete().where(OutboxEmail.application_id == application_id)
+        )
         key = record.cv_key
     files.remove(key)
     with session.begin():

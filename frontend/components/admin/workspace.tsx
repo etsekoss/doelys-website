@@ -9,10 +9,12 @@ import { newsletterEn } from "@/content/newsletter-en";
 import { newsletterFr } from "@/content/newsletter-fr";
 import { careersFr } from "@/content/careers-fr";
 import { careersEn } from "@/content/careers-en";
+import { recruitmentFr } from "@/content/recruitment-fr";
+import { recruitmentEn } from "@/content/recruitment-en";
 
 export function AdminWorkspace({ children, locale, session, active }: {
   children: ReactNode; locale: Locale; session: AdminSession;
-  active: "overview" | "inquiries" | "publications" | "catalog" | "media" | "subscribers" | "campaigns" | "offers";
+  active: "overview" | "inquiries" | "publications" | "catalog" | "media" | "subscribers" | "campaigns" | "offers" | "applications";
 }) {
   const texts = locale === "fr" ? inquiriesFr : inquiriesEn;
   const editorial = locale === "fr" ? editorialFr : editorialEn;
@@ -35,6 +37,7 @@ export function AdminWorkspace({ children, locale, session, active }: {
         {session.user.permissions.includes("careers") && <>
           <p>{careers.group}</p>
           <a href={`/${locale}/admin/offers`} aria-current={active === "offers" ? "page" : undefined}>{careers.title}</a>
+          <a href={`/${locale}/admin/applications`} aria-current={active === "applications" ? "page" : undefined}>{(locale === "fr" ? recruitmentFr : recruitmentEn).title}</a>
         </>}
         {session.user.permissions.includes("newsletter") && <>
           <p>{newsletter.group}</p>

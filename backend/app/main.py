@@ -11,7 +11,16 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from app.api import admin_inquiries, applications, auth, careers, editorial, inquiries, newsletter
+from app.api import (
+    admin_inquiries,
+    applications,
+    auth,
+    careers,
+    editorial,
+    inquiries,
+    newsletter,
+    recruitment,
+)
 from app.db import get_session
 from app.middleware import BodyLimitMiddleware
 from app.schemas.errors import ErrorResponse, FieldError
@@ -38,6 +47,20 @@ app.include_router(newsletter.public)
 app.include_router(careers.private)
 app.include_router(careers.public)
 app.include_router(applications.router)
+app.include_router(recruitment.router)
+
+
+class RecruitmentAccessFilter(logging.Filter):
+    def filter(self, record):
+        # Uvicorn's third argument contains the path and query (including search terms).
+        return not (
+            isinstance(record.args, tuple)
+            and len(record.args) > 2
+            and str(record.args[2]).startswith("/v1/admin/careers/applications")
+        )
+
+
+logging.getLogger("uvicorn.access").addFilter(RecruitmentAccessFilter())
 app.add_middleware(BodyLimitMiddleware)
 
 
@@ -63,12 +86,13 @@ def error_response(status: int, code: str, fields: list[FieldError] | None = Non
 
 
 @app.exception_handler(RequestValidationError)
-def handle_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
     fields = [
         FieldError(field=".".join(p for p in e["loc"][1:] if isinstance(p, str)), code=e["type"])
         for e in exc.errors()
     ]
-    logger.warning("Invalid request: %s", ", ".join(f"{f.field} {f.code}" for f in fields))
+    if not request.url.path.startswith("/v1/admin/careers/applications"):
+        logger.warning("Invalid request: %s", ", ".join(f"{f.field} {f.code}" for f in fields))
     return error_response(422, "validation_error", fields)
 
 

@@ -41,6 +41,7 @@ PERMISSIONS: dict[AdminRole, frozenset[str]] = {
             "newsletter_deletion",
             "careers",
             "career_deletion",
+            "application_deletion",
         }
     ),
     "editor": frozenset({"publications", "media"}),

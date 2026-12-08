@@ -91,6 +91,17 @@ if len(sys.argv) > 1:
         )
         session.execute(delete(JobOffer).where(JobOffer.id.in_(created("job_offer_created"))))
         candidate_emails = [f"{name}@example.com" for name in names]
+        application_ids = list(
+            session.scalars(
+                select(JobApplication.id).where(JobApplication.email.in_(candidate_emails))
+            )
+        )
+        application_mail = list(
+            session.scalars(
+                select(OutboxEmail.id).where(OutboxEmail.application_id.in_(application_ids))
+            )
+        )
+        application_links = {str(id) for id in application_ids + created("application_erased")}
         removed_cvs = list(
             session.scalars(
                 delete(JobApplication)
@@ -122,7 +133,7 @@ if len(sys.argv) > 1:
             )
         )
         # Captured emails are named after their outbox row: list them before the rows go.
-        captured = list(
+        captured = application_mail + list(
             session.scalars(
                 select(OutboxEmail.id).where(
                     or_(
@@ -192,6 +203,13 @@ if len(sys.argv) > 1:
             )
             if str(message.get("To", "")).lower() in recipients:
                 path.unlink(missing_ok=True)
+            elif application_links:
+                full = BytesParser(policy=policy.default).parsebytes(path.read_bytes())
+                body = full.get_body(preferencelist=("plain",))
+                if body is not None and any(
+                    f"/admin/applications/{id}" in body.get_content() for id in application_links
+                ):
+                    path.unlink(missing_ok=True)
     print("Temporary accounts, content and application documents removed")
 else:
     fixtures = {}

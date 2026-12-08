@@ -38,10 +38,11 @@ export const adminFr = {
   permissions: {
     accounts: "Comptes et autorisations", audit: "Journal de sécurité", inquiries: "Demandes de contact",
     publications: "Publications", publication_deletion: "Suppression définitive des publications", media: "Médias éditoriaux",
-    newsletter: "Newsletter", newsletter_deletion: "Effacement des abonnés et suppression des campagnes", careers: "Recrutement", career_deletion: "Suppression définitive des offres",
+    newsletter: "Newsletter", newsletter_deletion: "Effacement des abonnés et suppression des campagnes", careers: "Recrutement", career_deletion: "Suppression définitive des offres", application_deletion: "Effacement définitif des candidatures",
   },
   events: {
     job_offer_created: "Offre créée", job_offer_saved: "Brouillon d’offre enregistré", job_offer_published: "Offre publiée",
+    application_status_changed: "Statut de candidature modifié", application_note_added: "Note de recrutement ajoutée", application_erased: "Candidature effacée",
     job_offer_closed: "Offre clôturée", job_offer_archived: "Offre archivée", job_offer_restored: "Offre restaurée", job_offer_deleted: "Offre supprimée", career_settings_saved: "Réglages Carrières enregistrés",
     account_created: "Compte créé", login_succeeded: "Connexion réussie", login_failed: "Connexion refusée",
     recovery_used: "Code de récupération utilisé", logout: "Session fermée", logout_all: "Sessions fermées",

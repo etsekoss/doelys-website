@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
   logging: {
     // Personal newsletter tokens must not appear in development request/action logs.
     serverFunctions: false,
-    incomingRequests: { ignore: [/\/newsletter\/(confirmation|desabonnement|unsubscribe|one-click)(?:[/?]|$)/] },
+    incomingRequests: { ignore: [/\/newsletter\/(confirmation|desabonnement|unsubscribe|one-click)(?:[/?]|$)/, /\/admin\/applications(?:[/?]|$)/] },
   },
   experimental: {
     serverActions: { bodySizeLimit: "32kb" },

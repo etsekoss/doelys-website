@@ -215,11 +215,26 @@ Le formulaire commun et les messages FR/EN sont centralisés dans `frontend/cont
 
 Champs obligatoires : Prénom / First name, Nom / Last name, Adresse e-mail / Email address, CV / CV et prise de connaissance des règles de confidentialité. Champs facultatifs : Téléphone / Phone number, Lettre de motivation / Cover letter (texte libre), Profil LinkedIn / LinkedIn profile, Portfolio ou GitHub / Portfolio or GitHub et, pour le spontané, Poste ou domaine recherché / Preferred role or field.
 
-Confirmation : « Votre candidature a bien été reçue. Merci de l’intérêt que vous portez à DOELYS. » / « Your application has been received. Thank you for your interest in DOELYS. » Cette confirmation signifie qu’un dossier a été enregistré ; elle ne promet ni e-mail ni suite de recrutement.
+Confirmation : « Votre candidature a bien été reçue. Merci de l’intérêt que vous portez à DOELYS. » / « Your application has been received. Thank you for your interest in DOELYS. » Cette confirmation signifie qu’un dossier a été enregistré, sans promesse de suite de recrutement. Le lot 5.3 reprend cette formulation dans l’accusé de réception par e-mail, sans modifier le texte public.
 
 Après réception, le formulaire et son introduction cèdent la place à cette confirmation. Le dépôt de CV propose une sélection native accessible, le glisser-déposer avec scripts, le nom et la taille du fichier, son remplacement et son retrait. Les nouveaux libellés FR/EN sont centralisés dans le groupe `upload` des mêmes dictionnaires ; les textes déjà validés et les contrôles PDF restent inchangés.
 
 La notice intégrée précise la finalité de réception/examen, l’accès limité aux personnes autorisées, les champs nécessaires et le recours à Contact pour l’accès, la rectification et l’effacement. Le candidat confirme sa prise de connaissance, sans case précochée. Version de référence `applications-2026-12-08`. Base juridique, coordonnées, durées et sauvegardes restent à valider avant ouverture publique ; le formulaire n’ajoute aucun consentement commercial ni accord à une CVthèque.
+
+### Suivi des candidatures — lot 5.3
+
+Les libellés, erreurs, confirmations d’effacement et aides du suivi privé FR/EN sont centralisés dans `frontend/content/recruitment-fr.ts` et `recruitment-en.ts`. Ils sont proposés pour validation locale. Les statuts français demandés sont conservés :
+
+| Français | Anglais proposé |
+|---|---|
+| Reçue | Received |
+| En cours d’examen | Under review |
+| Présélectionnée | Shortlisted |
+| Entretien | Interview |
+| Retenue | Selected |
+| Non retenue | Not selected |
+
+Les accusés candidats FR/EN et la notification interne sont centralisés dans `backend/app/services/application_emails.py`. L’accusé reprend la confirmation ci-dessus, avec salutation et signature DOELYS. La notification interne « Nouvelle candidature reçue — DOELYS » contient uniquement une invitation à consulter la fiche dans l’administration sécurisée et son lien. Aucun texte saisi par le candidat ni CV n’est repris. Aucun e-mail n’accompagne un changement de statut. Les permissions et événements d’audit ont leurs traductions dans les dictionnaires administratifs existants.
 
 ### Autres interfaces
 

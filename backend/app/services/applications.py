@@ -1,4 +1,4 @@
-"""Receive applications only. No emails, candidate analysis or administration workflow."""
+"""Receive validated applications and queue their transactional notifications atomically."""
 
 import hashlib
 import hmac
@@ -10,10 +10,18 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import ApplicationAttempt, CareerSettings, JobApplication, JobOffer, JobTranslation
+from app.models import (
+    ApplicationAttempt,
+    ApplicationStatusEvent,
+    CareerSettings,
+    JobApplication,
+    JobOffer,
+    JobTranslation,
+)
 from app.schemas.applications import ApplicationCreate
 from app.security import get_settings
 from app.services import application_files as files
+from app.services.application_emails import enqueue
 from app.services.auth import AuthContext, require_permission
 from app.services.careers import CareerError
 
@@ -111,19 +119,21 @@ def receive(
                 return
             title = target(session, data.kind, data.locale, data.offer_id)
             values = data.model_dump(exclude={"privacy", "website", "submission_id"})
-            session.add(
-                JobApplication(
-                    id=uuid4(),
-                    submission_id=data.submission_id,
-                    request_digest=signature,
-                    source_offer_id=data.offer_id,
-                    offer_title=title,
-                    cv_key=key,
-                    cv_size=len(content),
-                    cv_sha256=sha256,
-                    **values,
-                )
+            application = JobApplication(
+                id=uuid4(),
+                submission_id=data.submission_id,
+                request_digest=signature,
+                source_offer_id=data.offer_id,
+                offer_title=title,
+                cv_key=key,
+                cv_size=len(content),
+                cv_sha256=sha256,
+                **values,
             )
+            session.add(application)
+            session.flush()
+            session.add(ApplicationStatusEvent(application_id=application.id, status="received"))
+            enqueue(session, application)
         retained = True
     finally:
         if not retained:

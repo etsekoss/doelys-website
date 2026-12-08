@@ -20,7 +20,13 @@ InquiryKind = Literal["contact", "quote"]
 InquiryStatus = Literal["new", "in_progress", "closed"]
 Locale = Literal["fr", "en"]
 EmailKind = Literal[
-    "notification", "acknowledgement", "newsletter_confirmation", "campaign", "campaign_test"
+    "notification",
+    "acknowledgement",
+    "newsletter_confirmation",
+    "campaign",
+    "campaign_test",
+    "application_acknowledgement",
+    "application_notification",
 ]
 EmailStatus = Literal["pending", "sent", "failed", "skipped", "cancelled"]
 SubscriberStatus = Literal["pending", "active", "unsubscribed", "suppressed"]
@@ -32,7 +38,13 @@ EMAIL_KINDS = (
     "newsletter_confirmation",
     "campaign",
     "campaign_test",
+    "application_acknowledgement",
+    "application_notification",
 )
+APPLICATION_STATUSES = ("received", "reviewing", "shortlisted", "interview", "selected", "rejected")
+ApplicationStatus = Literal[
+    "received", "reviewing", "shortlisted", "interview", "selected", "rejected"
+]
 EMAIL_STATUSES = ("pending", "sent", "failed", "skipped", "cancelled")
 AdminRole = Literal["admin", "editor", "marketing", "recruiter"]
 
@@ -90,6 +102,9 @@ class OutboxEmail(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     inquiry_id: Mapped[UUID | None] = mapped_column(ForeignKey("inquiries.id", ondelete="CASCADE"))
+    application_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("job_applications.id", ondelete="CASCADE"), index=True
+    )
     subscriber_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("newsletter_subscribers.id", ondelete="SET NULL"), index=True
     )
@@ -120,6 +135,7 @@ class OutboxEmail(Base):
 
     __table_args__ = (
         UniqueConstraint("inquiry_id", "kind"),
+        UniqueConstraint("application_id", "kind"),
         Index(
             "ix_outbox_emails_pending",
             "priority",
@@ -138,7 +154,9 @@ class OutboxEmail(Base):
         CheckConstraint(
             "(kind IN ('notification', 'acknowledgement')) = (inquiry_id IS NOT NULL)"
             " AND (kind IN ('campaign', 'campaign_test')) = (campaign_id IS NOT NULL)"
-            " AND (kind = 'campaign_test') = (to_address IS NOT NULL)",
+            " AND (kind = 'campaign_test') = (to_address IS NOT NULL)"
+            " AND (kind IN ('application_acknowledgement', 'application_notification'))"
+            " = (application_id IS NOT NULL)",
             name="references",
         ),
     )
@@ -461,9 +479,11 @@ class JobApplication(Base):
     desired_role: Mapped[str]
     privacy_version: Mapped[str]
     privacy_acknowledged_at: Mapped[datetime] = mapped_column(server_default=func.now())
-    status: Mapped[str] = mapped_column(
-        choices("application_status", "received"), server_default="received"
+    status: Mapped[ApplicationStatus] = mapped_column(
+        choices("application_status", *APPLICATION_STATUSES), server_default="received"
     )
+    revision: Mapped[int] = mapped_column(server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
     cv_key: Mapped[UUID] = mapped_column(unique=True)
     cv_size: Mapped[int]
     cv_sha256: Mapped[str]
@@ -481,3 +501,30 @@ class ApplicationAttempt(Base):
     key: Mapped[str] = mapped_column(primary_key=True)
     window: Mapped[datetime] = mapped_column(primary_key=True)
     hits: Mapped[int] = mapped_column(server_default="0")
+
+
+class ApplicationNote(Base):
+    __tablename__ = "application_notes"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    application_id: Mapped[UUID] = mapped_column(
+        ForeignKey("job_applications.id", ondelete="CASCADE"), index=True
+    )
+    actor_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    text: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ApplicationStatusEvent(Base):
+    __tablename__ = "application_status_events"
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    application_id: Mapped[UUID] = mapped_column(
+        ForeignKey("job_applications.id", ondelete="CASCADE"), index=True
+    )
+    actor_id: Mapped[UUID | None] = mapped_column(ForeignKey("admin_users.id", ondelete="SET NULL"))
+    previous_status: Mapped[str | None] = mapped_column(
+        choices("previous_application_status", *APPLICATION_STATUSES)
+    )
+    status: Mapped[ApplicationStatus] = mapped_column(
+        choices("application_status", *APPLICATION_STATUSES)
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

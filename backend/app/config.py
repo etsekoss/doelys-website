@@ -64,6 +64,7 @@ class EmailSettings(Settings):
 
     email_backend: Literal["log", "resend"] = "log"
     notification_email: EmailStr
+    recruitment_notification_email: EmailStr | None = None
     email_from: str | None = None
     resend_api_key: SecretStr | None = None
     # Pause between two campaign emails, below the provider's rate limit.

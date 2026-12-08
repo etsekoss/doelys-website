@@ -213,6 +213,7 @@ def test_activity_extends_idle_time_without_extending_absolute_expiry(client, ac
                 "newsletter_deletion",
                 "careers",
                 "career_deletion",
+                "application_deletion",
             },
         ),
         ("editor", {"publications", "media"}),
@@ -243,6 +244,7 @@ def test_role_permissions_are_enforced_by_backend(client, account, engine, role,
         "newsletter_deletion",
         "careers",
         "career_deletion",
+        "application_deletion",
     }:
         if permission in permissions:
             auth.require_permission(context, permission)
