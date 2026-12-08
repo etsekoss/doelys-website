@@ -32,14 +32,14 @@ docker compose up --build --watch
 
 Port 3000 must be free: stop any `npm run dev` first.
 
-Start the stack, then run all browser tests in Chromium, Firefox and WebKit with temporary local administrator accounts (PowerShell):
+Run all browser tests in Chromium, Firefox and WebKit (PowerShell):
 
 ```sh
-docker compose up -d --build
 ./scripts/test-admin.ps1
+./scripts/test-admin.ps1 -PlaywrightArgs 'e2e/contact.spec.ts','--project=chromium'   # A subset
 ```
 
-The script removes only its temporary accounts and inquiry fixtures. `docker compose run --rm --build e2e` can also run the public tests, but explicitly skips authenticated scenarios when no fixture manifest is supplied. See [operations](docs/architecture.md#exploitation-locale) for setup and cleanup.
+The script starts a separate, disposable stack (`compose.test.yaml`: its own database, files, captured emails and networks without Internet access), creates temporary administrator accounts there, runs the tests, then removes the whole stack, even after a failure. The development database and files are never used. After an interruption, run `./scripts/test-admin.ps1 -CleanupOnly`. The test scanner reads the development signatures: start the development stack once beforehand. See [operations](docs/architecture.md#exploitation-locale).
 
 Emails are simulated by default: the worker logs each one instead of sending it (`docker compose logs worker`). To change the settings, copy `backend/.env.example` to `backend/.env`. See [`frontend/`](frontend/README.md) and [`backend/`](backend/README.md) for checks.
 

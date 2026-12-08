@@ -16,11 +16,14 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 5.1 | Page Carrières et gestion des offres d’emploi et de stage | Validé et commité par le responsable |
 | 5.2 | Réception publique des candidatures et stockage privé sécurisé des CV | Validé et commité par le responsable |
 | 5.3 | Gestion administrative des candidatures, statuts, notes et notifications | Validé et commité par le responsable |
-| 6 | Refonte UX/UI du back-office à partir de la maquette validée, par sous-lots (les campagnes newsletter, prévues initialement ici, ont été intégrées au lot 4) | En cours |
+| 6 | Refonte UX/UI du back-office à partir de la maquette validée, par sous-lots (les campagnes newsletter, prévues initialement ici, ont été intégrées au lot 4) | Terminé |
 | 6.2 | Structure générale de l’administration : navigation latérale groupée et réductible, menu mobile, en-tête avec fil d’Ariane, profil, langue, retour au site et déconnexion | Validé et commité par le responsable |
 | 6.3 | Nouveau tableau de bord : indicateurs, graphique d’activité, éléments à traiter, activité récente, actions rapides ; pages dédiées « Mon compte et ma session » et « Journal de sécurité » | Validé et commité par le responsable |
-| 6.4 | Harmonisation UX/UI des interfaces administratives sur le modèle du tableau de bord : en-têtes, boutons, tableaux, recherche et filtres, pagination, statuts, menus d’actions, confirmations, états vides et messages | Réalisé ; validation locale du responsable attendue |
-| 7 | Recette transversale et préparation de l’exploitation | Après intégration des modules |
+| 6.4 | Harmonisation UX/UI des interfaces administratives sur le modèle du tableau de bord : en-têtes, boutons, tableaux, recherche et filtres, pagination, statuts, menus d’actions, confirmations, états vides et messages | Validé et commité par le responsable |
+| 6.5 | Dernières corrections de la vitrine publique : sélecteur de langue harmonisé avec l’administration, nouveau texte « À propos de DOELYS », vérification des contenus validés et contrôles ergonomiques | Validé par le responsable |
+| 7 | Stabilisation avant production : recette transversale et préparation de l’exploitation, par sous-lots | En cours |
+| 7.1 | Isolation des tests (base, fichiers, e-mails et réseau dédiés, protections contre un nettoyage accidentel) et nettoyage des données de test de la base de développement | Réalisé : tests isolés ; données de test et contenus fictifs retirés de la base de développement le 2026-12-08 après validation de l’inventaire et sauvegarde ; validation finale du responsable attendue |
+| 7.2 | Recette complète | À venir |
 
 Chaque module doit être administrable et vérifié avant d’être considéré comme terminé. Les tests pertinents accompagnent chaque évolution ; ils ne sont pas reportés à la recette finale.
 
@@ -39,7 +42,7 @@ Chaque module doit être administrable et vérifié avant d’être considéré 
 
 L’ordre de l’accueil est Accueil, Nos expertises, À propos de DOELYS, Nos produits, Travailler avec nous, puis Parlons de votre projet. Les photos accompagnent respectivement expertises, présentation et collaboration. Restovaer est un produit DOELYS, avec son lien de découverte et des captures réelles seulement si disponibles. Le parcours de contact est conservé.
 
-Le menu principal contient Nos expertises, Nos produits, Publications, Entreprise, langue et Contact. Entreprise regroupe À propos de DOELYS, Travailler avec nous et Carrières. Les deux premières entrées rejoignent les sections existantes. La divulgation est utilisable au clic, au clavier et avec Échap ; le mobile utilise un accordéon.
+Le menu principal contient Nos expertises, Nos produits, Publications, Entreprise, langue et Contact. Le sélecteur de langue reprend la présentation de l’administration (globe, EN sur la version française et FR sur la version anglaise, bordure fine) dans l’en-tête et le footer ; sous 1100 px, il reste visible à côté du bouton de menu. Entreprise regroupe À propos de DOELYS, Travailler avec nous et Carrières. Les deux premières entrées rejoignent les sections existantes. La divulgation est utilisable au clic, au clavier et avec Échap ; le mobile utilise un accordéon.
 
 Le footer reprend la maquette approuvée en quatre colonnes :
 

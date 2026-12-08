@@ -1,4 +1,5 @@
 # Development environment. Start everything with: docker compose up --build --watch
+# Browser tests use a separate disposable stack: compose.test.yaml, through scripts/test-admin.ps1.
 name: doelys
 
 x-backend: &backend
@@ -91,19 +92,6 @@ services:
       watch:
         - { action: sync, path: ./frontend, target: /app }
         - { action: rebuild, path: ./frontend/package-lock.json }
-
-  # Browser tests. Run them with: docker compose run --rm --build e2e
-  e2e:
-    profiles: [test]
-    build: { context: ./frontend, dockerfile: e2e/Dockerfile }
-    # The site is then on localhost, as it is for a visitor.
-    network_mode: service:frontend
-    environment:
-      MAIL_CAPTURE_DIR: /mail-capture
-    volumes: ["mail-capture:/mail-capture:ro"]
-    depends_on:
-      api: { condition: service_healthy }
-      frontend: { condition: service_healthy }
 
 volumes:
   db:

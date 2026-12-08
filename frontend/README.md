@@ -16,11 +16,11 @@ npm run build
 npm test            # Unit tests in tests/, plus a smoke test of the production build: build first
 ```
 
-Browser tests run in Docker, against the site started by `docker compose up`. Run them from the project root:
+Browser tests run in Docker on a separate, disposable stack, never against the development site or data. Run them from the repository root in PowerShell:
 
-```sh
-docker compose run --rm --build e2e
-docker compose run --rm --build e2e --project=chromium e2e/contact.spec.ts   # A subset
+```powershell
+./scripts/test-admin.ps1
+./scripts/test-admin.ps1 -PlaywrightArgs 'e2e/contact.spec.ts','--project=chromium'   # A subset
 ```
 
-For all administrator sign-in tests, run `./scripts/test-admin.ps1` from the repository root in PowerShell. It creates and removes temporary local accounts without adding default credentials. See [operations](../docs/architecture.md#exploitation-locale).
+The script creates temporary administrator accounts in that stack, without adding default credentials, then removes the stack. See [operations](../docs/architecture.md#exploitation-locale).

@@ -20,7 +20,7 @@ flowchart LR
 | PostgreSQL / SQLAlchemy / Alembic | Contacts, outbox, comptes, sessions, audit, publications et migrations | `backend/app/models.py`, `backend/migrations/` |
 | Volume `editorial-media` | Images éditoriales réencodées, lues uniquement par l’API | `compose.yaml` |
 | Worker | E-mails en attente et reprises | `backend/app/worker.py` |
-| Docker Compose | Pile locale, migrations avant API/worker et tests navigateur à la demande | `compose.yaml` |
+| Docker Compose | Pile locale, migrations avant API/worker ; pile jetable et isolée pour les tests navigateur | `compose.yaml`, `compose.test.yaml` |
 
 Les applications frontend et backend restent développables, testables et déployables indépendamment. Les services métier sont séparés des routes et de la validation.
 
@@ -65,6 +65,8 @@ Les règles détaillées des modules futurs, dont les PDF de 5 Mo au maximum, so
 L’accueil, les pages légales et le contact sont générés à la compilation. Les pages Carrières et les offres individuelles, la liste et les pages des publications, leurs images et le sitemap sont rendus à chaque requête avec des données fraîches, sans reconstruction ni cache partagé. L’administration est rendue à chaque accès, sans cache partagé, avec `noindex` et sans entrée dans le sitemap.
 
 Le menu Entreprise utilise une divulgation native, transformée en accordéon dans le dialogue mobile. Les destinations et profils sociaux sont centralisés. Le sélecteur de langue conserve la page équivalente, y compris le détail d’un contact privé. Le menu compact s’applique jusqu’à 1100 px pour éviter les débordements FR/EN.
+
+Sur la vitrine, le composant `components/language-switch.tsx` reprend le dessin du sélecteur de l’administration : globe identique, code de l’autre langue, bordure fine suivant la couleur du texte. Il est utilisé dans la navigation, dans le footer et, jusqu’à 1100 px avec scripts, dans la barre à côté du bouton de menu et dans le dialogue mobile. Sans scripts, la navigation complète reste affichée avec son propre exemplaire. Chaque page fournit l’adresse de sa traduction (`translatedPath`) ; à défaut, le lien mène à l’accueil de l’autre langue. Les pages de confirmation et de désabonnement newsletter mènent volontairement à cet accueil, pour que leur jeton ne circule dans aucun autre lien.
 
 La V9 reste la référence d’identité, complétée par les compositions et le footer approuvés. Les photos gardent leur ratio, sans retouche ni recadrage ; elles ne représentent pas les véritables bureaux ou collaborateurs de DOELYS. Restovaer reste un produit DOELYS, sans interface inventée.
 
@@ -344,30 +346,29 @@ Les comptes `admin` et `editor` voient « Publications », « Auteurs et catégo
 
 La migration `0005` crée les six catégories de référence en français ; la migration `0006` renseigne leurs noms anglais fournis par le responsable et leurs adresses anglaises, validées par lui, seulement si ces champs étaient encore vides. Une version anglaise ne peut être publiée qu’avec une catégorie traduite ; l’éditeur signale les catégories sans traduction. Sauvegarder le volume `editorial-media` avec la base : une image référencée sans son fichier n’est plus servie.
 
-### Vérifications et nettoyage des données de test
+### Vérifications et isolation des tests
 
-Les tests backend utilisent uniquement leur base dédiée suffixée `_test`. Les essais de migration vérifient la conservation des contacts/e-mails et des accès depuis les schémas antérieurs ; ils refusent une base non dédiée. Commandes générales : README [backend](../backend/README.md#checks) et [frontend](../frontend/README.md#checks).
+Les tests n’utilisent jamais la base, les fichiers ni la capture d’e-mails du développement. Commandes générales : README [backend](../backend/README.md#checks) et [frontend](../frontend/README.md#checks).
 
-Suite navigateur complète, ou administration seule :
+- **Backend :** `pytest` recrée par les vraies migrations la base dédiée suffixée `_test` (`doelys_test`), uniquement sur un serveur local (`db`, `localhost`), puis la supprime en fin de session, succès ou échec ; après une interruption, la session suivante la remplace. Les fichiers vont dans des répertoires temporaires. `EMAIL_BACKEND=log` est imposé et tout appel réseau hors de la machine, Resend compris, est refusé. Les essais de migration vérifient la conservation des contacts/e-mails et des accès depuis les schémas antérieurs ; ils refusent une base non dédiée.
+- **Navigateurs :** `scripts/test-admin.ps1` démarre une pile distincte et jetable (`compose.test.yaml`, projet `doelys-test`) : base `doelys_e2e`, volumes propres pour médias, CV et e-mails capturés, réseaux sans accès Internet, aucun port publié, clé de chiffrement administrateur nouvelle à chaque exécution, worker sans `backend/.env` et en envoi simulé. Seules les signatures ClamAV du développement sont lues, en lecture seule : démarrer une fois la pile de développement pour les obtenir.
 
 ```powershell
 ./scripts/test-admin.ps1
 ./scripts/test-admin.ps1 -PlaywrightArgs 'e2e/admin.spec.ts'
+./scripts/test-admin.ps1 -CleanupOnly    # Après une interruption brutale
 ```
 
-Le script prépare 90 comptes aléatoires pour administration, contacts, publications, newsletter, offres et tableau de bord dans chaque langue/navigateur, ainsi que six demandes temporaires sans outbox ni envoi. Les comptes des modules sont distincts afin que leur connexion par récupération ne révoque pas les sessions d’une autre suite. Les comptes de publications créent leurs propres catégories, auteurs, images et articles, tous marqués par l’identifiant du compte ; aucun article n’est mis à la une, pour ne pas modifier une sélection réelle. Les parcours Offres utilisent uniquement des offres de test identifiées par leur compte temporaire. Le manifeste privé reste dans `.cache/admin-tests/accounts.json`, hors images et Git. Les tests exercent les vraies routes sans raccourci d’authentification.
+Le script supprime d’abord les restes d’une exécution précédente, construit et démarre la pile, crée 90 comptes aléatoires (administration, contacts, publications, newsletter, offres et tableau de bord, par langue et navigateur) et six demandes temporaires sans outbox ni envoi, puis lance Playwright. Un bloc `finally` supprime ensuite le manifeste privé `.cache/admin-tests/accounts.json` et toute la pile, volumes compris, que les tests aient réussi ou échoué. Une seule exécution à la fois : chacune remplace la pile de test.
 
-Un bloc `finally` supprime uniquement ces comptes, leurs sessions/événements, les demandes dont UUID et marqueur correspondent au manifeste, les offres créées par ces comptes selon leur journal et les contenus éditoriaux créés par ces comptes selon leur journal (catégories, auteurs et images portant aussi le marqueur, fichiers compris), puis le manifeste. Les comptes réels et autres données restent conservés. Si le nettoyage échoue, le script échoue et conserve le manifeste ; le reprendre avec :
+Les comptes des modules restent distincts afin que leur connexion par récupération ne révoque pas les sessions d’une autre suite ; les parcours de suivi des candidatures réutilisent les comptes Offres et s’exécutent séparément des autres scénarios utilisant ces comptes. Des adresses réseau synthétiques distinctes évitent de partager les compteurs entre suites ; les limites API ne sont pas modifiées. Les tests exercent les vraies routes sans raccourci d’authentification.
 
-```powershell
-./scripts/test-admin.ps1 -CleanupOnly
-```
+Protections contre un nettoyage accidentel :
+- le script de comptes refuse toute base autre que `doelys_e2e` sur l’hôte `db`, sans le jeton `test-only` de la pile de test ou sans l’autorisation explicite du script ;
+- la suppression refuse tout projet autre que `doelys-test`, tout moteur Docker non local et tout volume sans l’étiquette `org.doelys.environment=test` ; le volume externe des signatures n’est jamais supprimé ;
+- `compose.yaml` ne contient aucun service de test : aucune commande de test ne vise la pile de développement.
 
-Les candidatures de recette utilisent exclusivement les adresses exactes des comptes temporaires, suffixées par `@example.com` : leurs dossiers et CV sont supprimés au nettoyage. Les captures d’e-mails correspondantes sont identifiées par destinataire synthétique ou par lien exact vers ces dossiers, y compris si un scénario les a déjà effacés ; aucune capture étrangère à ces marqueurs n’est supprimée. Les parcours de suivi réutilisent les comptes Offres et sont exécutés séparément des autres scénarios utilisant les mêmes comptes. Le réglage spontané initial est sauvegardé dans le manifeste privé et restauré si sa dernière modification appartient encore aux comptes de cette recette, sans écraser une modification ultérieure du responsable.
-
-Le script refuse d’écraser un manifeste précédent. Les adresses synthétiques distinctes évitent de partager involontairement les compteurs réseau entre suites ; les limites API ne sont pas modifiées et les compteurs expirent normalement.
-
-Captures et diagnostics restent dans `.cache/admin-tests/screenshots/` et `results/`, ignorés par Git. Les diagnostics peuvent contenir des valeurs affichées pendant un test : les conserver localement. Les captures privées utilisent uniquement comptes et détails temporaires. Sans préparation, `docker compose run --rm --build e2e` ignore explicitement les parcours nécessitant ces comptes.
+Captures et diagnostics restent dans `.cache/admin-tests/screenshots/` et `results/`, ignorés par Git. Ils peuvent contenir des valeurs affichées pendant un test, issues uniquement de comptes et données temporaires : les conserver localement.
 
 Vérifier validation, erreurs, limites, accès entre rôles, absence de fuite dans DTO/journaux, rejeux/concurrence, expiration/révocation, CSRF, atomicité et conservation des e-mails. Playwright et axe-core contrôlent Chromium, Firefox et WebKit ; les tests de transport restent locaux.
 
@@ -383,7 +384,7 @@ Retirer ces contournements seulement après vérification d’une version corrig
 
 Les abonnés sont dans `/{fr,en}/admin/newsletter`, avec recherche, filtres, preuve de consentement et désabonnement. Les campagnes se rédigent dans `/{fr,en}/admin/newsletter/campaigns` : choisir les langues, vérifier l’aperçu, demander un test, puis confirmer l’envoi immédiat ou programmé. L’écran de suivi propose pause/reprise et annulation selon l’état. Le contenu programmé n’est plus modifiable ; déprogrammer avant le lancement pour revenir au brouillon.
 
-Compose active explicitement la capture locale dans le volume privé `mail-capture` du worker, uniquement avec `EMAIL_BACKEND=log` ; la configuration refuse de la combiner à Resend. Pour une recette manuelle, consulter les fichiers `.eml` depuis un terminal local, par exemple `docker compose exec worker sh -c 'ls -lt /var/lib/doelys/mail-capture'`, puis ouvrir le fichier choisi avec un lecteur e-mail local. Il contient les liens fonctionnels de confirmation/désabonnement : ne pas les publier ni les copier dans les journaux. Les fichiers sont privés (0600) et purgés après 24 heures. Les tests navigateur montent ce volume en lecture seule et nettoient ensuite uniquement leurs campagnes, abonnés et captures, y compris les confirmations d’adresses effacées pendant le scénario. Les demandes jamais confirmées sont nettoyées après 30 jours ; la conservation des consentements confirmés reste à valider avant ouverture publique.
+Compose active explicitement la capture locale dans le volume privé `mail-capture` du worker, uniquement avec `EMAIL_BACKEND=log` ; la configuration refuse de la combiner à Resend. Pour une recette manuelle, consulter les fichiers `.eml` depuis un terminal local, par exemple `docker compose exec worker sh -c 'ls -lt /var/lib/doelys/mail-capture'`, puis ouvrir le fichier choisi avec un lecteur e-mail local. Il contient les liens fonctionnels de confirmation/désabonnement : ne pas les publier ni les copier dans les journaux. Les fichiers sont privés (0600) et purgés après 24 heures. Les tests navigateur n’utilisent pas ce volume : la pile de test a sa propre capture, lue en lecture seule par Playwright et supprimée avec elle. Les demandes jamais confirmées sont nettoyées après 30 jours ; la conservation des consentements confirmés reste à valider avant ouverture publique.
 
 Conserver `EMAIL_BACKEND=log` en développement et tests. L’outbox distingue `pending`, `sent` (accepté par le fournisseur) et `failed` après abandon des reprises automatiques. Une acceptation n’est pas une preuve de remise au destinataire.
 

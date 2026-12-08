@@ -20,7 +20,7 @@ pip install -r requirements-dev.txt
 ```sh
 ruff check .
 ruff format .
-pytest          # Recreates its own "doelys_test" database and never sends emails
+pytest          # Uses its own "doelys_test" database on a local server, removed afterwards; never sends emails
 ```
 
 ## Change the database

@@ -1,0 +1,76 @@
+# Disposable browser-test stack, applied over compose.yaml. It is a separate project with its own
+# database, files, captured emails and networks without Internet access. Use it only through
+# scripts/test-admin.ps1, which removes it, volumes included, after every run.
+name: doelys-test
+
+x-test-database: &test-database
+  DATABASE_URL: postgresql+psycopg://doelys@db:5432/doelys_e2e
+
+services:
+  db:
+    environment:
+      POSTGRES_DB: doelys_e2e
+    ports: !reset []
+
+  migrate:
+    environment: *test-database
+
+  api:
+    # Never the development administrator key: the script generates a new one for each run.
+    env_file: !reset []
+    environment:
+      <<: *test-database
+      API_TOKEN: &api-token test-only
+      ADMIN_ENCRYPTION_KEY: ${DOELYS_TEST_ADMIN_KEY:?Run the browser tests with scripts/test-admin.ps1}
+    ports: !reset []
+
+  worker:
+    # Never backend/.env, which may hold a Resend key: emails stay simulated and captured.
+    env_file: !override [backend/.env.example]
+    environment:
+      <<: *test-database
+      EMAIL_BACKEND: log
+    restart: "no"
+
+  clamav:
+    # The development signatures, read-only: no download, and the image's start script would
+    # change their owner. Run "docker compose up -d clamav" once to fetch them.
+    init: true
+    entrypoint: [clamd, --foreground]
+    volumes: !override ["clamav-signatures:/var/lib/clamav:ro"]
+    restart: "no"
+
+  frontend:
+    image: doelys-frontend
+    environment:
+      API_TOKEN: *api-token
+    ports: !reset []
+
+  e2e:
+    profiles: [test]
+    image: doelys-e2e
+    build: { context: ./frontend, dockerfile: e2e/Dockerfile }
+    # The site is then on localhost, as it is for a visitor.
+    network_mode: service:frontend
+    environment:
+      MAIL_CAPTURE_DIR: /mail-capture
+    volumes: ["mail-capture:/mail-capture:ro"]
+    depends_on:
+      api: { condition: service_healthy }
+      frontend: { condition: service_healthy }
+
+# The script refuses to remove a volume without this label.
+volumes:
+  db: &test-volume
+    labels: { org.doelys.environment: test }
+  editorial-media: *test-volume
+  mail-capture: *test-volume
+  application-files: *test-volume
+  # Kept up to date by the development scanner; never removed with this stack.
+  clamav-signatures:
+    external: true
+    name: doelys_clamav-signatures
+
+networks:
+  default: { internal: true }
+  recruitment-scan: { internal: true }
