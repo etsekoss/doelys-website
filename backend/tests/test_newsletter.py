@@ -17,7 +17,6 @@ from app.models import (
     NewsletterSubscriber,
     OutboxEmail,
 )
-from app.services import newsletter
 from app.services.newsletter import token_hash
 
 PUBLIC = "/v1/newsletter"
@@ -284,8 +283,9 @@ def test_housekeeping_forgets_old_requests(client, engine, monkeypatch):
         session.add(NewsletterAttempt(client_hash="old", created_at=old))
         session.add(NewsletterAttempt(client_hash="new"))
 
-    with Session(engine) as session:
-        newsletter.housekeeping(session)
+    from app.services.retention import run
+
+    run(engine, apply=True)
 
     remaining = {subscriber.id: subscriber.status for subscriber in subscribers(engine)}
     assert remaining == {recent: "pending"}

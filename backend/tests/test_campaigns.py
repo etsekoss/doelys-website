@@ -6,7 +6,7 @@ from functools import cache
 
 import pytest
 from PIL import Image
-from sqlalchemy import func, select, update
+from sqlalchemy import event, func, select, update
 from sqlalchemy.orm import Session
 from test_auth import account as account
 from test_auth import admin_configuration as admin_configuration
@@ -101,6 +101,38 @@ def drain(engine, sender):
     while (result := process_next(engine, sender, TEAM)) is not None:
         processed.append(result)
     return processed
+
+
+def test_campaign_list_loads_translations_in_one_query(client, admin, engine, campaign):
+    with Session(engine) as session, session.begin():
+        session.add_all(
+            NewsletterCampaign(
+                versions=[
+                    NewsletterCampaignVersion(
+                        locale="fr", enabled=True, draft=campaigns.empty_content()
+                    ),
+                    NewsletterCampaignVersion(
+                        locale="en", enabled=False, draft=campaigns.empty_content()
+                    ),
+                ]
+            )
+            for _ in range(4)
+        )
+    queries = []
+
+    def capture(_connection, _cursor, statement, _parameters, _context, _many):
+        if "FROM newsletter_campaign_versions" in statement:
+            queries.append(statement)
+
+    event.listen(engine, "before_cursor_execute", capture)
+    try:
+        response = client.get(f"{ADMIN}/campaigns", headers=admin)
+    finally:
+        event.remove(engine, "before_cursor_execute", capture)
+    assert response.status_code == 200
+    assert len(response.json()["items"]) == 5
+    assert all(item["languages"] == ["fr"] for item in response.json()["items"])
+    assert len(queries) == 1
 
 
 def campaign_rows(engine):

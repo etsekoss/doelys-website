@@ -23,12 +23,13 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 6.5 | Dernières corrections de la vitrine publique : sélecteur de langue harmonisé avec l’administration, nouveau texte « À propos de DOELYS », vérification des contenus validés et contrôles ergonomiques | Validé et commité par le responsable |
 | 7 | Stabilisation avant production : recette transversale et préparation de l’exploitation, par sous-lots | En cours |
 | 7.1 | Isolation des tests (base, fichiers, e-mails et réseau dédiés, protections contre un nettoyage accidentel) et nettoyage des données de test de la base de développement | Réalisé : tests isolés ; données de test et contenus fictifs retirés de la base de développement le 2026-12-08 après validation de l’inventaire et sauvegarde ; validé et commité par le responsable |
-| 7.2 | Recette complète de la vitrine, de l’administration et du backend dans les environnements de test isolés | Réalisé : suites backend, frontend et navigateurs (Chromium, Firefox, WebKit) réussies ; lien de langue de la page de candidature corrigé ; suite navigateurs fiabilisée et exécutée en une seule invocation ; données de développement inchangées ; validation finale du responsable attendue |
+| 7.2 | Recette complète de la vitrine, de l’administration et du backend dans les environnements de test isolés | Validé et commité par le responsable |
 | 7.3.1 | Audit de sécurité et confidentialité, corrections locales et vérifications isolées | Validé par le responsable ; configuration de production encore ouverte |
 | 7.3.2 | Cycle de vie des données personnelles | Choix techniques et fonctionnalités validés par le responsable ; purges désactivées en développement |
 | 7.3.3 | Politique de confidentialité FR/EN | Choix techniques et fonctionnalités validés par le responsable ; décisions juridiques et publication à valider avant production |
+| 7.4 | Architecture, qualité du code et maintenabilité | Audit et corrections localisées réalisés ; validation finale du responsable attendue ; aucune refonte ou évolution métier |
 
-La migration `0013` est appliquée à la base de développement après sauvegarde locale vérifiée par restauration isolée. Les services locaux et Compose Watch sont rétablis ; les purges restent désactivées et les e-mails simulés. La validation finale de clôture du lot 7.3 reste attendue. L’inventaire juridique demeure dans les [points ouverts](#avant-mise-en-ligne) et dans [l’architecture](architecture.md#informations-juridiques-avant-publication).
+Le lot 7.3 est validé et commité dans `44e0537`. La migration `0013` est appliquée à la base de développement après sauvegarde locale vérifiée par restauration isolée. Les purges restent désactivées et les e-mails simulés. L’inventaire juridique demeure dans les [points ouverts](#avant-mise-en-ligne) et dans [l’architecture](architecture.md#informations-juridiques-avant-publication).
 
 Chaque module doit être administrable et vérifié avant d’être considéré comme terminé. Les tests pertinents accompagnent chaque évolution ; ils ne sont pas reportés à la recette finale.
 
@@ -197,6 +198,8 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
 - Fournir le logo final, la police définitive et les captures réelles de Restovaer si disponibles. Le visuel de marque actuel ne constitue pas une capture du produit.
 
 ### Fonctionnement à préciser
+
+- Maintenabilité : les [limites de volumétrie et de CI](architecture.md#limites-à-traiter-selon-les-volumes-et-lexploitation) sont priorisées dans l’architecture. Une purge par lots et l’extension de la CI aux navigateurs/scanner demandent une proposition et un arbitrage ; aucune infrastructure ou refonte supplémentaire n’est engagée au lot 7.4.
 
 - Le backend accepte le type `quote`, mais les champs propres à une demande de devis ne sont pas définis. Le formulaire public reste un contact.
 - Les limites retenues sont celles du cahier des charges : nom de 2 à 120 caractères et message de 10 à 3 000 caractères. La V9 conserve des valeurs différentes ; harmoniser cette référence lors d’une révision autorisée.

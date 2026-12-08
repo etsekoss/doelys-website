@@ -11,7 +11,12 @@ before(async () => {
   server = spawn(
     process.execPath,
     ["node_modules/next/dist/bin/next", "start", "--port", "0"],
-    { stdio: ["ignore", "pipe", "inherit"] },
+    {
+      stdio: ["ignore", "pipe", "inherit"],
+      // This disposable server uses HTTP on loopback; never inherit a real API or site address.
+      env: { ...process.env, SITE_URL: "http://localhost:3000", ADMIN_ALLOW_LOCAL_HTTP: "true",
+        API_URL: "http://127.0.0.1:1", API_TOKEN: "test-only" },
+    },
   );
   baseUrl = await new Promise((resolve, reject) => {
     let output = "";

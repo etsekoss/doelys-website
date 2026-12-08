@@ -328,12 +328,3 @@ def suppress(session: Session, subscriber_id: UUID, reason: str) -> None:
     subscriber.updated_at = func.now()
     cancel_pending(session, subscriber.id, ("newsletter_confirmation", "campaign"))
     remember_exclusion(session, subscriber, reason)
-
-
-def housekeeping(session: Session) -> None:
-    """Compatibility entry point; all retention policy and simulation live in one service."""
-    from app.config import RetentionSettings
-    from app.services.retention import clean_newsletter
-
-    settings = RetentionSettings()
-    return clean_newsletter(session, settings, apply=settings.retention_purge_enabled)

@@ -2,6 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { siteUrl } from "./site";
+import type { ApiErrorDetail } from "./api-errors";
+
+export type { ApiFieldError } from "./api-errors";
 
 export type AdminRole = "admin" | "editor" | "marketing" | "recruiter";
 export type AdminPermission = "accounts" | "audit" | "inquiries" | "publications" | "publication_deletion" | "media" | "newsletter" | "newsletter_deletion" | "careers" | "career_deletion" | "application_deletion";
@@ -14,10 +17,9 @@ export type AdminSession = {
 export type AdminLogin = AdminSession & { session_token: string; csrf_token: string };
 export type AdminAuditEvent = { id: string; actor_id: string | null; action: string; target_id: string | null; created_at: string };
 
-export type ApiFieldError = { field: string; code: string };
 export class AdminApiError extends Error {
   /** Machine-readable code and field errors returned by the API, when it provides them. */
-  constructor(public readonly status: number, public readonly detail: { code?: string; fields?: ApiFieldError[] } = {}) {
+  constructor(public readonly status: number, public readonly detail: ApiErrorDetail = {}) {
     super("Administrator request failed");
   }
 }

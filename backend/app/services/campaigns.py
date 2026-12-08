@@ -8,7 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.config import SiteSettings
 from app.models import (
@@ -173,6 +173,7 @@ def list_campaigns(
         total = session.scalar(select(func.count()).select_from(NewsletterCampaign).where(*filters))
         campaigns = session.scalars(
             select(NewsletterCampaign)
+            .options(selectinload(NewsletterCampaign.versions))
             .where(*filters)
             .order_by(NewsletterCampaign.created_at.desc(), NewsletterCampaign.id.desc())
             .offset((page - 1) * PAGE_SIZE)

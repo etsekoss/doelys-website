@@ -1,18 +1,9 @@
 import "server-only";
+import { apiErrorDetail } from "./api-errors";
 import { cookies } from "next/headers";
 import { AdminApiError, adminCookiePolicy, getAdminSession, type AdminPermission } from "./admin-api";
 
 type Options = { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown; csrf?: string; query?: URLSearchParams };
-
-/** Keep only the documented error fields, so no unexpected value reaches the browser. */
-async function errorDetail(response: Response) {
-  try {
-    const body = await response.json() as { code?: unknown; fields?: unknown };
-    const fields = Array.isArray(body.fields) ? body.fields.filter((item): item is { field: string; code: string } =>
-      typeof item?.field === "string" && typeof item?.code === "string").slice(0, 50) : [];
-    return { code: typeof body.code === "string" ? body.code : undefined, fields };
-  } catch { return {}; }
-}
 
 /** Newsletter administration calls, with the session of the signed-in person. */
 export async function newsletterResponse(path: string, options: Options = {}): Promise<Response> {
@@ -29,7 +20,7 @@ export async function newsletterResponse(path: string, options: Options = {}): P
       cache: "no-store", signal: AbortSignal.timeout(15_000),
     });
   } catch { throw new AdminApiError(503); }
-  if (!response.ok) throw new AdminApiError(response.status, await errorDetail(response));
+  if (!response.ok) throw new AdminApiError(response.status, await apiErrorDetail(response));
   return response;
 }
 

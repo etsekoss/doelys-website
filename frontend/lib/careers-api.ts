@@ -1,4 +1,5 @@
 import "server-only";
+import { apiErrorDetail } from "./api-errors";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { AdminApiError, adminCookiePolicy, getAdminSession } from "./admin-api";
@@ -19,11 +20,7 @@ export async function careersRequest<T>(path: string, options: Options = {}): Pr
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch { throw new AdminApiError(503); }
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    const fields = Array.isArray(data.fields) ? data.fields.filter((item: { field?: unknown; code?: unknown }) => typeof item?.field === "string" && typeof item?.code === "string").slice(0, 100) : [];
-    throw new AdminApiError(response.status, { code: typeof data.code === "string" ? data.code : undefined, fields });
-  }
+  if (!response.ok) throw new AdminApiError(response.status, await apiErrorDetail(response, 100));
   return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }
 

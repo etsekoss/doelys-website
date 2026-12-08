@@ -19,6 +19,7 @@ from app.models import (
     OutboxEmail,
 )
 from app.services import retention_holds as holds
+from app.services.newsletter import SUBSCRIPTION_LOCK, remember_exclusion
 
 
 def months_before(now, months):
@@ -49,8 +50,6 @@ def report(ids, protected, apply, include_ids=False):
 
 
 def clean_newsletter(session, settings, *, apply=False, now=None, include_ids=False):
-    from app.services.newsletter import SUBSCRIPTION_LOCK, remember_exclusion
-
     now = now or datetime.now(UTC)
     cutoff = now - timedelta(days=settings.retention_pending_days)
     with session.begin():

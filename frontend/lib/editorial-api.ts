@@ -1,4 +1,5 @@
 import "server-only";
+import { apiErrorDetail } from "./api-errors";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { AdminApiError, adminCookiePolicy, getAdminSession } from "./admin-api";
@@ -6,15 +7,7 @@ import type { AdminPermission } from "./admin-api";
 import type { Locale } from "./locales";
 import type { Article, ArticleCard, ArticlePage, SitemapEntry } from "./editorial-types";
 
-/** Keep only the documented error fields, so no unexpected value reaches the browser. */
-async function errorDetail(response: Response) {
-  try {
-    const body = await response.json() as { code?: unknown; fields?: unknown };
-    const fields = Array.isArray(body.fields) ? body.fields.filter((item): item is { field: string; code: string } =>
-      typeof item?.field === "string" && typeof item?.code === "string").slice(0, 50) : [];
-    return { code: typeof body.code === "string" ? body.code : undefined, fields };
-  } catch { return {}; }
-}
+
 
 type Options = { public?: boolean; method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown; csrf?: string };
 export async function editorialResponse(path: string, options: Options = {}): Promise<Response> {
@@ -30,7 +23,7 @@ export async function editorialResponse(path: string, options: Options = {}): Pr
       cache: "no-store", signal: AbortSignal.timeout(15_000),
     });
   } catch { throw new AdminApiError(503); }
-  if (!response.ok) throw new AdminApiError(response.status, await errorDetail(response));
+  if (!response.ok) throw new AdminApiError(response.status, await apiErrorDetail(response));
   return response;
 }
 export async function editorialRequest<T>(path: string, options: Options = {}): Promise<T> {

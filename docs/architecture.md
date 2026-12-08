@@ -363,6 +363,28 @@ Restent à fournir/valider : dénomination juridique et adresse du responsable, 
 
 La CSP bloque objets, changement de base et encadrement, mais autorise encore les scripts en ligne ; aucune XSS exploitable n’en découle à elle seule. Une [CSP par nonce](https://nextjs.org/docs/app/guides/content-security-policy) impliquerait de revoir le rendu statique/dynamique et demande validation. HSTS doit être défini avec la terminaison HTTPS et le domaine réel ; `Permissions-Policy` et les restrictions de conteneur (`no-new-privileges`, capacités, système de fichiers et ressources) restent des durcissements à décider avec l’hébergement. Les avis applicatifs npm/Python ne couvrent pas les paquets système des futures images de production.
 
+## Conventions de maintenance
+
+Les routes FastAPI adaptent HTTP et la validation ; les services portent les permissions, transactions et règles métier ; les modèles et migrations décrivent la persistance. Next.js garde ses relais API exclusivement côté serveur, les contrôles d’origine/CSRF et les vues FR/EN. Le worker reste un processus distinct qui traite l’outbox écrite avec les dossiers métier. Ne pas introduire de couche repository, framework de tâches ou client API généré sans besoin concret.
+
+Les transactions utilisent les contextes SQLAlchemy ; les sessions, fichiers, sockets de scan et sous-processus PDF ont des limites et des durées de vie explicites. Le chargement des traductions d’une liste de campagnes utilise `selectinload` : son nombre de lectures ne doit pas croître avec le nombre de campagnes. Les listes éditoriales et d’offres conservent leurs chargements groupés existants. Une modification de requête doit conserver filtres, pagination, ordre et droits.
+
+Le nettoyage périodique part de `services.retention.run` ; il peut utiliser les primitives newsletter, jamais l’inverse. L’ancien relais `newsletter.housekeeping`, qui n’était plus utilisé par le worker, est supprimé pour garder ce sens de dépendance. Préserver la simulation, les gels de conservation, les ancrages calendaires, l’effacement reprenable des CV et la désactivation des purges locales.
+
+Le décodage des erreurs des relais éditorial/newsletter/carrières est partagé dans `frontend/lib/api-errors.ts` : seuls code, nom de champ et code de validation sont conservés. Une erreur JSON nulle, primitive ou non JSON ne doit pas masquer le statut HTTP d’origine. Les préfixes API, délais, sessions, CSRF, limites de champs et protections de cache restent propres à chaque relais ; aucun proxy générique pilotable par le navigateur n’est ajouté.
+
+La CI contrôle le contrat OpenAPI versionné en le comparant au schéma FastAPI, en plus des vérifications existantes. Les tests de production frontend démarrent un serveur éphémère avec une configuration HTTP de boucle locale et une API volontairement inaccessible ; ils ne doivent pas hériter des adresses ou secrets réels de l’opérateur. Cette configuration de test ne change pas la politique de cookies de l’application.
+
+### Limites à traiter selon les volumes et l’exploitation
+
+| Priorité | Limite confirmée et impact | Suite proposée | Coût / risque |
+|---|---|---|---|
+| P2, avant activation des purges à grand volume | La rétention matérialise les identifiants éligibles et fait des contrôles de gel par dossier ; la durée de transaction et la mémoire peuvent croître avec le stock. Le même worker traite les e-mails. | Proposer des lots bornés et une reprise entre lots, avec simulation, gels et suppression documentaire inchangés ; mesurer sur données synthétiques avant arbitrage. Les purges locales restent désactivées. | Moyen / élevé pour la confidentialité et les concurrences : validation de la proposition avant modification |
+| P2, couverture CI | Les tests navigateur et les contrôles ClamAV réels sont exécutables localement en isolation, mais ne sont pas inclus dans le job backend natif actuel ; la CI est déclenchée au push. | Arbitrer l’ajout de jobs navigateur/scanner et du contrôle des pull requests, selon les moyens et les signatures antivirus disponibles sur les runners. Aucun workflow distant n’est exécuté pendant l’audit local. | Moyen / faible pour le produit, à vérifier sur le runner choisi |
+| P3, croissance éditoriale | Les facettes publiques et les références auteurs/catégories parcourent les instantanés publiés ; le lancement d’une campagne matérialise son audience avant insertion par lots. | Mesurer avec le volume prévu ; réduire les projections ou paginer si le coût le justifie. Ne pas ajouter index JSON, extension ou moteur de recherche par anticipation. | Moyen / moyen pour les filtres et l’idempotence |
+
+Les grands espaces de rédaction, DTO frontend écrits à la main et styles publics/administratifs restent en place : leur taille ou une préférence d’organisation ne suffisent pas à justifier une refonte. Les jetons graphiques, composants administratifs, éditeur commun et hook de sauvegarde sont réutilisés ; préserver leurs comportements et les contenus approuvés.
+
 ## Exploitation locale
 
 ### Première configuration
