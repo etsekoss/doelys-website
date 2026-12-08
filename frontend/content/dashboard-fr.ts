@@ -1,0 +1,71 @@
+/** Dashboard of the administration. Wording of the approved model where it provides it. */
+export const dashboardFr = {
+  title: "Vue d’ensemble",
+  lead: "Suivez l’activité de DOELYS et accédez rapidement aux actions principales.",
+  period: {
+    label: "Période affichée",
+    options: { 7: "7 derniers jours", 30: "30 derniers jours", 90: "90 derniers jours" },
+  },
+  metrics: {
+    title: "Indicateurs principaux",
+    inquiries: { label: "Demandes de contact", scope: "Reçues sur les {days} derniers jours" },
+    publications: { label: "Publications publiées", scope: "Actuellement en ligne", none: "Aucune nouvelle sur les {days} derniers jours" },
+    subscribers: { label: "Abonnés actifs", scope: "Actuellement inscrits à la newsletter", none: "Aucun nouvel abonné sur les {days} derniers jours" },
+    offers: { label: "Offres ouvertes", scope: "Actuellement publiées et ouvertes" },
+    applications: { label: "Candidatures reçues", scope: "Reçues sur les {days} derniers jours" },
+    compared: "vs {days} jours précédents",
+    nonePrevious: "Aucune sur les {days} jours précédents",
+    added: "sur les {days} derniers jours",
+  },
+  pending: {
+    title: "À traiter",
+    inquiries: "Demandes de contact en attente",
+    applications: "Candidatures à examiner",
+    drafts: "Brouillons de publications",
+  },
+  chart: {
+    title: "Activité globale",
+    description: "Évolution du nombre d’activités sur les {period}.",
+    series: {
+      inquiries: "Nouvelles demandes de contact",
+      publications: "Nouvelles publications",
+      subscribers: "Nouveaux abonnements confirmés",
+      applications: "Nouvelles candidatures",
+    },
+    short: { inquiries: "Demandes", publications: "Publications", subscribers: "Abonnés", applications: "Candidatures" },
+    legend: "Afficher ou masquer une série",
+    isolate: "Double-cliquez sur une série (ou Maj + Entrée) pour l’afficher seule ; recommencez pour tout réafficher.",
+    plot: "Graphique de l’activité quotidienne. Utilisez les flèches gauche et droite pour parcourir les jours.",
+    empty: "Aucune activité enregistrée sur cette période.",
+    noSeries: "Aucune série affichée. Sélectionnez une série dans la légende.",
+    table: "Afficher les données",
+    caption: "Activité quotidienne sur les {period}",
+    date: "Date",
+  },
+  recent: {
+    title: "Dernières activités",
+    empty: "Aucune activité enregistrée pour le moment.",
+    kinds: {
+      inquiry: "Nouvelle demande de contact",
+      quote: "Nouvelle demande de devis",
+      application: "Nouvelle candidature",
+      publication: "Publication publiée",
+      offer: "Offre publiée",
+      subscriber: "Nouvel abonné à la newsletter",
+      campaign: "Campagne envoyée",
+    },
+    spontaneous: "Candidature spontanée",
+    untitled: "Sans titre",
+    today: "Aujourd’hui",
+    yesterday: "Hier",
+  },
+  actions: {
+    title: "Actions rapides",
+    lead: "Accédez aux actions les plus courantes.",
+    publication: "Créer une publication",
+    campaign: "Créer une campagne",
+    offer: "Créer une offre",
+  },
+};
+
+export type DashboardContent = typeof dashboardFr;

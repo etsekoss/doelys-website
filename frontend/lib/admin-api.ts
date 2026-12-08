@@ -35,7 +35,7 @@ export function adminCookiePolicy() {
   };
 }
 
-type Endpoint = "/login" | "/session" | "/logout" | "/logout-all" | "/audit" | "/inquiries" | `/inquiries/${string}`;
+type Endpoint = "/login" | "/session" | "/logout" | "/logout-all" | "/audit" | "/dashboard" | "/inquiries" | `/inquiries/${string}`;
 
 /** Fixed endpoints and headers: this is not a generic proxy for browser requests. */
 export async function adminRequest<T>(

@@ -16,6 +16,7 @@ from app.api import (
     applications,
     auth,
     careers,
+    dashboard,
     editorial,
     inquiries,
     newsletter,
@@ -40,6 +41,7 @@ app = FastAPI(title="DOELYS API")
 app.include_router(inquiries.router)
 app.include_router(auth.router)
 app.include_router(admin_inquiries.router)
+app.include_router(dashboard.router)
 app.include_router(editorial.private)
 app.include_router(editorial.public)
 app.include_router(newsletter.private)

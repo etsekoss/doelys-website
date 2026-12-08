@@ -44,6 +44,7 @@ export async function AdminShell({ locale, session, signature, otherLanguage, ch
     offers: (locale === "fr" ? careersFr : careersEn).admin.title,
     applications: (locale === "fr" ? recruitmentFr : recruitmentEn).title,
     audit: texts.audit,
+    account: texts.shell.account,
   };
   const groups = navigationFor(locale, session, { ...labels, ...texts.shell.groups });
   const store = await cookies();
@@ -77,7 +78,7 @@ export async function AdminShell({ locale, session, signature, otherLanguage, ch
               </span>
               <AdminIcon name="chevron" />
             </>}>
-              <a href={`${home}#admin-account-title`}><AdminIcon name="account" />{texts.shell.account}</a>
+              <a href={`${home}/account`}><AdminIcon name="account" />{texts.shell.account}</a>
               <form method="post" action={`${home}/logout`}>
                 <input type="hidden" name="csrf" value={csrf} />
                 <button type="submit" name="all" value="false"><AdminIcon name="logout" />{texts.logout}</button>

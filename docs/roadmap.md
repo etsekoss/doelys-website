@@ -17,7 +17,8 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 5.2 | Réception publique des candidatures et stockage privé sécurisé des CV | Validé et commité par le responsable |
 | 5.3 | Gestion administrative des candidatures, statuts, notes et notifications | Validé et commité par le responsable |
 | 6 | Refonte UX/UI du back-office à partir de la maquette validée, par sous-lots (les campagnes newsletter, prévues initialement ici, ont été intégrées au lot 4) | En cours |
-| 6.2 | Structure générale de l’administration : navigation latérale groupée et réductible, menu mobile, en-tête avec fil d’Ariane, profil, langue, retour au site et déconnexion | Réalisé ; validation locale du responsable attendue |
+| 6.2 | Structure générale de l’administration : navigation latérale groupée et réductible, menu mobile, en-tête avec fil d’Ariane, profil, langue, retour au site et déconnexion | Validé et commité par le responsable |
+| 6.3 | Nouveau tableau de bord : indicateurs, graphique d’activité, éléments à traiter, activité récente, actions rapides ; pages dédiées « Mon compte et ma session » et « Journal de sécurité » | Réalisé ; validation locale du responsable attendue |
 | 7 | Recette transversale et préparation de l’exploitation | Après intégration des modules |
 
 Chaque module doit être administrable et vérifié avant d’être considéré comme terminé. Les tests pertinents accompagnent chaque évolution ; ils ne sont pas reportés à la recette finale.
@@ -59,11 +60,32 @@ L’administration doit permettre progressivement de gérer publications/catégo
 Le lot 6.2 applique la structure de la maquette validée à tout l’espace connecté.
 
 - **Barre latérale bleu marine :** logo DOELYS et icônes cohérentes ; la rubrique active est signalée visuellement et pour les technologies d’assistance.
-- **Groupes :** Relations (demandes de contact), Contenus (publications, auteurs et catégories, médias), Communication (abonnés, campagnes), Recrutement (offres, candidatures) et Administration (journal de sécurité, section existante de la vue d’ensemble). Seuls les modules livrés et autorisés par les permissions existantes apparaissent ; un groupe vide est masqué.
+- **Groupes :** Relations (demandes de contact), Contenus (publications, auteurs et catégories, médias), Communication (abonnés, campagnes), Recrutement (offres, candidatures) et Administration (journal de sécurité). Seuls les modules livrés et autorisés par les permissions existantes apparaissent ; un groupe vide est masqué.
 - **Réduction :** la barre se réduit aux icônes, avec des infobulles au survol et au clavier. La préférence est mémorisée dans le navigateur. Sous 900 px, la navigation s’ouvre dans un panneau latéral escamotable.
-- **En-tête :** fil d’Ariane dynamique, retour au site public, sélecteur de langue et menu de profil (nom, rôle, accès au compte et à la session, déconnexion sécurisée). « Déconnecter toutes mes sessions » reste sur la vue d’ensemble.
+- **En-tête :** fil d’Ariane dynamique, retour au site public, sélecteur de langue et menu de profil (nom, rôle, accès au compte et à la session, déconnexion sécurisée).
 
-Le nouveau tableau de bord, les graphiques, les indicateurs, les badges de compteurs, la recherche globale et les notifications ne font pas partie de ce lot ; aucun contrôle factice n’est affiché.
+La recherche globale, les notifications et les badges de compteurs de la navigation ne sont pas développés ; aucun contrôle factice n’est affiché.
+
+Le lot 6.3 remplace l’ancienne vue d’ensemble par le tableau de bord de la maquette. Toutes les valeurs proviennent de la base ; chaque bloc ne montre que les modules autorisés au rôle connecté. Les statistiques de fréquentation du site ne sont pas intégrées.
+
+- **Indicateurs principaux :** demandes de contact, publications publiées, abonnés actifs à la newsletter, offres ouvertes et candidatures reçues.
+  - Demandes et candidatures : nombre reçu sur la période, comparé à la période précédente de même durée. Le pourcentage n’apparaît que si la période précédente compte au moins un élément ; sinon, un texte factuel l’indique.
+  - Publications et abonnés : total actuel, avec le nombre de nouveaux éléments sur la période.
+  - Offres ouvertes : total actuel, sans variation. La date de publication d’une offre est remplacée à chaque republication, ce qui fausserait le calcul.
+  - Chaque carte précise sa portée : « Reçues sur les N derniers jours » pour une valeur de la période, « Actuellement… » pour un état actuel.
+- **Activité globale :** graphique à quatre courbes (nouvelles demandes de contact, nouvelles publications, nouveaux abonnements confirmés, nouvelles candidatures).
+  - Fonctions : sélecteur 7, 30 ou 90 jours, légende pour masquer ou afficher chaque série, infobulle avec la date et les valeurs, parcours au clavier, tableau des données.
+  - Isoler une série : double-clic, Maj + clic ou Maj + Entrée sur la légende. L’axe s’adapte alors aux séries de faible amplitude ; le même geste réaffiche toutes les séries.
+  - La légende sous le graphique est la seule légende.
+  - Les jours sans activité valent zéro.
+- **À traiter :** demandes de contact nouvelles, candidatures reçues non examinées et brouillons de publications. Chaque élément ouvre la liste correspondante déjà filtrée.
+- **Dernières activités :** les cinq derniers événements enregistrés par les modules, du plus récent au plus ancien, chacun relié à sa fiche. Sur ordinateur, ce bloc a la hauteur du graphique.
+  - Événements : demande reçue, candidature reçue, publication publiée, offre publiée, abonnement confirmé, campagne envoyée.
+  - Ils sont lus dans les tables existantes, sans nouveau journal.
+- **Couleurs :** une couleur par module, la même pour les cartes, les courbes, « À traiter » et les activités. Relations en bleu, Contenus en violet, Communication en rose, Recrutement en orange.
+- **Actions rapides :** bandeau horizontal en bas de page avec « Créer une publication », « Créer une campagne » et « Créer une offre ». Chaque action n’apparaît qu’avec la permission requise et ouvre directement l’espace de rédaction.
+- **Mon compte et ma session :** page dédiée, ouverte depuis le menu de profil. Elle regroupe les informations du compte et de la session, la déconnexion et « Déconnecter toutes mes sessions ».
+- **Journal de sécurité :** page dédiée, ouverte depuis la navigation. Elle reprend le journal d’audit existant, réservé aux rôles qui ont la permission correspondante.
 
 ## Publications et médias
 
@@ -158,8 +180,13 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
 - Les limites retenues sont celles du cahier des charges : nom de 2 à 120 caractères et message de 10 à 3 000 caractères. La V9 conserve des valeurs différentes ; harmoniser cette référence lors d’une révision autorisée.
 - Sans JavaScript, la page 404 localisée reste blanche malgré le statut 404 et `noindex`. Une solution doit préserver les deux langues sans recopier toutes les routes ni introduire une option expérimentale sans justification.
 - Recherche globale et notifications de la maquette : préciser leur fonctionnement (périmètre, sources, droits, rafraîchissement) avant tout développement. Elles ne sont pas affichées.
-- Rubriques « Utilisateurs et permissions » et « Paramètres » de la maquette : aucun module correspondant n’existe ; elles ne sont pas affichées. Les badges de compteurs de la navigation attendent la refonte du tableau de bord.
-- Libellé « Médiathèque » de la maquette : « Médias » est conservé, comme sur la page existante, jusqu’à décision. « Journal de sécurité » renvoie à la section d’audit de la vue d’ensemble, et « Mon compte et ma session » à la section du compte ; des pages dédiées restent à définir.
+- Rubriques « Utilisateurs et permissions » et « Paramètres » de la maquette : aucun module correspondant n’existe ; elles ne sont pas affichées. Les badges de compteurs de la navigation ne sont pas développés : leur besoin reste à confirmer, les mêmes compteurs figurant dans « À traiter ».
+- Libellé « Médiathèque » de la maquette : « Médias » est conservé, comme sur la page existante, jusqu’à décision.
+- Tableau de bord :
+  - le lien « Voir tout » des dernières activités de la maquette n’est pas affiché, faute de page d’historique complet ;
+  - les éléments supprimés définitivement (demande, abonné, candidature) ne sont plus comptés dans les indicateurs ni dans le graphique ;
+  - une publication republiée n’est comptée qu’à sa première publication ;
+  - à confirmer : définition des indicateurs et choix des éléments « À traiter ».
 - Valider avant l’ouverture publique du recrutement : base juridique, notice FR/EN et coordonnées d’exercice des droits, durées selon le devenir de la candidature, éventuelle CVthèque avec accord distinct, traitement des sauvegardes et accès des destinataires. Les champs du formulaire sont arrêtés pour le lot 5.2 ; aucune durée ni conservation en CVthèque n’est activée par défaut. L’accusé de prise de connaissance ne constitue pas un consentement marketing.
 
 ### Avant mise en ligne

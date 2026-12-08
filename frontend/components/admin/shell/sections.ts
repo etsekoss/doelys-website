@@ -6,7 +6,7 @@ import type { AdminIconName } from "./admin-icon";
 export const sidebarPreference = "doelys-admin-sidebar";
 
 export type AdminSectionKey =
-  | "overview" | "inquiries" | "publications" | "catalog" | "media" | "subscribers" | "campaigns" | "offers" | "applications" | "audit";
+  | "overview" | "inquiries" | "publications" | "catalog" | "media" | "subscribers" | "campaigns" | "offers" | "applications" | "audit" | "account";
 export type AdminGroupKey = "relations" | "content" | "communication" | "recruitment" | "administration";
 export type AdminDetailKey = "inquiry" | "publication" | "campaign" | "offer" | "application";
 export type AdminNavItem = { key: AdminSectionKey; href: string; label: string; icon: AdminIconName };
@@ -15,6 +15,8 @@ export type AdminNavGroup = { key: AdminGroupKey | null; label: string; items: A
 type Section = {
   key: AdminSectionKey; group: AdminGroupKey | null; path: string; icon: AdminIconName;
   permission?: AdminPermission; detail?: AdminDetailKey;
+  /** Reached from the account menu rather than the sidebar. */
+  hidden?: boolean;
 };
 
 /** Delivered modules only. Each entry needs the permission the API already requires for it. */
@@ -28,8 +30,8 @@ const sections: Section[] = [
   { key: "campaigns", group: "communication", path: "newsletter/campaigns", icon: "broadcast", permission: "newsletter", detail: "campaign" },
   { key: "offers", group: "recruitment", path: "offers", icon: "briefcase", permission: "careers", detail: "offer" },
   { key: "applications", group: "recruitment", path: "applications", icon: "candidates", permission: "careers", detail: "application" },
-  // The security journal is the audit section of the overview page.
-  { key: "audit", group: "administration", path: "#admin-audit-title", icon: "shield", permission: "audit" },
+  { key: "audit", group: "administration", path: "security", icon: "shield", permission: "audit" },
+  { key: "account", group: null, path: "account", icon: "account", hidden: true },
 ];
 const groups: AdminGroupKey[] = ["relations", "content", "communication", "recruitment", "administration"];
 
@@ -38,7 +40,7 @@ export const sectionHref = (locale: Locale, path: string) =>
 
 /** The navigation groups of a session, in the order of the approved model, without empty groups. */
 export function navigationFor(locale: Locale, session: AdminSession, labels: Record<AdminSectionKey | AdminGroupKey, string>) {
-  const allowed = sections.filter(section => !section.permission || session.user.permissions.includes(section.permission));
+  const allowed = sections.filter(section => !section.hidden && (!section.permission || session.user.permissions.includes(section.permission)));
   const item = (section: Section): AdminNavItem =>
     ({ key: section.key, href: sectionHref(locale, section.path), label: labels[section.key], icon: section.icon });
   const result: AdminNavGroup[] = [{ key: null, label: "", items: allowed.filter(section => !section.group).map(item) }];

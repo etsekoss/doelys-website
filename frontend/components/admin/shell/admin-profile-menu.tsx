@@ -6,7 +6,9 @@ import { useEffect, useRef, type ReactNode } from "react";
  * Account menu as a native disclosure, so that it also opens without scripts.
  * Scripts add Escape, which returns the focus to its button, and closing on an outside click.
  */
-export function AdminProfileMenu({ summary, children }: { summary: ReactNode; children: ReactNode }) {
+export function AdminProfileMenu({ summary, children, className = "admin-profile" }: {
+  summary: ReactNode; children: ReactNode; className?: string;
+}) {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (event: MouseEvent | KeyboardEvent) => {
@@ -23,9 +25,9 @@ export function AdminProfileMenu({ summary, children }: { summary: ReactNode; ch
     return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", close); };
   }, []);
   return (
-    <details className="admin-profile" ref={menu}>
+    <details className={className} ref={menu}>
       <summary>{summary}</summary>
-      <div className="admin-profile-menu">{children}</div>
+      <div className={`${className}-menu`}>{children}</div>
     </details>
   );
 }

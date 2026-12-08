@@ -57,7 +57,8 @@ if len(sys.argv) > 1:
     if not names or not all(
         re.fullmatch(
             r"e2e_[a-f0-9]{16}_(chromium|firefox|webkit)_(fr|en)"
-            r"(_(contacts|editor|publications|newsletter|campaigns|newsletter_editor|offers|offers_admin|offers_viewer))?",
+            r"(_(contacts|editor|publications|newsletter|campaigns|newsletter_editor|offers|offers_admin|offers_viewer"
+            r"|dashboard|dashboard_static|dashboard_editor|dashboard_marketing|dashboard_recruiter))?",
             n,
         )
         for n in names
@@ -236,6 +237,13 @@ else:
                     ("_offers", "recruiter"),
                     ("_offers_admin", "admin"),
                     ("_offers_viewer", "editor"),
+                    # The dashboard tests run in parallel: one account each, so that no recovery
+                    # sign-in revokes the session of another test.
+                    ("_dashboard", "admin"),
+                    ("_dashboard_static", "admin"),
+                    ("_dashboard_editor", "editor"),
+                    ("_dashboard_marketing", "marketing"),
+                    ("_dashboard_recruiter", "recruiter"),
                 ]:
                     username = f"{prefix}_{project}_{locale}{suffix}"
                     password = secrets.token_urlsafe(32)

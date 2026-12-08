@@ -33,11 +33,12 @@ export async function POST(request: Request, { params }: RouteContext<"/[locale]
     encoded += decoder.decode();
     const form = new URLSearchParams(encoded);
     const csrf = form.get("csrf") ?? "";
-    if (!(await validAdminCsrf(csrf))) return redirect("?notice=forbidden");
+    if (!(await validAdminCsrf(csrf))) return redirect("/account?notice=forbidden");
     await adminRequest(form.get("all") === "true" ? "/logout-all" : "/logout", { csrf });
   } catch (error) {
     // An expired session is already unusable; an outage must not claim global revocation.
-    if (!(error instanceof AdminApiError && error.status === 401)) return redirect("?notice=logoutError");
+    // Failures return to the account page, which holds both sign-out forms.
+    if (!(error instanceof AdminApiError && error.status === 401)) return redirect("/account?notice=logoutError");
   }
   const store = await cookies();
   const policy = adminCookiePolicy();

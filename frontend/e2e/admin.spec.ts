@@ -4,6 +4,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { adminEn } from "../content/admin-en";
 import { adminFr } from "../content/admin-fr";
+import { dashboardEn } from "../content/dashboard-en";
+import { dashboardFr } from "../content/dashboard-fr";
 
 type Fixture = { username: string; password: string; secret: string; codes: string[]; clientIp: string };
 
@@ -98,9 +100,14 @@ for (const [locale, texts] of [["fr", adminFr], ["en", adminEn]] as const) {
     await expect(page.getByRole("main").getByRole("alert")).toBeFocused();
     await fill(totp(account.secret));
     await expect(page).toHaveURL(new RegExp(`/${locale}/admin$`));
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(texts.welcome);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText((locale === "fr" ? dashboardFr : dashboardEn).title);
+    // Account, session and security journal have their own pages.
+    await page.goto(`/${locale}/admin/security`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(texts.audit);
+    await expect(page.locator(".admin-audit tbody tr").first()).toBeVisible();
+    await page.goto(`/${locale}/admin/account`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(texts.shell.account);
     await expect(page.getByRole("main").getByText(account.username, { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: texts.audit, exact: true })).toBeVisible();
 
     const sessionCookie = (await context.cookies()).find(cookie => cookie.name === "doelys-admin-local")!;
     expect(sessionCookie.httpOnly).toBe(true);
@@ -114,7 +121,7 @@ for (const [locale, texts] of [["fr", adminFr], ["en", adminEn]] as const) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
       if (process.env.ADMIN_REVIEW_DIRECTORY && info.project.name === "chromium")
-        await page.screenshot({ path: `${process.env.ADMIN_REVIEW_DIRECTORY}/workspace-${locale}-${width}.png`, fullPage: true });
+        await page.screenshot({ path: `${process.env.ADMIN_REVIEW_DIRECTORY}/account-${locale}-${width}.png`, fullPage: true });
     }
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.getByRole("button", { name: texts.logout, exact: true }).click();
@@ -151,6 +158,7 @@ for (const [locale, texts] of [["fr", adminFr], ["en", adminEn]] as const) {
       await page.getByLabel(texts.code, { exact: true }).fill(account.codes[1]);
       await page.getByRole("button", { name: texts.signIn, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/${locale}/admin$`));
+      await page.goto(`/${locale}/admin/account`);
       await page.getByRole("button", { name: texts.logout, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`/${locale}/admin/login$`));
     });

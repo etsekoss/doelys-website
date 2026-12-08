@@ -1034,6 +1034,97 @@
         }
       }
     },
+    "/v1/admin/dashboard": {
+      "get": {
+        "tags": [
+          "administration dashboard"
+        ],
+        "summary": "Read Dashboard",
+        "description": "Figures of the modules the session may open; other sections are null or absent.",
+        "operationId": "read_dashboard_v1_admin_dashboard_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "Period length in days: 7, 30 or 90.",
+              "default": 7,
+              "title": "Days"
+            },
+            "description": "Period length in days: 7, 30 or 90."
+          },
+          {
+            "name": "x-admin-session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Admin-Session"
+            }
+          },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/v1/admin/editorial/authors": {
       "get": {
         "tags": [
@@ -12277,6 +12368,225 @@
         ],
         "title": "Code"
       },
+      "Dashboard": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Dates"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/DashboardMetrics"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardSeries"
+            },
+            "type": "array",
+            "title": "Series"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/DashboardPending"
+          },
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardActivity"
+            },
+            "type": "array",
+            "title": "Activity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "dates",
+          "metrics",
+          "series",
+          "pending",
+          "activity"
+        ],
+        "title": "Dashboard"
+      },
+      "DashboardActivity": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "inquiry",
+              "application",
+              "publication",
+              "offer",
+              "subscriber",
+              "campaign"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "label",
+          "at"
+        ],
+        "title": "DashboardActivity",
+        "description": "An event already recorded by a module. `label` and `context` depend on `kind`."
+      },
+      "DashboardMetrics": {
+        "properties": {
+          "inquiries": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlowMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publications": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subscribers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "applications": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FlowMetric"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DashboardMetrics"
+      },
+      "DashboardPending": {
+        "properties": {
+          "inquiries": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inquiries"
+          },
+          "applications": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applications"
+          },
+          "drafts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drafts"
+          }
+        },
+        "type": "object",
+        "title": "DashboardPending"
+      },
+      "DashboardSeries": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "inquiries",
+              "publications",
+              "subscribers",
+              "applications"
+            ],
+            "title": "Key"
+          },
+          "values": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "values"
+        ],
+        "title": "DashboardSeries",
+        "description": "Daily counts aligned with `Dashboard.dates`, days without activity included as zero."
+      },
       "Draft": {
         "properties": {
           "title": {
@@ -12511,6 +12821,25 @@
           "code"
         ],
         "title": "FieldError"
+      },
+      "FlowMetric": {
+        "properties": {
+          "current": {
+            "type": "integer",
+            "title": "Current"
+          },
+          "previous": {
+            "type": "integer",
+            "title": "Previous"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current",
+          "previous"
+        ],
+        "title": "FlowMetric",
+        "description": "Records received during the period and during the same number of days just before it."
       },
       "Heading": {
         "properties": {
@@ -14360,6 +14689,31 @@
           "status"
         ],
         "title": "StatusWrite"
+      },
+      "StockMetric": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "added": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total"
+        ],
+        "title": "StockMetric",
+        "description": "Records currently in a state; `added` entered it during the period, when that is known."
       },
       "SubscriberCounts": {
         "properties": {

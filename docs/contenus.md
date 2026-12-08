@@ -251,6 +251,33 @@ Les textes du cadre sont centralisés dans le groupe `shell` de `frontend/conten
 | Mon compte et ma session | My account and session |
 | Détail de la demande, Rédaction, Campagne, Modification de l’offre, Fiche candidat, Aperçu (fil d’Ariane) | Inquiry details, Writing, Campaign, Editing the opening, Candidate profile, Preview |
 
+### Tableau de bord — lot 6.3
+
+Les textes du tableau de bord sont centralisés dans `frontend/content/dashboard-fr.ts` et `dashboard-en.ts`.
+
+- **Libellés français repris :**
+  - de la maquette : titre, accroche, « Activité globale », « Dernières activités », « Actions rapides » ;
+  - de la demande du responsable : noms des indicateurs, séries du graphique, éléments « À traiter », libellés des actions.
+- **Propositions :** les autres textes (portée des indicateurs, comparaisons, états vides, aide du graphique, libellés d’événements) et tout l’anglais.
+
+| Français | Anglais proposé |
+|---|---|
+| Vue d’ensemble | Overview |
+| Suivez l’activité de DOELYS et accédez rapidement aux actions principales. | Follow DOELYS activity and reach the main actions quickly. |
+| Demandes de contact, Publications publiées, Abonnés actifs, Offres ouvertes, Candidatures reçues | Contact requests, Published publications, Active subscribers, Active openings, Applications received |
+| vs {n} jours précédents / Aucune sur les {n} jours précédents | vs previous {n} days / None in the previous {n} days |
+| À traiter : Demandes de contact en attente, Candidatures à examiner, Brouillons de publications | To do: Contact requests awaiting reply, Applications to review, Publication drafts |
+| Reçues sur les {n} derniers jours / Actuellement en ligne / Actuellement inscrits à la newsletter / Actuellement publiées et ouvertes (portée des indicateurs) | Received in the last {n} days / Currently online / Currently subscribed to the newsletter / Currently published and open |
+| Activité globale ; 7, 30 ou 90 derniers jours | Overall activity; last 7, 30 or 90 days |
+| Double-cliquez sur une série (ou Maj + Entrée) pour l’afficher seule ; recommencez pour tout réafficher. | Double-click a series (or Shift + Enter) to show it alone; repeat to show all again. |
+| Nouvelles demandes de contact, Nouvelles publications, Nouveaux abonnements confirmés, Nouvelles candidatures | New contact requests, New publications, New confirmed subscriptions, New applications |
+| Dernières activités | Latest activity |
+| Actions rapides : Créer une publication, Créer une campagne, Créer une offre | Quick actions: Create a publication, Create a campaign, Create an opening |
+
+« Mon compte et ma session » et « Journal de sécurité » reprennent les libellés existants du compte et de l’audit (`admin-fr.ts`, `admin-en.ts`).
+- Ajout : « Votre rôle ne permet pas de consulter le journal de sécurité. » / « Your role does not allow you to view the security journal. ».
+- Retrait : l’ancien titre « Votre espace DOELYS » / « Your DOELYS workspace », remplacé par « Vue d’ensemble ».
+
 ### Autres interfaces
 
 | Textes | Emplacements de référence | Statut |

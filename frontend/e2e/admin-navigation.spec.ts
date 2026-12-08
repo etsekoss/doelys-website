@@ -57,7 +57,7 @@ for (const locale of ["fr", "en"] as const) {
       newsletter.subscribers, newsletter.campaigns, offers, applications, texts.audit,
     ]);
     await expect(nav.getByRole("list", { name: shell.groups.relations, exact: true }).getByRole("link")).toHaveText([inquiries.title]);
-    await expect(nav.getByRole("link", { name: texts.audit, exact: true })).toHaveAttribute("href", `/${locale}/admin#admin-audit-title`);
+    await expect(nav.getByRole("link", { name: texts.audit, exact: true })).toHaveAttribute("href", `/${locale}/admin/security`);
     await expect(nav.locator('[aria-current="page"]')).toHaveText(inquiries.overview);
 
     // Header: dynamic breadcrumb, public site, language and account menu; no inert search or notification controls.
@@ -166,7 +166,7 @@ for (const locale of ["fr", "en"] as const) {
     const profile = header.locator(".admin-profile summary");
     const menu = header.locator(".admin-profile-menu");
     await profile.click();
-    await expect(menu.getByRole("link", { name: shell.account, exact: true })).toHaveAttribute("href", `/${locale}/admin#admin-account-title`);
+    await expect(menu.getByRole("link", { name: shell.account, exact: true })).toHaveAttribute("href", `/${locale}/admin/account`);
     expect(await menu.locator('input[name="csrf"]').inputValue()).not.toBe("");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.keyboard.press("Escape");

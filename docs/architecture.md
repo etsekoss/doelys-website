@@ -247,6 +247,31 @@ L’effacement administratif exige confirmation explicite et révision courante.
 - **Menu de profil :** divulgation native `<details>`, donc utilisable sans scripts. La déconnexion reste un POST vers `/{locale}/admin/logout` avec jeton CSRF.
 - **Styles :** les variables graphiques de l’administration (`--admin-*` : barre latérale, rubrique active, bordures, ombres, rayons, hauteur d’en-tête) sont centralisées sur `.admin-shell` dans `app/styles/admin.css`. Les icônes sont des SVG internes, sans dépendance.
 
+## Tableau de bord — lot 6.3
+
+`GET /v1/admin/dashboard?days=7|30|90` (session obligatoire, `no-store`, 422 pour une autre durée) renvoie en une requête les dates de la période, les indicateurs, les séries quotidiennes, les éléments à traiter et l’activité récente. Le service `app/services/dashboard.py` agrège en SQL, dans une seule transaction en lecture.
+
+- **Permissions :** chaque bloc n’est calculé que si le rôle a la permission du module (`inquiries`, `publications`, `newsletter`, `careers`). Un bloc non autorisé est absent de la réponse : le frontend ne masque rien qu’il aurait reçu.
+- **Jours :** regroupement par jour civil Europe/Paris (`timezone('Europe/Paris', …)::date`). Les jours sans activité sont complétés à zéro côté serveur. La période précédente, de même durée, sert aux comparaisons.
+- **Règles de calcul :**
+  - Demandes : date de réception ; « à traiter » = statut `new`.
+  - Candidatures : seulement les dossiers dont le CV est sain (`document_state = clean`) ; « à traiter » = statut `received`.
+  - Publications : une publication en ligne (publiée, non archivée) compte à la date de la première publication de ses traductions. Les brouillons suivent le filtre de la liste éditoriale.
+  - Abonnés : actifs pour le total, date de confirmation pour les nouveaux abonnements.
+  - Offres : offres ouvertes actuellement, sans variation, car `published_at` est réinitialisé à chaque republication.
+- **Activité récente :** au plus cinq éléments par source, lus dans les tables des modules (aucun journal supplémentaire), fusionnés puis triés par date décroissante ; les cinq premiers sont renvoyés. L’adresse d’un abonné n’apparaît que pour un rôle disposant de la permission `newsletter`.
+- **Frontend :** `app/[locale]/admin/page.tsx` (serveur) lit le paramètre `period` (valeur inconnue → 7 jours) et compose les blocs de `components/admin/dashboard/`.
+  - Sélecteur de période : menu `<details>` à liens, utilisable sans scripts.
+  - Graphique : seul composant client, en SVG interne, sans dépendance.
+    - Courbes monotones, sans dépassement sous zéro ; une seule échelle.
+    - Légende à boutons `aria-pressed`, seule légende du graphique. Un clic affiche ou masque une série ; un double-clic, Maj + clic ou Maj + Entrée l’isole ou réaffiche toutes les séries. Maj + Entrée est lu sur la touche, car un clic clavier ne transmet pas Maj dans tous les navigateurs.
+    - L’échelle suit les séries visibles. Infobulle de survol et parcours au clavier annoncé par une région `aria-live`.
+    - Tableau des données dans un `<details>`.
+  - Actions rapides : elles réutilisent les formulaires de création existants (CSRF, permissions API).
+- **Disposition :** sur ordinateur, graphique et activité récente partagent la hauteur de la rangée (`align-items: stretch`) ; un tableau de données ouvert n’allonge que le graphique (`:has(.activity-table[open])`).
+- **Couleurs par module :** `--admin-module-*` (relations, contenus, communication, recrutement) sur `.admin-shell`, repris par les cartes, « À traiter », l’activité récente et les séries (`--admin-series-*`). Palette sans vert (bleu, violet, rose, orange). Les textes secondaires du tableau de bord utilisent `--admin-text-secondary` (6,5:1 sur blanc). Elle a été vérifiée pour la distinction en vision des couleurs altérée et un contraste d’au moins 3:1 sur blanc ; la légende et le tableau évitent de reposer sur la couleur seule.
+- **Compte et sécurité :** `/admin/account` regroupe compte, session, déconnexion et déconnexion de toutes les sessions. `/admin/security` affiche le journal d’audit, avec un refus explicite sans la permission `audit`. Les erreurs de déconnexion (`forbidden`, `logoutError`) renvoient vers `/admin/account`.
+
 ## Exploitation locale
 
 ### Première configuration
@@ -318,7 +343,7 @@ Suite navigateur complète, ou administration seule :
 ./scripts/test-admin.ps1 -PlaywrightArgs 'e2e/admin.spec.ts'
 ```
 
-Le script prépare 60 comptes aléatoires pour administration, contacts, publications, newsletter et offres dans chaque langue/navigateur, ainsi que six demandes temporaires sans outbox ni envoi. Les comptes des modules sont distincts afin que leur connexion par récupération ne révoque pas les sessions d’une autre suite. Les comptes de publications créent leurs propres catégories, auteurs, images et articles, tous marqués par l’identifiant du compte ; aucun article n’est mis à la une, pour ne pas modifier une sélection réelle. Les parcours Offres utilisent uniquement des offres de test identifiées par leur compte temporaire. Le manifeste privé reste dans `.cache/admin-tests/accounts.json`, hors images et Git. Les tests exercent les vraies routes sans raccourci d’authentification.
+Le script prépare 90 comptes aléatoires pour administration, contacts, publications, newsletter, offres et tableau de bord dans chaque langue/navigateur, ainsi que six demandes temporaires sans outbox ni envoi. Les comptes des modules sont distincts afin que leur connexion par récupération ne révoque pas les sessions d’une autre suite. Les comptes de publications créent leurs propres catégories, auteurs, images et articles, tous marqués par l’identifiant du compte ; aucun article n’est mis à la une, pour ne pas modifier une sélection réelle. Les parcours Offres utilisent uniquement des offres de test identifiées par leur compte temporaire. Le manifeste privé reste dans `.cache/admin-tests/accounts.json`, hors images et Git. Les tests exercent les vraies routes sans raccourci d’authentification.
 
 Un bloc `finally` supprime uniquement ces comptes, leurs sessions/événements, les demandes dont UUID et marqueur correspondent au manifeste, les offres créées par ces comptes selon leur journal et les contenus éditoriaux créés par ces comptes selon leur journal (catégories, auteurs et images portant aussi le marqueur, fichiers compris), puis le manifeste. Les comptes réels et autres données restent conservés. Si le nettoyage échoue, le script échoue et conserve le manifeste ; le reprendre avec :
 
@@ -334,7 +359,13 @@ Captures et diagnostics restent dans `.cache/admin-tests/screenshots/` et `resul
 
 Vérifier validation, erreurs, limites, accès entre rôles, absence de fuite dans DTO/journaux, rejeux/concurrence, expiration/révocation, CSRF, atomicité et conservation des e-mails. Playwright et axe-core contrôlent Chromium, Firefox et WebKit ; les tests de transport restent locaux.
 
-Une régression de réflexion ARIA du Firefox fourni avec l’outil peut fermer une page lors de l’analyse axe après des lectures de locators. Les tests de contacts effectuent cette analyse dans un onglet authentifié neuf, avant ces lectures, sans désactiver de règle d’accessibilité (`frontend/e2e/inquiries.spec.ts`). Retirer ce contournement seulement après vérification d’une version corrigée.
+Une régression de réflexion ARIA du Firefox fourni avec l’outil ferme la page quand un même document lit `aria-labelledby` depuis les deux contextes : celui de Playwright (recherche par rôle et par nom) et celui de la page (axe, `evaluate`). L’ordre n’y change rien.
+
+Aucune règle d’accessibilité n’est désactivée pour la contourner :
+- les tests de contacts lancent axe dans un onglet authentifié neuf, avant ces lectures (`frontend/e2e/inquiries.spec.ts`) ;
+- ceux du tableau de bord ciblent leurs évaluations par CSS et lancent axe après un rechargement (`frontend/e2e/dashboard.spec.ts`).
+
+Retirer ces contournements seulement après vérification d’une version corrigée.
 
 ### Maintenance des e-mails
 

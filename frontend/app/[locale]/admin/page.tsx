@@ -1,80 +1,67 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminLogoutForm } from "@/components/admin/logout-form";
+import { ActivityChart } from "@/components/admin/dashboard/activity-chart";
+import { fill } from "@/components/admin/dashboard/format";
+import { MetricCards } from "@/components/admin/dashboard/metric-cards";
+import { PendingItems } from "@/components/admin/dashboard/pending-items";
+import { PeriodMenu } from "@/components/admin/dashboard/period-menu";
+import { QuickActions } from "@/components/admin/dashboard/quick-actions";
+import { RecentActivity } from "@/components/admin/dashboard/recent-activity";
+import { AdminIcon } from "@/components/admin/shell/admin-icon";
 import { AdminUnavailable } from "@/components/admin/unavailable";
 import { getContent } from "@/content";
 import { adminEn } from "@/content/admin-en";
 import { adminFr } from "@/content/admin-fr";
-import {
-  adminCookiePolicy, adminRequest, getAdminSession, type AdminAuditEvent,
-} from "@/lib/admin-api";
+import { dashboardEn } from "@/content/dashboard-en";
+import { dashboardFr } from "@/content/dashboard-fr";
+import { adminCookiePolicy, adminRequest, getAdminSession } from "@/lib/admin-api";
+import { isDashboardPeriod, type Dashboard } from "@/lib/dashboard-types";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getContent();
-  return { title: (locale === "fr" ? adminFr : adminEn).title };
+  return { title: (locale === "fr" ? dashboardFr : dashboardEn).title };
 }
 
 export default async function AdminHomePage({ searchParams }: PageProps<"/[locale]/admin">) {
   const { locale } = await getContent();
-  const texts = locale === "fr" ? adminFr : adminEn;
-  let session;
-  let events: AdminAuditEvent[] = [];
+  const texts = locale === "fr" ? adminFr : adminEn, t = locale === "fr" ? dashboardFr : dashboardEn;
+  const { period } = await searchParams;
+  const requested = Number(typeof period === "string" ? period : 7);
+  const days = isDashboardPeriod(requested) ? requested : 7;
+  let session, data: Dashboard;
   try {
     session = await getAdminSession();
-    if (session?.user.permissions.includes("audit")) events = await adminRequest("/audit");
+    if (session) data = await adminRequest<Dashboard>("/dashboard", { query: new URLSearchParams({ days: String(days) }) });
   } catch {
     return <AdminUnavailable texts={texts} href={`/${locale}/admin`} />;
   }
   if (!session) redirect(`/${locale}/admin/login`);
-  const { notice } = await searchParams;
   const csrf = (await cookies()).get(adminCookiePolicy().csrf)?.value ?? "";
-  const formatDate = (date: string) => new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", {
-    dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Paris",
-  }).format(new Date(date));
+  const dashboard = data!, label = t.period.options[days].toLocaleLowerCase(locale);
   return (
-    <>
-      <div className="admin-heading">
-        <p className="admin-eyebrow">{texts.title}</p>
-        <h1 className="section-title">{texts.welcome}</h1>
-      </div>
-      {(notice === "forbidden" || notice === "logoutError") &&
-        <p className="admin-error" role="alert">{texts[notice]}</p>}
+    <div className="dashboard">
+      <header className="dashboard-heading">
+        <div>
+          <h1 className="dashboard-title">{t.title}</h1>
+          <p className="admin-hint">{t.lead}</p>
+        </div>
+        <PeriodMenu locale={locale} days={days} texts={t.period} />
+      </header>
       {session.recovery_used && <p className="admin-notice" role="status">{texts.recovery}</p>}
-      <div className="admin-overview">
-        <section className="admin-panel" aria-labelledby="admin-account-title">
-          <h2 id="admin-account-title">{texts.account}</h2>
-          <dl className="admin-details">
-            <div><dt>{texts.username}</dt><dd>{session.user.username}</dd></div>
-            <div><dt>{texts.role}</dt><dd>{texts.roles[session.user.role]}</dd></div>
-          </dl>
-          <h3>{texts.access}</h3>
-          <ul className="admin-permissions">
-            {session.user.permissions.map(permission => <li key={permission}>{texts.permissions[permission]}</li>)}
-          </ul>
-        </section>
-        <section className="admin-panel" aria-labelledby="admin-session-title">
-          <h2 id="admin-session-title">{texts.session}</h2>
-          <dl className="admin-details">
-            <div><dt>{texts.signedIn}</dt><dd><time dateTime={session.created_at}>{formatDate(session.created_at)}</time></dd></div>
-            <div><dt>{texts.expires}</dt><dd><time dateTime={session.expires_at}>{formatDate(session.expires_at)}</time></dd></div>
-          </dl>
-          <AdminLogoutForm locale={locale} csrf={csrf} texts={texts} />
-        </section>
+      <MetricCards locale={locale} data={dashboard} texts={t.metrics} />
+      <PendingItems locale={locale} pending={dashboard.pending} texts={t.pending} />
+      <div className="dashboard-grid">
+        {dashboard.series.length > 0 && (
+          <section className="admin-panel dashboard-chart" aria-labelledby="dashboard-chart-title">
+            <h2 id="dashboard-chart-title"><AdminIcon name="chart" />{t.chart.title}</h2>
+            <p className="admin-hint">{fill(t.chart.description, { period: label })}</p>
+            <ActivityChart locale={locale} dates={dashboard.dates} series={dashboard.series} period={label} texts={t.chart} />
+          </section>
+        )}
+        <RecentActivity locale={locale} data={dashboard} texts={t.recent} />
       </div>
-      {session.user.permissions.includes("audit") && (
-        <section className="admin-panel admin-audit" aria-labelledby="admin-audit-title">
-          <h2 id="admin-audit-title">{texts.audit}</h2>
-          {events.length ? <table>
-            <thead><tr><th scope="col">{texts.date}</th><th scope="col">{texts.action}</th></tr></thead>
-            <tbody>{events.map(event => <tr key={event.id}>
-              <td><time dateTime={event.created_at}>{formatDate(event.created_at)}</time></td>
-              <td>{Object.hasOwn(texts.events, event.action)
-                ? texts.events[event.action as keyof typeof texts.events] : texts.unknownEvent}</td>
-            </tr>)}</tbody>
-          </table> : <p>{texts.auditEmpty}</p>}
-        </section>
-      )}
-    </>
+      <QuickActions locale={locale} csrf={csrf} permissions={session.user.permissions} texts={t.actions} />
+    </div>
   );
 }
