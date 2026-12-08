@@ -8,6 +8,7 @@ import { publicCareerConfig, publicJobs, readPublicJob } from "@/lib/careers-api
 import { careersPath, type PublicJob, type PublicJobPage } from "@/lib/careers-types";
 import { isLocale, type Locale } from "@/lib/locales";
 import { JobView } from "./job-view";
+import { applicationPath } from "@/lib/applications";
 
 export type IndexProps = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 export type JobProps = { params: Promise<{ locale: string; slug: string }> };
@@ -68,7 +69,7 @@ export async function CareersPage(props: IndexProps, expected: Locale) {
           {Number(raw) < pages && <a href={`${careersPath(locale)}?page=${Number(raw) + 1}`}>{t.admin.next}</a>}
         </nav>}
       </section>
-      {spontaneous && <section className="careers-spontaneous wrap"><h2>{t.spontaneous.title}</h2><p>{t.spontaneous.text}</p></section>}
+      {spontaneous && <section className="careers-spontaneous wrap"><h2>{t.spontaneous.title}</h2><p>{t.spontaneous.text}</p><a className="button admin-primary" href={applicationPath(locale)}>{t.spontaneous.button}</a></section>}
     </article>
   </SitePage>;
 }
@@ -101,5 +102,5 @@ export async function JobPage(props: JobProps, expected: Locale) {
   }
   const { locale, job } = result, language = other(locale);
   const destination = job.translations[language] ? careersPath(language, job.translations[language]) : `${careersPath(language)}?translation=missing`;
-  return <SitePage translatedPath={destination.replace(`/${language}`, "")}><JobView job={job} locale={locale} texts={textsOf(locale)} /></SitePage>;
+  return <SitePage translatedPath={destination.replace(`/${language}`, "")}><JobView job={job} locale={locale} texts={textsOf(locale)} applyHref={applicationPath(locale, job.id)} /></SitePage>;
 }

@@ -9417,6 +9417,572 @@
         }
       }
     },
+    "/v1/careers/{locale}/application-target": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Application Target",
+        "operationId": "application_target_v1_careers__locale__application_target_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "locale",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "fr",
+                "en"
+              ],
+              "type": "string",
+              "title": "Locale"
+            }
+          },
+          {
+            "name": "offer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationTarget"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/careers/applications": {
+      "post": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Submit",
+        "operationId": "submit_v1_careers_applications_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ipvanyaddress",
+              "title": "X-Client-Ip"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationReceived"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "submission_id": {
+                    "format": "uuid",
+                    "title": "Submission Id",
+                    "type": "string"
+                  },
+                  "locale": {
+                    "enum": [
+                      "fr",
+                      "en"
+                    ],
+                    "title": "Locale",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "offer",
+                      "spontaneous"
+                    ],
+                    "title": "Kind",
+                    "type": "string"
+                  },
+                  "offer_id": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Offer Id"
+                  },
+                  "first_name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+                    "title": "First Name",
+                    "type": "string"
+                  },
+                  "last_name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+                    "title": "Last Name",
+                    "type": "string"
+                  },
+                  "email": {
+                    "format": "email",
+                    "title": "Email",
+                    "type": "string"
+                  },
+                  "phone": {
+                    "default": "",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+                    "title": "Phone",
+                    "type": "string"
+                  },
+                  "cover_letter": {
+                    "default": "",
+                    "maxLength": 10000,
+                    "pattern": "^[^\\x00]*$",
+                    "title": "Cover Letter",
+                    "type": "string"
+                  },
+                  "linkedin": {
+                    "default": "",
+                    "maxLength": 500,
+                    "title": "Linkedin",
+                    "type": "string"
+                  },
+                  "portfolio": {
+                    "default": "",
+                    "maxLength": 500,
+                    "title": "Portfolio",
+                    "type": "string"
+                  },
+                  "desired_role": {
+                    "default": "",
+                    "maxLength": 120,
+                    "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+                    "title": "Desired Role",
+                    "type": "string"
+                  },
+                  "privacy": {
+                    "const": true,
+                    "title": "Privacy",
+                    "type": "boolean"
+                  },
+                  "privacy_version": {
+                    "const": "applications-2026-12-08",
+                    "title": "Privacy Version",
+                    "type": "string"
+                  },
+                  "website": {
+                    "const": "",
+                    "default": "",
+                    "title": "Website",
+                    "type": "string"
+                  },
+                  "cv": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "PDF only, maximum 5 MiB. Structure and ClamAV checks precede acceptance."
+                  }
+                },
+                "required": [
+                  "submission_id",
+                  "locale",
+                  "kind",
+                  "first_name",
+                  "last_name",
+                  "email",
+                  "privacy",
+                  "privacy_version",
+                  "cv"
+                ],
+                "title": "ApplicationCreate",
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/careers/applications/{application_id}/cv": {
+      "get": {
+        "tags": [
+          "applications"
+        ],
+        "summary": "Download",
+        "operationId": "download_v1_admin_careers_applications__application_id__cv_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "application_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Application Id"
+            }
+          },
+          {
+            "name": "x-admin-session",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Admin-Session"
+            }
+          },
+          {
+            "name": "x-csrf-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Csrf-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -9489,6 +10055,55 @@
           "permissions"
         ],
         "title": "AdminIdentity"
+      },
+      "ApplicationReceived": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "received",
+            "title": "Status",
+            "default": "received"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ApplicationReceived"
+      },
+      "ApplicationTarget": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "offer",
+              "spontaneous"
+            ],
+            "title": "Kind"
+          },
+          "offer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "offer_id",
+          "title"
+        ],
+        "title": "ApplicationTarget"
       },
       "Article": {
         "properties": {
@@ -10424,9 +11039,9 @@
           },
           "applications_available": {
             "type": "boolean",
-            "const": false,
+            "const": true,
             "title": "Applications Available",
-            "default": false
+            "default": true
           }
         },
         "additionalProperties": false,

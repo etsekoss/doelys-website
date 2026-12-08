@@ -11,7 +11,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 
-from app.api import admin_inquiries, auth, careers, editorial, inquiries, newsletter
+from app.api import admin_inquiries, applications, auth, careers, editorial, inquiries, newsletter
 from app.db import get_session
 from app.middleware import BodyLimitMiddleware
 from app.schemas.errors import ErrorResponse, FieldError
@@ -37,6 +37,7 @@ app.include_router(newsletter.private)
 app.include_router(newsletter.public)
 app.include_router(careers.private)
 app.include_router(careers.public)
+app.include_router(applications.router)
 app.add_middleware(BodyLimitMiddleware)
 
 

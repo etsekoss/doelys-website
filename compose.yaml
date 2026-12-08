@@ -29,7 +29,8 @@ services:
 
   api:
     <<: *backend
-    volumes: ["editorial-media:/var/lib/doelys/editorial"]
+    volumes: ["editorial-media:/var/lib/doelys/editorial", "application-files:/var/lib/doelys/applications"]
+    networks: [default, recruitment-scan]
     env_file:
       - { path: backend/.env.admin, required: false }
     environment:
@@ -50,6 +51,13 @@ services:
       watch:
         - { action: sync+restart, path: ./backend/app, target: /app/app }
         - { action: rebuild, path: ./backend/requirements.txt }
+
+  # Only the API can reach this scanner; no host port or candidate storage is shared.
+  clamav:
+    image: clamav/clamav:1.4.7
+    networks: [recruitment-scan]
+    volumes: ["clamav-signatures:/var/lib/clamav"]
+    restart: unless-stopped
 
   worker:
     <<: *backend
@@ -101,3 +109,8 @@ volumes:
   db:
   editorial-media:
   mail-capture:
+  application-files:
+  clamav-signatures:
+
+networks:
+  recruitment-scan:

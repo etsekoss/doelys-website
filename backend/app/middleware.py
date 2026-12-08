@@ -20,6 +20,8 @@ class BodyLimitMiddleware:
                 limit = 5 * 1024 * 1024 + 16 * 1024
         elif path == "/v1/newsletter/events":
             limit = 64 * 1024
+        elif path == "/v1/careers/applications":
+            limit = 5 * 1024 * 1024 + 64 * 1024
         headers = dict(scope["headers"])
 
         async def refuse(status: int, code: str) -> None:

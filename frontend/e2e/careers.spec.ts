@@ -73,8 +73,9 @@ for (const [locale, texts, editor] of [["fr", careersFr, editorialFr], ["en", ca
     }
     const offers = page.getByRole("region", { name: texts.opportunities, exact: true });
     await expect(offers.getByText(texts.empty, { exact: true }).or(offers.locator(".job-list"))).toBeVisible();
-    await expect(page.getByText(texts.spontaneous.title, { exact: true })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: texts.spontaneous.button, exact: true })).toHaveCount(0);
+    // The spontaneous section follows the operator's current setting.
+    const spontaneousLink = page.getByRole("link", { name: texts.spontaneous.button, exact: true });
+    if (await spontaneousLink.count()) await expect(spontaneousLink).toHaveAttribute("href", locale === "fr" ? "/fr/candidature" : "/en/apply");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${index}$`));
     await expect(page.getByRole("contentinfo").locator(".footer-language")).toHaveAttribute("href", careersPath(other));
     await responsive(page, `careers-${locale}`); await accessible(context, index);
@@ -114,8 +115,7 @@ for (const [locale, texts, editor] of [["fr", careersFr, editorialFr], ["en", ca
       if (process.env.ADMIN_REVIEW_DIRECTORY && info.project.name === "chromium") await page.screenshot({ path: `${process.env.ADMIN_REVIEW_DIRECTORY}/offer-filters-${locale}-${width}.png`, fullPage: true });
     }
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect(page.getByLabel(t.settingsLabel, { exact: true })).toBeDisabled();
-    await expect(page.getByLabel(t.settingsLabel, { exact: true })).not.toBeChecked();
+    await expect(page.getByLabel(t.settingsLabel, { exact: true })).toBeEnabled();
     await page.getByRole("button", { name: t.create, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${base}/[0-9a-f-]{36}\\?language=${locale}$`));
     const workspace = page.url().split("?")[0], id = workspace.split("/").at(-1)!;
@@ -231,9 +231,7 @@ for (const [locale, texts, editor] of [["fr", careersFr, editorialFr], ["en", ca
       await expect(ownerPage).toHaveURL(new RegExp(`${base}\\?notice=deleted$`)); await expect(ownerPage.getByRole("status").filter({ hasText: t.deleted })).toBeVisible();
     } finally { await administrator.close(); }
     expect((await context.request.get(workspace)).status()).toBe(404);
-    // A request cannot turn on a candidate journey that has not been delivered.
-    expect((await operation(context, locale, { action: "settings", revision: 1, enabled: true })).status()).toBe(409);
-    await page.goto(index); await expect(page.getByText(texts.spontaneous.title, { exact: true })).toHaveCount(0);
+    await page.goto(index);
     await page.goto(careersPath(other)); await expect(page.getByRole("heading", { level: 1 })).toHaveText(otherTexts.heading);
   });
 

@@ -436,3 +436,48 @@ class CareerSettings(Base):
     spontaneous_enabled: Mapped[bool] = mapped_column(server_default="false")
 
     __table_args__ = (CheckConstraint("id = 1", name="singleton"),)
+
+
+class JobApplication(Base):
+    __tablename__ = "job_applications"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    submission_id: Mapped[UUID] = mapped_column(unique=True)
+    request_digest: Mapped[str]
+    kind: Mapped[str] = mapped_column(choices("application_kind", "offer", "spontaneous"))
+    offer_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("job_offers.id", ondelete="SET NULL"), index=True
+    )
+    source_offer_id: Mapped[UUID | None]
+    offer_title: Mapped[str]
+    locale: Mapped[Locale] = mapped_column(choices("locale", "fr", "en"))
+    first_name: Mapped[str]
+    last_name: Mapped[str]
+    email: Mapped[str]
+    phone: Mapped[str]
+    cover_letter: Mapped[str]
+    linkedin: Mapped[str]
+    portfolio: Mapped[str]
+    desired_role: Mapped[str]
+    privacy_version: Mapped[str]
+    privacy_acknowledged_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    status: Mapped[str] = mapped_column(
+        choices("application_status", "received"), server_default="received"
+    )
+    cv_key: Mapped[UUID] = mapped_column(unique=True)
+    cv_size: Mapped[int]
+    cv_sha256: Mapped[str]
+    document_state: Mapped[str] = mapped_column(
+        choices("application_document_state", "clean", "deleting"), server_default="clean"
+    )
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+    # No retention duration is invented: operators will configure it after privacy approval.
+    erase_after: Mapped[datetime | None] = mapped_column(index=True)
+
+
+class ApplicationAttempt(Base):
+    __tablename__ = "application_attempts"
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    window: Mapped[datetime] = mapped_column(primary_key=True)
+    hits: Mapped[int] = mapped_column(server_default="0")

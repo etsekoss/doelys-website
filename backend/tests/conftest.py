@@ -44,6 +44,7 @@ def migrated_engine(alembic_config):
 @pytest.fixture
 def engine(migrated_engine):
     with migrated_engine.begin() as connection:
+        connection.execute(text("TRUNCATE job_applications, application_attempts CASCADE"))
         connection.execute(text("TRUNCATE job_offers CASCADE"))
         connection.execute(
             text("UPDATE career_settings SET spontaneous_enabled = false, revision = 1")

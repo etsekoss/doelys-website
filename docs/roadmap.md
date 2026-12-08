@@ -13,8 +13,9 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 2 | Navigation, footer, pages vides et gestion des contacts | Réalisé ; recette locale terminée par le responsable |
 | 3 | Publications et médias éditoriaux | Réalisé ; recette locale terminée par le responsable |
 | 4 | Newsletter, outbox généralisée et gestion des campagnes | Réalisé ; recette locale terminée par le responsable |
-| 5.1 | Page Carrières et gestion des offres d’emploi et de stage | Réalisé et vérifié ; validation locale du responsable attendue |
-| 5.2 | Formulaires de candidature, candidats, CV et notifications | Non commencé ; hors lot 5.1 |
+| 5.1 | Page Carrières et gestion des offres d’emploi et de stage | Validé et commité par le responsable |
+| 5.2 | Réception publique des candidatures et stockage privé sécurisé des CV | Réalisé et vérifié ; validation locale du responsable attendue |
+| 5.3 | Gestion administrative des candidatures, statuts, notes et notifications | Non commencé ; hors lot 5.2 |
 | 6 | Campagnes newsletter | Périmètre intégré au lot 4 lors de la reprise demandée par le responsable ; pas de second développement prévu |
 | 7 | Recette transversale et préparation de l’exploitation | Après intégration des modules |
 
@@ -94,7 +95,9 @@ Validation : absence de consentement, jetons expirés/rejoués, réinscription, 
 
 Le lot 5.1 est limité à la page Carrières publique (introduction et arguments fournis par le responsable, opportunités publiées, pages individuelles) et à la gestion FR/EN des offres : création, rédaction Tiptap, aperçu privé, publication, clôture, archivage/restauration, recherche/filtres et suppression d’une archive par un administrateur. Le rôle recruteur peut gérer les offres sans pouvoir les supprimer définitivement. Une traduction est publiée seulement après son approbation explicite. Les brouillons et offres clôturées/archivées ne sont pas publics ; restaurer ne republie rien. Aucune offre réelle ou fictive n’est ajoutée par défaut.
 
-La candidature spontanée est préparée dans les réglages, mais reste désactivée et son activation est refusée tant que le formulaire n’est pas opérationnel. Aucun bouton de candidature actif, formulaire, candidat, CV, stockage de pièce jointe, notification de recrutement ni ClamAV n’entre dans le lot 5.1. Les textes français approuvés et propositions anglaises sont référencés dans [contenus](contenus.md#carrières--lot-51). Le développement s’arrête après cette livraison et attend sa validation locale.
+Le lot 5.2 active « Postuler » sur les offres ouvertes et permet d’activer ou désactiver la candidature spontanée depuis les réglages. Le formulaire commun FR/EN, sans compte, exige prénom, nom, e-mail, CV PDF de 5 Mo maximum et prise de connaissance des règles de confidentialité ; téléphone, lettre de motivation libre, LinkedIn, portfolio/GitHub et, pour une candidature spontanée, poste/domaine recherché sont facultatifs. Les textes français de la page Carrières restent inchangés ; les nouveaux libellés et propositions anglaises sont référencés dans [contenus](contenus.md#candidatures--lot-52).
+
+La réception enregistre une candidature « Reçue » après validation des champs, de la disponibilité de l’offre ou du réglage spontané, du PDF et du contrôle antivirus. Le stockage privé persistant est distinct de la médiathèque. Limites de soumission, refus des fichiers actifs/chiffrés, accès autorisé aux documents, nettoyage et mécanismes d’effacement sont décrits dans [architecture](architecture.md#réception-des-candidatures--lot-52). Aucun tableau de bord candidat, gestion de statuts, note, notification, suivi par le candidat ou analyse automatique de CV n’est livré : ces fonctions relèvent du lot 5.3. Le développement s’arrête pour validation locale après cette réception sécurisée.
 
 Présenter la philosophie de travail approuvée, offres d’emploi, stages et alternances réels, pages individuelles, fermeture d’une offre, candidatures ciblées et spontanées. Prévoir brouillons/publication FR/EN, formulaires, dépôt sécurisé, confirmation de réception et traitement des dossiers dans l’administration. Une page sans offre reste transparente ; tout nouveau texte de philosophie demande validation.
 
@@ -140,7 +143,7 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
 - Le backend accepte le type `quote`, mais les champs propres à une demande de devis ne sont pas définis. Le formulaire public reste un contact.
 - Les limites retenues sont celles du cahier des charges : nom de 2 à 120 caractères et message de 10 à 3 000 caractères. La V9 conserve des valeurs différentes ; harmoniser cette référence lors d’une révision autorisée.
 - Sans JavaScript, la page 404 localisée reste blanche malgré le statut 404 et `noindex`. Une solution doit préserver les deux langues sans recopier toutes les routes ni introduire une option expérimentale sans justification.
-- Définir les champs candidats nécessaires, les durées de conservation, la suppression et les modalités de stockage/sauvegarde avant l’ouverture réelle du recrutement. Le PDF de 5 Mo et ClamAV local sont déjà validés.
+- Valider avant l’ouverture publique du recrutement : base juridique, notice FR/EN et coordonnées d’exercice des droits, durées selon le devenir de la candidature, éventuelle CVthèque avec accord distinct, traitement des sauvegardes et accès des destinataires. Les champs du formulaire sont arrêtés pour le lot 5.2 ; aucune durée ni conservation en CVthèque n’est activée par défaut. L’accusé de prise de connaissance ne constitue pas un consentement marketing.
 
 ### Avant mise en ligne
 

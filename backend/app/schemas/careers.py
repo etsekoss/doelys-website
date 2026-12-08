@@ -121,7 +121,7 @@ class PublicOfferPage(StrictModel):
 class CareerConfig(StrictModel):
     revision: int
     spontaneous_enabled: bool
-    applications_available: Literal[False] = False
+    applications_available: Literal[True] = True
 
 
 class CareerConfigWrite(Revision):

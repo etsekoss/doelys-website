@@ -11,6 +11,9 @@ import { AdminApiError, adminCookiePolicy } from "@/lib/admin-api";
 import { careersRequest, getCareersSession } from "@/lib/careers-api";
 import { offerStatuses, type JobPage, type OfferStatus, type CareerConfig } from "@/lib/careers-types";
 import { isLocale } from "@/lib/locales";
+import { ApplicationSettings } from "@/components/admin/careers/settings";
+import { applicationsFr } from "@/content/applications-fr";
+import { applicationsEn } from "@/content/applications-en";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await getContent();
@@ -70,9 +73,6 @@ export default async function OffersPage({ searchParams }: PageProps<"/[locale]/
     <nav className="inquiry-pagination" aria-label={t.page}>
       {result.page > 1 && <a href={href(result.page - 1)}>{t.previous}</a>}<span>{t.page} {result.page} / {pages}</span>{result.page < pages && <a href={href(result.page + 1)}>{t.next}</a>}
     </nav>
-    <section className="admin-panel job-settings" aria-labelledby="spontaneous-setting"><h2 id="spontaneous-setting">{t.settings}</h2>
-      <label><input type="checkbox" disabled checked={config.spontaneous_enabled && config.applications_available} readOnly aria-describedby="spontaneous-hint" />{t.settingsLabel}</label>
-      <p className="admin-hint" id="spontaneous-hint">{t.settingsHint}</p>
-    </section>
+    <ApplicationSettings initial={config} csrf={csrf} locale={locale} texts={t} applications={locale === "fr" ? applicationsFr : applicationsEn} />
   </AdminWorkspace>;
 }

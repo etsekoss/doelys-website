@@ -25,10 +25,12 @@ from app.models import (
     AdminAuditEvent,
     AdminLoginBucket,
     AdminUser,
+    CareerSettings,
     EditorialAuthor,
     EditorialCategory,
     EditorialMedia,
     Inquiry,
+    JobApplication,
     JobOffer,
     NewsletterCampaign,
     NewsletterSubscriber,
@@ -37,6 +39,7 @@ from app.models import (
 )
 from app.security import get_settings
 from app.services.admin_accounts import create_account
+from app.services.application_files import remove as remove_cv
 from app.services.editorial_media import path_for
 
 if (
@@ -65,6 +68,7 @@ if len(sys.argv) > 1:
         sys.exit("Refusing a fixture manifest with several prefixes")
     marker = prefixes.pop()
     removed_media = []
+    removed_cvs = []
     captured = []
     with Session(get_engine()) as session, session.begin():
         users = list(session.scalars(select(AdminUser.id).where(AdminUser.username.in_(names))))
@@ -86,6 +90,28 @@ if len(sys.argv) > 1:
             delete(Publication).where(Publication.id.in_(created("publication_created")))
         )
         session.execute(delete(JobOffer).where(JobOffer.id.in_(created("job_offer_created"))))
+        candidate_emails = [f"{name}@example.com" for name in names]
+        removed_cvs = list(
+            session.scalars(
+                delete(JobApplication)
+                .where(JobApplication.email.in_(candidate_emails))
+                .returning(JobApplication.cv_key)
+            )
+        )
+        saved = next(
+            (entry["careerSettings"] for entry in fixtures.values() if "careerSettings" in entry),
+            None,
+        )
+        last_setting_actor = session.scalar(
+            select(AdminAuditEvent.actor_id)
+            .where(AdminAuditEvent.action == "career_settings_saved")
+            .order_by(AdminAuditEvent.created_at.desc(), AdminAuditEvent.id.desc())
+            .limit(1)
+        )
+        if saved and last_setting_actor in users:
+            settings = session.get(CareerSettings, 1, with_for_update=True)
+            settings.spontaneous_enabled = saved["enabled"]
+            settings.revision = saved["revision"]
         # Test campaigns also exist only through these accounts; test subscribers carry the marker.
         campaigns = created("newsletter_campaign_created")
         subscribers = list(
@@ -151,6 +177,8 @@ if len(sys.argv) > 1:
         session.execute(delete(AdminLoginBucket).where(AdminLoginBucket.key.in_(bucket_keys)))
     for media_id in removed_media:
         path_for(media_id).unlink(missing_ok=True)
+    for key in removed_cvs:
+        remove_cv(key)
     if capture := os.environ.get("MAIL_CAPTURE_DIR"):
         for outbox_id in captured:
             for path in Path(capture).glob(f"*-{outbox_id}.eml"):
@@ -164,13 +192,19 @@ if len(sys.argv) > 1:
             )
             if str(message.get("To", "")).lower() in recipients:
                 path.unlink(missing_ok=True)
-    print("Temporary administrator accounts and editorial and newsletter test content removed")
+    print("Temporary accounts, content and application documents removed")
 else:
     fixtures = {}
     prefix = "e2e_" + secrets.token_hex(8)
     network = secrets.randbelow(65536)
     # One outer transaction prevents abandoned accounts if preparation fails partway through.
     with get_engine().begin() as connection:
+        with Session(connection, join_transaction_mode="create_savepoint") as session:
+            settings = session.get(CareerSettings, 1)
+            career_settings = {
+                "enabled": settings.spontaneous_enabled,
+                "revision": settings.revision,
+            }
         for project in ["chromium", "firefox", "webkit"]:
             for locale in ["fr", "en"]:
                 for suffix, role in [
@@ -199,6 +233,8 @@ else:
                             f"198.18.{network // 256}.{(network + len(fixtures)) % 254 + 1}"
                         ),
                     }
+                    if suffix == "_offers_admin":
+                        entry["careerSettings"] = career_settings
                     if suffix == "_contacts":
                         inquiry_id = uuid4()
                         with (

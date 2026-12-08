@@ -207,7 +207,19 @@ Les textes français suivants sont fournis et approuvés par le responsable. Les
 | Vous souhaitez rejoindre DOELYS et aucune offre ne correspond à votre profil ? Adressez-nous votre candidature spontanée. | Would you like to join DOELYS, but none of our openings match your profile? Send us an unsolicited application. |
 | Soumettre ma candidature. | Submit my application. |
 
-La section de candidature spontanée et son bouton ne sont pas affichés dans le lot 5.1 : le parcours de candidature n’est pas encore livré. Aucun texte d’offre, métier ou employeur fictif n’est injecté dans les données publiques.
+La section de candidature spontanée et son bouton sont affichés uniquement lorsque le réglage correspondant est activé dans l’administration. Aucun texte d’offre, métier ou employeur fictif n’est injecté dans les données publiques.
+
+### Candidatures — lot 5.2
+
+Le formulaire commun et les messages FR/EN sont centralisés dans `frontend/content/applications-fr.ts` et `applications-en.ts`. Nouveaux textes proposés pour validation locale ; ils complètent les textes Carrières approuvés sans les réécrire. « Postuler » / « Apply » ouvre une candidature ciblée ; « Soumettre ma candidature. » / « Submit my application. » conserve le texte approuvé pour le spontané activé.
+
+Champs obligatoires : Prénom / First name, Nom / Last name, Adresse e-mail / Email address, CV / CV et prise de connaissance des règles de confidentialité. Champs facultatifs : Téléphone / Phone number, Lettre de motivation / Cover letter (texte libre), Profil LinkedIn / LinkedIn profile, Portfolio ou GitHub / Portfolio or GitHub et, pour le spontané, Poste ou domaine recherché / Preferred role or field.
+
+Confirmation : « Votre candidature a bien été reçue. Merci de l’intérêt que vous portez à DOELYS. » / « Your application has been received. Thank you for your interest in DOELYS. » Cette confirmation signifie qu’un dossier a été enregistré ; elle ne promet ni e-mail ni suite de recrutement.
+
+Après réception, le formulaire et son introduction cèdent la place à cette confirmation. Le dépôt de CV propose une sélection native accessible, le glisser-déposer avec scripts, le nom et la taille du fichier, son remplacement et son retrait. Les nouveaux libellés FR/EN sont centralisés dans le groupe `upload` des mêmes dictionnaires ; les textes déjà validés et les contrôles PDF restent inchangés.
+
+La notice intégrée précise la finalité de réception/examen, l’accès limité aux personnes autorisées, les champs nécessaires et le recours à Contact pour l’accès, la rectification et l’effacement. Le candidat confirme sa prise de connaissance, sans case précochée. Version de référence `applications-2026-12-08`. Base juridique, coordonnées, durées et sauvegardes restent à valider avant ouverture publique ; le formulaire n’ajoute aucun consentement commercial ni accord à une CVthèque.
 
 ### Autres interfaces
 

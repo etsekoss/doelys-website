@@ -16,6 +16,6 @@ export type JobPage = { items: JobSummary[]; total: number; page: number; page_s
 export type PublicJob = JobDraft & { id: string; locale: Locale; published_at: string | null; translations: Partial<Record<Locale, string>> };
 export type PublicJobCard = Pick<JobDraft, "title" | "slug" | "location" | "contract" | "domain"> & { id: string };
 export type PublicJobPage = { items: PublicJobCard[]; total: number; page: number; page_size: number };
-export type CareerConfig = { revision: number; spontaneous_enabled: boolean; applications_available: false };
+export type CareerConfig = { revision: number; spontaneous_enabled: boolean; applications_available: boolean };
 export const emptyJob = (): JobDraft => ({ title: "", slug: "", location: "", contract: "", domain: "", description: [], missions: [], skills: [] });
 export const careersPath = (locale: Locale, slug?: string) => `/${locale}/${locale === "fr" ? "carrieres" : "careers"}${slug ? `/${encodeURIComponent(slug)}` : ""}`;

@@ -34,6 +34,15 @@ class EditorialSettings(Settings):
     editorial_media_dir: Path = Path("/var/lib/doelys/editorial")
 
 
+class ApplicationSettings(Settings):
+    application_storage_dir: Path = Path("/var/lib/doelys/applications")
+    applications_per_hour: int = Field(default=5, ge=1, le=100)
+    applications_global_per_hour: int = Field(default=120, ge=1, le=10000)
+    clamav_host: str = "clamav"
+    clamav_port: int = Field(default=3310, ge=1, le=65535)
+    clamav_timeout_seconds: int = Field(default=15, ge=1, le=60)
+
+
 class SiteSettings(Settings):
     """Public address of the site, used in email links. The API and the worker both need it."""
 

@@ -241,11 +241,11 @@ def test_security_and_spontaneous_application_gate(client, admin, offer, engine)
         headers=admin,
         json={"expected_revision": config["revision"], "spontaneous_enabled": True},
     )
-    assert response.status_code == 409 and response.json()["code"] == "applications_unavailable"
+    assert response.status_code == 200 and response.json()["spontaneous_enabled"] is True
     with Session(engine) as session, session.begin():
         session.get(CareerSettings, 1).spontaneous_enabled = True
-    assert client.get(f"{PUBLIC}/settings").json()["spontaneous_enabled"] is False
-    assert client.get(f"{PUBLIC}/settings").json()["applications_available"] is False
+    assert client.get(f"{PUBLIC}/settings").json()["spontaneous_enabled"] is True
+    assert client.get(f"{PUBLIC}/settings").json()["applications_available"] is True
     assert (
         client.post(
             f"{ADMIN}/offers/{offer['id']}/archive",

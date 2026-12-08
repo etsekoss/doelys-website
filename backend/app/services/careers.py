@@ -413,11 +413,10 @@ def configuration(
                 raise CareerError(403)
             if settings.revision != data.expected_revision:
                 raise CareerError(409)
-            if data.spontaneous_enabled:
-                raise CareerError(409, "applications_unavailable")
-            if settings.spontaneous_enabled:
-                settings.spontaneous_enabled = False
+            if settings.spontaneous_enabled != data.spontaneous_enabled:
+                settings.spontaneous_enabled = data.spontaneous_enabled
                 settings.revision += 1
                 audit(session, current, "career_settings_saved", None)
-        # The capability is deliberately unavailable in lot 5.1, even after direct DB changes.
-        return CareerConfig(revision=settings.revision, spontaneous_enabled=False)
+        return CareerConfig(
+            revision=settings.revision, spontaneous_enabled=settings.spontaneous_enabled
+        )

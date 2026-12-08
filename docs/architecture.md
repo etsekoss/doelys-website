@@ -197,7 +197,31 @@ Contrat : `/v1/admin/careers/offers` (liste/recherche/filtres et création), `/o
 
 Enregistrer un brouillon ne modifie pas le public. Publier une langue exige l’approbation de cette version et tous les champs ainsi que les trois sections renseignés. Clôturer ou archiver retire toutes les versions du public, sans perdre les brouillons ; restaurer une archive revient au brouillon. Une nouvelle publication explicite peut rouvrir une offre clôturée. Les lectures serveur `/v1/careers/{locale}/offers`, `/offers/{slug}` et `/v1/careers/sitemap` exposent seulement les copies publiées d’offres ouvertes ; les anciennes adresses et offres retirées répondent 404. Aperçus, brouillons et administration restent authentifiés, sans cache et hors indexation.
 
-`GET/PUT /v1/admin/careers/settings` prépare le réglage de candidature spontanée, désactivé par défaut. Son activation est refusée tant que la capacité de candidature n’est pas livrée ; la réponse publique `/v1/careers/settings` reste désactivée. Aucun formulaire, bouton actif de candidature, fichier CV, candidat, notification ou service antivirus n’est ajouté dans ce lot. Les pages FR/EN et le sitemap sont actualisés sans reconstruction ; aucune donnée structurée `JobPosting` n’est émise avant qu’un parcours de candidature utilisable soit disponible.
+`GET/PUT /v1/admin/careers/settings` gère le réglage de candidature spontanée, désactivé par défaut. Son activation devient disponible avec le formulaire du lot 5.2. Les pages FR/EN et le sitemap sont actualisés sans reconstruction ; les données structurées `JobPosting` restent à traiter séparément.
+
+## Réception des candidatures — lot 5.2
+
+La migration additive `0011` crée `job_applications` et `application_attempts`. Chaque candidature conserve langue, champs du formulaire, statut initial `received`, type ciblé/spontané, version et date de prise de connaissance de la notice, ainsi qu’une clé UUID de CV indépendante et son empreinte/taille. Une candidature ciblée conserve l’identité et le titre de l’offre reçue ; supprimer ensuite l’offre met seulement sa clé étrangère à NULL et conserve ce contexte. Aucun e-mail, statut métier supplémentaire, tableau de bord, note ou analyse du CV n’est ajouté.
+
+Contrats : `GET /v1/careers/{locale}/application-target?offer_id=...`, `POST /v1/careers/applications` en multipart et `GET /v1/admin/careers/applications/{id}/cv`. Le frontend relaie la soumission par `/{locale}/applications/submit`, avec contrôle exact de l’origine et lecture bornée à 5 Mio + 64 Kio. Les limites des autres routes restent inchangées. Le backend exige toujours le jeton technique serveur ; les documents exigent aussi une session avec permission `careers` (administrateur/recruteur). Le relais privé `/{locale}/admin/offers/documents/{id}` conserve ces contrôles. Aucune URL publique ne sert les CV ; réponses de téléchargement en pièce jointe `cv.pdf`, sans cache, avec `nosniff` et `sandbox`.
+
+Le formulaire commun `/fr/candidature` / `/en/apply` fonctionne avec et sans scripts, sans compte, avec erreurs de champ et confirmation de réception. Il reste hors sitemap et indexation. La disponibilité est revérifiée au dépôt puis sous verrou après le contrôle du document : une clôture, un archivage, un retrait de traduction ou la désactivation du spontané intervenus pendant l’envoi refusent l’enregistrement. Le jeton UUID de soumission et une empreinte HMAC des données/document permettent de rejouer une soumission identique sans créer de doublon ; un contenu différent sous ce même identifiant est refusé. Un résultat dans l’URL après soumission native est uniquement un message d’interface, jamais une preuve d’enregistrement.
+
+Les tentatives sont limitées par fenêtres horaires UTC : cinq par réseau et par adresse e-mail, 120 globalement par défaut (`APPLICATIONS_PER_HOUR`, `APPLICATIONS_GLOBAL_PER_HOUR`). Les clés de compteur sont hachées par HMAC ; aucune IP brute n’est stockée et les compteurs de plus d’un jour sont nettoyés. Les tentatives invalides consomment la limite réseau ; les CV refusés consomment aussi la limite e-mail après validation du formulaire. Deux analyses simultanées au maximum par processus API et une réserve de 128 Mio libres sur le stockage bornent les dépôts ; saturation ou stockage insuffisant répondent 503 sans confirmation. Le honeypot, les bornes multipart, la taille et la validation serveur complètent cette protection. Les logs ne contiennent ni contenu du formulaire, ni nom original du fichier, ni rapport détaillé du parseur/antivirus.
+
+Le volume `application-files`, monté uniquement dans l’API, sépare `quarantine/` et `documents/` de la médiathèque. Noms UUID non prédictibles, fichiers mode 0600 et répertoires 0700. Extension, type MIME, signature et fin PDF sont vérifiés. [pypdf](https://pypi.org/project/pypdf/7.3.0/) examine strictement la structure dans un processus limité à 384 Mio et quatre secondes CPU (huit secondes murales), avec bornes sur pages, objets et données décompressées. Les documents chiffrés, pièces embarquées, formulaires, scripts/actions actives et protocoles de liens dangereux sont refusés ; aucun texte candidat n’est extrait.
+
+Le service local ClamAV utilise l’image officielle versionnée et un volume de signatures persistant. Il communique uniquement avec l’API sur le réseau `recruitment-scan`, sans port publié ni partage des CV. Le protocole [INSTREAM](https://docs.clamav.net/manual/Usage/ClamdProtocol.html) évite de transmettre le nom original. Seule une réponse explicite « OK » permet la suite ; panne, dépassement ou réponse inconnue refusent le dépôt (503), une détection répond 422. FreshClam actualise les signatures ; prévoir les ressources indiquées dans la [documentation officielle](https://docs.clamav.net/manual/Installing/Docker.html), puis surveiller service et fraîcheur des signatures avant production.
+
+Le fichier validé est déplacé atomiquement avant la transaction d’insertion ; tout échec connu retire les copies préparées. Pour les interruptions brutales, une réconciliation opérateur retire uniquement les fichiers UUID sans référence de plus de 24 heures et reprend les effacements marqués `deleting`. Aucun nettoyage automatique des candidatures ni durée de conservation n’est inventé : `erase_after` reste NULL en attendant la politique validée. Les suppressions opérateur sont reprises après interruption grâce au marquage préalable, qui bloque le téléchargement.
+
+```powershell
+docker compose exec api python -m app.application_storage cleanup
+# Seulement après décision d’effacement explicite, remplacer UUID par l’identifiant concerné :
+docker compose exec api python -m app.application_storage erase --id UUID --confirm
+```
+
+Avant production, valider la notice, la base juridique, les durées selon le devenir du dossier, les coordonnées d’exercice des droits, la gestion d’une éventuelle CVthèque, le chiffrement et la purge des sauvegardes ainsi que les destinataires autorisés. Les nouveaux textes restent des propositions pour la recette locale. La prise de connaissance obligatoire n’est ni un consentement marketing ni un accord à conserver le dossier indéfiniment.
 
 ## Exploitation locale
 
@@ -277,6 +301,8 @@ Un bloc `finally` supprime uniquement ces comptes, leurs sessions/événements, 
 ```powershell
 ./scripts/test-admin.ps1 -CleanupOnly
 ```
+
+Les candidatures de recette utilisent exclusivement les adresses exactes des comptes temporaires, suffixées par `@example.com` : leurs dossiers et CV sont supprimés au nettoyage. Le réglage spontané initial est sauvegardé dans le manifeste privé et restauré si sa dernière modification appartient encore aux comptes de cette recette, sans écraser une modification ultérieure du responsable.
 
 Le script refuse d’écraser un manifeste précédent. Les adresses synthétiques distinctes évitent de partager involontairement les compteurs réseau entre suites ; les limites API ne sont pas modifiées et les compteurs expirent normalement.
 
