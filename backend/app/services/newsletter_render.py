@@ -2,11 +2,12 @@
 
 One renderer serves the preview, the test sends and the campaign sends, so that the preview shows
 exactly what subscribers receive. Every text is escaped; no HTML written by an editor is ever kept.
+The frame (header, series, footer) comes from the editorial template of `email_templates`.
 """
 
-from dataclasses import dataclass
-from html import escape
+from datetime import timedelta
 
+from app.config import DEFAULT_REPLIES
 from app.models import Locale
 from app.schemas.editorial import (
     Code,
@@ -20,59 +21,30 @@ from app.schemas.editorial import (
     TextRun,
 )
 from app.schemas.newsletter import CampaignContent
+from app.services import email_templates
+from app.services.email_design import (
+    ACCENT,
+    BORDER,
+    FONT,
+    INK,
+    LINK_STRONG,
+    MONO,
+    MUTED,
+    NAVY,
+    PANEL,
+    SERIF,
+    Rendered,
+    attribute,
+    button,
+    escape,
+    safe_url,
+)
+from app.services.newsletter import CONFIRMATION_LIFETIME
 
-# Marine & Arctic Blue, as on the site.
-NAVY = "#071321"
-INK = "#111e2d"
-MUTED = "#4a5b6d"
-ARCTIC = "#2e90de"
-ARCTIC_DEEP = "#0f65a5"
-MIST = "#eef4fa"
-BORDER = "#d6e2ee"
-FONT = "Arial, Helvetica, sans-serif"
-MONO = "Consolas, Menlo, monospace"
-SIGNATURE = "Think higher. Build better."
-
-# Proposed texts, to be approved with the translations in docs/contenus.md.
-TEXTS = {
-    "fr": {
-        "reason": "Vous recevez cet e-mail car vous êtes inscrit à la newsletter DOELYS.",
-        "unsubscribe": "Se désabonner",
-        "test": "Envoi de test : le lien de désabonnement de cet e-mail est inactif.",
-    },
-    "en": {
-        "reason": "You are receiving this email because you subscribed to the DOELYS newsletter.",
-        "unsubscribe": "Unsubscribe",
-        "test": "Test send: the unsubscribe link of this email is inactive.",
-    },
-}
-CONFIRMATION = {
-    "fr": {
-        "subject": "Confirmez votre inscription à la newsletter DOELYS",
-        "intro": "Pour recevoir la newsletter DOELYS, confirmez votre inscription.",
-        "action": "Confirmer mon inscription",
-        "expiry": "Ce lien est valable 48 heures.",
-        "ignore": "Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail : "
-        "aucune inscription ne sera enregistrée.",
-    },
-    "en": {
-        "subject": "Confirm your subscription to the DOELYS newsletter",
-        "intro": "To receive the DOELYS newsletter, please confirm your subscription.",
-        "action": "Confirm my subscription",
-        "expiry": "This link is valid for 48 hours.",
-        "ignore": "If you did not request this, ignore this email: "
-        "no subscription will be recorded.",
-    },
-}
 UNSUBSCRIBE_PATHS = {"fr": "desabonnement", "en": "unsubscribe"}
+IMAGE_WIDTH = 532
 
-
-@dataclass(frozen=True)
-class Rendered:
-    subject: str
-    preheader: str
-    html: str
-    text: str
+__all__ = ["UNSUBSCRIBE_PATHS", "Rendered", "render_campaign", "render_confirmation"]
 
 
 def page_url(site_url: str, locale: Locale, page: str, token: str) -> str:
@@ -100,8 +72,8 @@ def absolute(url: str, site_url: str) -> str:
     return f"{site_url}{url}" if url.startswith("/") else url
 
 
-def attribute(value: str) -> str:
-    return escape(value, quote=True)
+def href(url: str, site_url: str) -> str:
+    return attribute(safe_url(absolute(url, site_url)))
 
 
 def runs_html(runs: list[TextRun], site_url: str) -> str:
@@ -110,7 +82,7 @@ def runs_html(runs: list[TextRun], site_url: str) -> str:
         html = escape(run.text).replace("\n", "<br>")
         if run.code:
             html = (
-                f'<code style="font-family:{MONO};font-size:14px;background:{MIST};'
+                f'<code style="font-family:{MONO};font-size:14px;background:{PANEL};'
                 f'padding:1px 4px;border-radius:3px">{html}</code>'
             )
         if run.bold:
@@ -119,8 +91,8 @@ def runs_html(runs: list[TextRun], site_url: str) -> str:
             html = f"<em>{html}</em>"
         if run.href:
             html = (
-                f'<a href="{attribute(absolute(run.href, site_url))}" '
-                f'style="color:{ARCTIC_DEEP};text-decoration:underline">{html}</a>'
+                f'<a href="{href(run.href, site_url)}" '
+                f'style="color:{LINK_STRONG};text-decoration:underline">{html}</a>'
             )
         parts.append(html)
     return "".join(parts)
@@ -134,19 +106,30 @@ def runs_text(runs: list[TextRun], site_url: str) -> str:
     return "".join(parts)
 
 
-TEXT_STYLE = f"font-family:{FONT};font-size:16px;line-height:1.6;color:{INK}"
+TEXT_STYLE = f"font-family:{FONT};font-size:15px;line-height:23px;color:{INK}"
 PARAGRAPH = f"margin:0 0 16px;{TEXT_STYLE}"
 
 
-def block_html(block: object, locale: Locale, site_url: str, media: str) -> str:
+def block_html(
+    block: object, locale: Locale, site_url: str, media: str, first: bool = False
+) -> str:
+    """`first` removes the top margin of a heading that opens the email, under the series."""
     match block:
         case Paragraph():
             return f'<p style="{PARAGRAPH}">{runs_html(block.content, site_url)}</p>'
-        case Heading():
-            size = 22 if block.level == 2 else 18
+        case Heading() if block.level == 2:
             return (
-                f'<h{block.level} style="margin:28px 0 12px;font-family:{FONT};font-size:{size}px;'
-                f'line-height:1.3;color:{NAVY}">{escape(block.text)}</h{block.level}>'
+                f'<h2 class="sub" style="margin:{0 if first else 22}px 0 13px;font-family:{SERIF};'
+                f"font-size:30px;"
+                f'line-height:36px;font-weight:normal;letter-spacing:-.5px;color:{NAVY}">'
+                f"{escape(block.text)}</h2>"
+            )
+        case Heading():
+            return (
+                f'<h{block.level} style="margin:{0 if first else 20}px 0 6px;font-family:{FONT};'
+                f"font-size:19px;"
+                f'line-height:25px;font-weight:bold;color:{NAVY}">'
+                f"{escape(block.text)}</h{block.level}>"
             )
         case ListBlock():
             tag = "ol" if block.ordered else "ul"
@@ -154,7 +137,7 @@ def block_html(block: object, locale: Locale, site_url: str, media: str) -> str:
                 f'<li style="margin:0 0 6px">{runs_html(item, site_url)}</li>'
                 for item in block.items
             )
-            return f'<{tag} style="margin:0 0 16px;padding-left:24px;{TEXT_STYLE}">{items}</{tag}>'
+            return f'<{tag} style="margin:0 0 16px;padding-left:22px;{TEXT_STYLE}">{items}</{tag}>'
         case Quote():
             attribution = (
                 f'<br><span style="color:{MUTED};font-size:14px">'
@@ -164,13 +147,15 @@ def block_html(block: object, locale: Locale, site_url: str, media: str) -> str:
             )
             return (
                 f'<blockquote style="margin:0 0 16px;padding:4px 0 4px 16px;'
-                f'border-left:3px solid {ARCTIC};{TEXT_STYLE}">'
+                f'border-left:3px solid {ACCENT};{TEXT_STYLE}">'
                 f"{runs_html(block.content, site_url)}{attribution}</blockquote>"
             )
         case Link():
+            # A link on its own line is a call to action, as in the editorial design.
+            label = block.text.rstrip(" →")
             return (
-                f'<p style="{PARAGRAPH}"><a href="{attribute(absolute(block.url, site_url))}" '
-                f'style="color:{ARCTIC_DEEP};text-decoration:underline">{escape(block.text)}</a></p>'
+                f'<div style="margin:4px 0 20px">'
+                f"{button(absolute(block.url, site_url), label, '12px 18px', radius=False)}</div>"
             )
         case ImageBlock():
             caption = (
@@ -181,8 +166,9 @@ def block_html(block: object, locale: Locale, site_url: str, media: str) -> str:
             )
             return (
                 f'<p style="margin:0 0 20px"><img src="{attribute(f"{media}/{block.media_id}")}" '
-                f'alt="{attribute(block.alt)}" width="552" '
-                f'style="display:block;width:100%;max-width:552px;height:auto;border:0">{caption}</p>'
+                f'alt="{attribute(block.alt)}" width="{IMAGE_WIDTH}" '
+                f'style="display:block;width:100%;max-width:{IMAGE_WIDTH}px;height:auto;border:0">'
+                f"{caption}</p>"
             )
         case Code():
             return (
@@ -199,7 +185,7 @@ def block_html(block: object, locale: Locale, site_url: str, media: str) -> str:
                 cells = "".join(
                     f'<{tag}{scope} style="padding:8px 10px;border:1px solid {BORDER};'
                     f"text-align:left;vertical-align:top;font-family:{FONT};font-size:14px;"
-                    f'color:{INK}{";background:" + MIST if header else ""}">'
+                    f'color:{INK}{";background:" + PANEL if header else ""}">'
                     f"{runs_html(cell, site_url)}</{tag}>"
                     for cell in row
                 )
@@ -244,99 +230,37 @@ def block_text(block: object, locale: Locale, site_url: str) -> str:
     return ""
 
 
-def layout(locale: Locale, preheader: str, body: str, footer: str) -> str:
-    hidden = (
-        f'<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">'
-        f"{escape(preheader)}</div>"
-        if preheader
-        else ""
-    )
-    return (
-        f'<!DOCTYPE html><html lang="{locale}"><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<meta name="color-scheme" content="light"><title>DOELYS</title></head>'
-        f'<body style="margin:0;padding:0;background:{MIST}">{hidden}<main>'
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        f'style="background:{MIST}">'
-        '<tr><td align="center" style="padding:24px 12px">'
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        'style="max-width:600px;background:#ffffff;border-radius:6px">'
-        f'<tr><td style="padding:22px 24px;background:{NAVY};border-radius:6px 6px 0 0">'
-        f'<h1 style="margin:0;font-family:{FONT};font-size:20px;font-weight:bold;'
-        'letter-spacing:2px;color:#ffffff">DOELYS</h1></td></tr>'
-        f'<tr><td style="padding:28px 24px 12px">{body}</td></tr>'
-        f'<tr><td style="padding:18px 24px 24px;border-top:1px solid {BORDER}">{footer}</td></tr>'
-        "</table></td></tr></table></main></body></html>"
-    )
-
-
-def footer_html(locale: Locale, unsubscribe: str | None) -> str:
-    texts = TEXTS[locale]
-    link = (
-        f'<a href="{attribute(unsubscribe)}" style="color:{ARCTIC_DEEP}">{texts["unsubscribe"]}</a>'
-        if unsubscribe
-        else f'<span style="color:{MUTED}">{texts["test"]}</span>'
-    )
-    small = f"margin:0 0 6px;font-family:{FONT};font-size:13px;line-height:1.5;color:{MUTED}"
-    return (
-        f'<p style="{small}"><strong style="color:{NAVY}">DOELYS</strong> · {SIGNATURE}</p>'
-        f'<p style="{small}">{escape(texts["reason"])}</p><p style="{small}">{link}</p>'
-    )
-
-
-def colon(locale: Locale) -> str:
-    return " :" if locale == "fr" else ":"
-
-
 def render_campaign(
     content: CampaignContent,
     locale: Locale,
     site_url: str,
     unsubscribe: str | None,
     media: str | None = None,
+    contact: str = DEFAULT_REPLIES["contact"],
 ) -> Rendered:
     """Render a campaign version. Without an unsubscribe link, the footer marks a test send.
 
     Images point to the public newsletter address, or to `media` for the back-office preview.
     """
     prefix = media or media_prefix(site_url, locale)
-    body = "".join(block_html(block, locale, site_url, prefix) for block in content.blocks)
-    texts = TEXTS[locale]
-    text_blocks = [block_text(block, locale, site_url) for block in content.blocks]
-    footer_text = f"DOELYS · {SIGNATURE}\n{texts['reason']}\n" + (
-        f"{texts['unsubscribe']}{colon(locale)} {unsubscribe}" if unsubscribe else texts["test"]
+    body = "".join(
+        block_html(block, locale, site_url, prefix, first=index == 0)
+        for index, block in enumerate(content.blocks)
     )
-    text = "\n\n".join([*filter(None, text_blocks), "--", footer_text]) + "\n"
-    return Rendered(
-        subject=content.subject,
-        preheader=content.preheader,
-        html=layout(locale, content.preheader, body, footer_html(locale, unsubscribe)),
-        text=text,
+    text = "\n\n".join(
+        filter(None, (block_text(block, locale, site_url) for block in content.blocks))
+    )
+    return email_templates.newsletter(
+        locale, content.subject, content.preheader, body, text, site_url, unsubscribe, contact
     )
 
 
-def render_confirmation(locale: Locale, url: str) -> Rendered:
-    texts = CONFIRMATION[locale]
-    button = (
-        f'<p style="margin:8px 0 20px"><a href="{attribute(url)}" style="display:inline-block;'
-        f"padding:12px 20px;background:{ARCTIC_DEEP};color:#ffffff;font-family:{FONT};"
-        f'font-size:15px;font-weight:bold;text-decoration:none;border-radius:4px">'
-        f"{escape(texts['action'])}</a></p>"
-    )
-    body = (
-        f'<p style="{PARAGRAPH}">{escape(texts["intro"])}</p>{button}'
-        f'<p style="{PARAGRAPH}">{escape(texts["expiry"])}</p>'
-        f'<p style="{PARAGRAPH}">{escape(texts["ignore"])}</p>'
-    )
-    small = f"margin:0;font-family:{FONT};font-size:13px;color:{MUTED}"
-    footer = f'<p style="{small}"><strong style="color:{NAVY}">DOELYS</strong> · {SIGNATURE}</p>'
-    text = (
-        f"{texts['intro']}\n\n{texts['action']}{colon(locale)} {url}\n\n{texts['expiry']}\n\n"
-        f"{texts['ignore']}\n\n--\nDOELYS · {SIGNATURE}\n"
-    )
-    return Rendered(
-        subject=texts["subject"],
-        preheader="",
-        html=layout(locale, "", body, footer),
-        text=text,
-    )
+def render_confirmation(
+    locale: Locale,
+    url: str,
+    lifetime: timedelta = CONFIRMATION_LIFETIME,
+    contact: str = DEFAULT_REPLIES["contact"],
+) -> Rendered:
+    """Double opt-in email; the stated validity is the real lifetime of the link."""
+    hours = int(lifetime.total_seconds() // 3600)
+    return email_templates.subscription_confirmation(locale, url, hours, contact)

@@ -57,7 +57,7 @@ Les règles détaillées des modules futurs, dont les PDF de 5 Mo au maximum, so
 | `content/` | Dictionnaires publics, institutionnels et administratifs de même structure FR/EN |
 | `components/` | Interface publique et administrative ; animations dans `scenes/` |
 | `app/globals.css`, `app/styles/` | Jetons Marine & Arctic Blue et styles par partie d’interface |
-| `images/` | Trois photos décoratives approuvées, optimisées avec `next/image` |
+| `images/` | Trois photos décoratives approuvées, optimisées avec `next/image`, et l’image de partage provisoire |
 | `lib/` | Accès API exclusivement serveur, sécurité, navigation et animations |
 | `proxy.ts` | Choix initial de la langue |
 | `e2e/` | Parcours navigateur et contrôles d’accessibilité |
@@ -165,7 +165,7 @@ La page `/{fr,en}/admin/publications/{id}` charge les données côté serveur pu
 
 Les pages publiques n’appellent que `/v1/editorial` depuis le serveur Next.js. Le texte des blocs est rendu par React sans HTML interprété ni `dangerouslySetInnerHTML` ; un lien n’est produit que pour une adresse HTTP(S) ou un chemin local, même si une valeur stockée échappait à la validation, et un lien externe porte `rel="noopener noreferrer"`. La coloration du code ne garde que les classes `hljs-*` de l’arbre lowlight, rendues en `<span>`. Tableaux et blocs de code défilent dans une région focalisable. Les images éditoriales ne passent pas par l’optimiseur `next/image`, dont le cache conserverait une image après son retrait.
 
-Chaque article déclare son canonical, les `hreflang` des seules traductions publiées (avec `x-default` vers le français s’il existe), les métadonnées Open Graph de type article et des données structurées `Article` dont le caractère `<` est échappé ; l’auteur y est une `Person` ou une `Organization` selon son type. Les recherches, filtres et pages suivantes restent accessibles mais portent `noindex, follow`. Sans traduction publiée, le lien de langue mène à la liste de l’autre langue avec `?translation=missing`, qui affiche une indication.
+Chaque article déclare son canonical, les `hreflang` des seules traductions publiées (avec `x-default` vers le français s’il existe, sinon vers la seule version publiée), les métadonnées Open Graph de type article et des données structurées `Article` et `BreadcrumbList` dont le caractère `<` est échappé ; l’auteur y est une `Person` ou une `Organization` selon son type (voir [référencement](#référencement-partage-et-accessibilité--lot-75)). Les recherches, filtres et pages suivantes restent accessibles mais portent `noindex, follow`. Sans traduction publiée, le lien de langue mène à la liste de l’autre langue avec `?translation=missing`, qui affiche une indication.
 
 Le sitemap ajoute les traductions publiées lues dans `GET /v1/editorial/sitemap` (identifiant, langue, adresse et date de l’instantané, 10 000 entrées au maximum), regroupées par identité pour leurs alternatives linguistiques. Si l’API est indisponible, il conserve les pages fixes. Brouillons, prévisualisations, médias et administration n’y figurent jamais.
 
@@ -199,7 +199,7 @@ Contrat : `/v1/admin/careers/offers` (liste/recherche/filtres et création), `/o
 
 Enregistrer un brouillon ne modifie pas le public. Publier une langue exige l’approbation de cette version et tous les champs ainsi que les trois sections renseignés. Clôturer ou archiver retire toutes les versions du public, sans perdre les brouillons ; restaurer une archive revient au brouillon. Une nouvelle publication explicite peut rouvrir une offre clôturée. Les lectures serveur `/v1/careers/{locale}/offers`, `/offers/{slug}` et `/v1/careers/sitemap` exposent seulement les copies publiées d’offres ouvertes ; les anciennes adresses et offres retirées répondent 404. Aperçus, brouillons et administration restent authentifiés, sans cache et hors indexation.
 
-`GET/PUT /v1/admin/careers/settings` gère le réglage de candidature spontanée, désactivé par défaut. Son activation devient disponible avec le formulaire du lot 5.2. Les pages FR/EN et le sitemap sont actualisés sans reconstruction ; les données structurées `JobPosting` restent à traiter séparément.
+`GET/PUT /v1/admin/careers/settings` gère le réglage de candidature spontanée, désactivé par défaut. Son activation devient disponible avec le formulaire du lot 5.2. Les pages FR/EN et le sitemap sont actualisés sans reconstruction. Une offre publiée ne déclare qu’un `BreadcrumbList` : `JobPosting` attend des données que le modèle ne contient pas encore (voir [référencement](#référencement-partage-et-accessibilité--lot-75)).
 
 ## Réception des candidatures — lot 5.2
 
@@ -233,7 +233,7 @@ Les interfaces `/{locale}/admin/applications` et `/{locale}/admin/applications/{
 
 Recherche par prénom, nom, nom complet ou e-mail, filtres par offre d’origine, type et statut, pagination de 20 résultats. Les compteurs respectent recherche/offre/type avant le filtre de statut. Les réponses privées ne contiennent ni clé de stockage, ni empreinte du CV, ni empreinte de soumission. Les notes sont du texte libre borné à 4 000 caractères, affiché échappé ; elles restent réservées aux personnes autorisées. Statuts et ajouts de notes verrouillent le dossier et vérifient sa révision ; une modification concurrente répond 409. L’historique conserve ancien/nouveau statut, auteur et date, sans copie des notes dans l’audit général. Les journaux d’accès API retirent les paramètres des URL ; les journaux Next.js de développement excluent les requêtes à paramètres et les routes administratives, pour éviter de conserver les recherches personnelles.
 
-La réception valide insère dossier, événement initial et deux messages d’outbox dans une seule transaction. Une contrainte unique `(application_id, kind)` et le rejeu de soumission évitent la création de notifications en double. Les changements de statut et notes ne mettent aucun message en file. Le worker existant traite `application_acknowledgement` dans la langue reçue et `application_notification` avec lien vers la fiche protégée. Il n’envoie ni contenu candidat dans la notification interne, ni CV en pièce jointe. `RECRUITMENT_NOTIFICATION_EMAIL` configure le destinataire et le Reply-To ; vide, il reprend `NOTIFICATION_EMAIL`. `EMAIL_BACKEND=log` et les captures privées locales restent en place. Les reprises et clés d’idempotence sont celles de l’outbox existante ; une acceptation fournisseur n’est pas une preuve de remise. Les erreurs fournisseur des messages de candidature ne conservent que la classe d’exception, sans données personnelles.
+La réception valide insère dossier, événement initial et deux messages d’outbox dans une seule transaction. Une contrainte unique `(application_id, kind)` et le rejeu de soumission évitent la création de notifications en double. Les changements de statut et notes ne mettent aucun message en file. Le worker existant traite `application_acknowledgement` dans la langue reçue et `application_notification` avec lien vers la fiche protégée. Il n’envoie ni contenu candidat dans la notification interne, ni CV en pièce jointe. `RECRUITMENT_NOTIFICATION_EMAIL` configure le destinataire de la notification ; vide, il reprend `NOTIFICATION_EMAIL`. Depuis le lot 7.6.1, les réponses vont à `EMAIL_REPLY_TO_RECRUITMENT` (voir [Modèles d’e-mails](#modèles-de-mails--lot-761)). `EMAIL_BACKEND=log` et les captures privées locales restent en place. Les reprises et clés d’idempotence sont celles de l’outbox existante ; une acceptation fournisseur n’est pas une preuve de remise. Les erreurs fournisseur des messages de candidature ne conservent que la classe d’exception, sans données personnelles.
 
 L’effacement administratif exige confirmation explicite et révision courante. Il réutilise le marquage `deleting`, qui bloque le CV et les modifications avant suppression du fichier, puis du dossier, de ses notes et de son historique. Les lignes d’outbox conservées sont supprimées dès le marquage. Le verrouillage suit l’ordre outbox puis dossier, comme le worker : un envoi déjà commencé peut se terminer avant le marquage, mais aucun nouvel envoi ne démarre ensuite. Un e-mail déjà transmis ne peut pas être rappelé. En cas d’échec du stockage, la réponse `erasure_pending` invite l’administrateur à reprendre l’effacement ; la réconciliation opérateur existante peut aussi le terminer. Le statut `rejected` ouvre une clôture individuelle ; une réouverture efface son ancrage. La règle des douze mois et sa condition de justification sont décrites dans le cycle de vie ci-dessous.
 
@@ -363,6 +363,166 @@ Restent à fournir/valider : dénomination juridique et adresse du responsable, 
 
 La CSP bloque objets, changement de base et encadrement, mais autorise encore les scripts en ligne ; aucune XSS exploitable n’en découle à elle seule. Une [CSP par nonce](https://nextjs.org/docs/app/guides/content-security-policy) impliquerait de revoir le rendu statique/dynamique et demande validation. HSTS doit être défini avec la terminaison HTTPS et le domaine réel ; `Permissions-Policy` et les restrictions de conteneur (`no-new-privileges`, capacités, système de fichiers et ressources) restent des durcissements à décider avec l’hébergement. Les avis applicatifs npm/Python ne couvrent pas les paquets système des futures images de production.
 
+## Référencement, partage et accessibilité — lot 7.5
+
+### Origine et indexation par environnement
+
+`SITE_URL` fixe l’origine des canonicals, `hreflang`, Open Graph, sitemap et données structurées. Elle sert aussi aux contrôles d’origine et aux cookies : sa valeur par défaut reste locale. Les pages prérendues (accueil, contact, pages légales), `robots.txt` et les en-têtes HTTP lisent les variables à la compilation. Le build public reçoit donc `SITE_URL=https://www.doelys.com` et `SITE_INDEXING_ENABLED=true`.
+
+Sans cette dernière valeur (développement, tests, préproduction), aucun contenu n’est indexable :
+- toutes les réponses portent `X-Robots-Tag: noindex, nofollow` et les pages la balise équivalente ;
+- `robots.txt` n’annonce pas de sitemap mais n’interdit pas l’exploration, afin que la directive puisse être lue.
+
+La pile de test navigateur active l’indexation sur son réseau interne pour vérifier les directives publiques. Ce réglage n’est pas un contrôle d’accès : l’administration reste authentifiée, `noindex` et exclue de l’exploration par `robots.txt`.
+
+### Pages indexables et versions linguistiques
+
+| Pages | Versions déclarées | `x-default` |
+|---|---|---|
+| Accueil `/fr`, `/en` | FR et EN | `/`, qui redirige (307, `Vary: Accept-Language`) selon la langue du navigateur, français par défaut |
+| Contact, Publications, Carrières, mentions légales, confidentialité | FR et EN | Version française, langue de repli du proxy |
+| Article ou offre publié | Versions publiées seulement | Version française si elle existe, sinon la seule version publiée |
+
+Ne sont pas indexés :
+- recherches, filtres et pages suivantes des listes (`noindex, follow`) ;
+- adresses à paramètres comme `?translation=missing` ou `?utm_*`, dont le canonical désigne l’adresse sans paramètre ;
+- formulaire de candidature, pages newsletter, aperçus, administration et pages 404 ;
+- brouillons, offres clôturées et contenus archivés, qui répondent 404.
+
+Le sitemap déclare les mêmes alternatives que le HTML, `x-default` compris. L’ensemble est vérifié par `frontend/tests/seo.test.mjs`, `frontend/tests/smoke.test.mjs` et les parcours navigateur.
+
+### Titres, partage et données structurées
+
+- **Titres :** l’accueil porte le titre approuvé (voir [contenus](contenus.md#métadonnées-et-partage)). Les autres pages suivent le gabarit « %s — DOELYS ».
+- **Open Graph** (`lib/metadata.ts`) : chaque page publique déclare nom du site, URL canonique, langue `fr_FR` ou `en_US`, et langue alternative seulement si la traduction existe. Next.js remplace l’objet Open Graph parent au lieu de le fusionner : chaque page passe donc par cette fonction.
+- **Image de partage :** l’image provisoire `images/doelys-share.png` (1200 × 630) reprend la marque provisoire et la signature. La couverture d’un article la remplace. La carte Twitter en est déduite.
+- **Favicon :** l’icône existante `app/icon.svg` est conservée. `/favicon.ico` répond 404 ; il sera ajouté avec le logo final.
+- **Données structurées** (`lib/structured-data.ts`) : elles ne reprennent que des faits visibles.
+  - Accueil : `WebSite` (nom du site) et `Organization` (nom, adresse du site, présentation affichée). `sameAs` n’apparaît que pour les profils configurés, donc affichés dans le footer. Ni logo, ni adresse, ni note, ni nom alternatif.
+  - Articles : `Article` et `BreadcrumbList`.
+  - Offres : `BreadcrumbList` seulement. `JobPosting` exige un lieu structuré (pays, télétravail), un type de contrat normalisé et une date de fin que le modèle des offres ne contient pas (voir [points ouverts](roadmap.md#fonctionnement-à-préciser)).
+  - Aucun `LocalBusiness` : aucune adresse ouverte au public n’est déclarée.
+
+Google décide seul de l’affichage : titre, extrait, nom du site et liens annexes peuvent différer de ces signaux.
+
+### Accessibilité et performances
+
+**Contrôles automatisés d’accessibilité :** axe s’exécute avec les critères WCAG 2.0 à 2.2 A/AA et les bonnes pratiques. `target-size`, désactivée par défaut dans axe, est demandée explicitement sur le public et sur chaque module d’administration (`frontend/e2e/admin-navigation.spec.ts`). S’y ajoutent des contrôles du clavier, du focus, des menus et dialogues, du mouvement réduit et du reflow à 320 px.
+
+**Liens dans le texte :** dans un paragraphe des pages simples, ils sont soulignés et de couleur distincte (WCAG 1.4.1).
+
+**Limites :** ces contrôles automatisés, complétés de vérifications manuelles partielles, ne valent pas déclaration de conformité. Un passage avec lecteurs d’écran (NVDA, VoiceOver) et des utilisateurs reste recommandé.
+
+**Performances :** les mesures du lot sont des données de laboratoire, prises sur un build de production local isolé (Lighthouse 13.7 et Playwright, plusieurs passages bureau/mobile). Elles ne remplacent pas les données de terrain (Core Web Vitals de Search Console, issues de CrUX). Sur mobile simulé, le LCP de l’accueil dépasse 2,5 s à cause de l’animation d’entrée validée du texte d’introduction (délai de 500 ms puis fondu), et non du réseau ou des ressources. Elle n’est pas modifiée sans décision.
+
+### Suivi après la mise en ligne
+
+Ces opérations relèvent du responsable du domaine. Le projet ne crée aucun compte, ne modifie pas le DNS et n’ajoute ni mesure d’audience ni publicité.
+
+1. **Contrôle du site public :**
+   - `https://www.doelys.com/robots.txt` annonce le sitemap, sans interdiction globale ;
+   - `/sitemap.xml` utilise l’origine HTTPS publique ;
+   - les pages publiques ne portent `noindex` ni en en-tête ni en balise ;
+   - les canonicals et `hreflang` sont en HTTPS.
+2. **Google Search Console :**
+   - créer une propriété de domaine `doelys.com` (validation DNS par le titulaire) ou de préfixe `https://www.doelys.com/` ;
+   - soumettre `https://www.doelys.com/sitemap.xml` dans « Sitemaps » ;
+   - inspecter `/fr`, `/en` et une page de chaque type (« Tester l’URL en ligne »), et ne demander l’indexation que pour les pages clés.
+3. **Bing Webmaster Tools :**
+   - ajouter le site, par import depuis Search Console ou par validation DNS ;
+   - soumettre le même sitemap et inspecter les mêmes URL.
+4. **Suivi** (chaque semaine le premier mois, puis chaque mois) :
+   - rapport d’indexation des pages : les exclusions « noindex » attendues sont les filtres, la candidature et la newsletter ; une 404 inattendue, une erreur 5xx ou une redirection en chaîne est à corriger ;
+   - rapport « Fil d’Ariane » des données structurées ;
+   - Core Web Vitals sur données de terrain, disponibles seulement avec un trafic suffisant ;
+   - impressions, clics, CTR et position moyenne par page, pays et langue.
+5. **Après toute modification de domaine, de redirection ou de structure :** resoumettre le sitemap et inspecter les URL concernées.
+
+## Modèles d’e-mails — lot 7.6.1
+
+Les neuf modèles V1 validés (maquettes HTML FR/EN) sont intégrés au rendu existant. Le transport réel relève du lot 7.6.2 : ce lot n’envoie rien, n’appelle pas Resend et ne modifie ni DNS ni configuration externe.
+
+### Organisation
+
+| Module (`backend/app/services/`) | Rôle |
+|---|---|
+| `email_design.py` | Identité : `BRAND`, devise, `SITE_DISPLAY` (toujours `https://www.doelys.com`), `SERIES` (« Perspectives », provisoire). Couleurs des maquettes, sans vert. Gabarits `letter` (correspondance), `card` (notification et abonnement) et `editorial` (newsletter), composants, échappement et `safe_url`. |
+| `email_texts.py` | Textes FR/EN des maquettes ; les textes ajoutés pour des cas absents des maquettes sont marqués « Proposed ». |
+| `email_templates.py` | Neuf fonctions pures qui renvoient objet, préheader, HTML et texte, construits à partir des mêmes données. |
+| `newsletter_render.py` | URL publiques et rendu des blocs éditoriaux. `render_campaign` et `render_confirmation` délèguent aux modèles : aperçu, tests et campagnes partagent toujours un rendu unique. |
+
+`brand_mark()` est le seul point qui affiche le logotype texte : le logo définitif s’y branchera sans toucher aux modèles. Aucun moteur de gabarits n’est ajouté : neuf modèles fixes, écrits en f-strings, avec échappement systématique.
+
+### Modèles et déclencheurs
+
+Aucun déclencheur, type d’outbox ni migration n’est ajouté. Le contenu est rendu par le worker au moment de l’envoi.
+
+| Famille | Modèle | Déclencheur | Données dynamiques |
+|---|---|---|---|
+| A | Accusé de contact | Existant : demande de contact | Nom filtré, langue |
+| A | Accusé de candidature | Existant : candidature | Prénom filtré, intitulé publié de l’offre ou variante spontanée |
+| A | Invitation à un entretien | Aucun : rendu seulement | Idem |
+| A | Candidature non retenue | Aucun : rendu seulement | Idem |
+| B | Notification de contact | Existant | Nom, type (contact ou devis), date de réception à l’heure de Paris, lien `/{locale}/admin/inquiries/{id}` |
+| B | Notification de candidature | Existant | Nom du candidat, poste (offre seulement), type, lien `/{locale}/admin/applications/{id}` |
+| C | Confirmation d’abonnement | Existant : double opt-in | Lien à usage unique ; durée tirée de `CONFIRMATION_LIFETIME` (48 heures) |
+| C | Confirmation de désabonnement | Aucun : rendu seulement | — |
+| D | Newsletter | Existant : campagnes et envois de test | Objet, préheader et blocs de la campagne ; lien de désabonnement ou mention de test ; liens Confidentialité et Publications |
+
+Les changements de statut d’une candidature n’envoient toujours rien : l’entretien et le refus ne peuvent pas partir involontairement.
+
+### Expéditeurs et réponses
+
+Les expéditeurs sont lus par le worker seulement ; les adresses de réponse le sont aussi par l’API, pour l’aperçu des campagnes. Les adresses d’envoi ne reçoivent jamais de réponses. `EMAIL_FROM` est supprimée ; une valeur vide reprend la valeur par défaut.
+
+| Canal | Variable | Défaut |
+|---|---|---|
+| Contact | `EMAIL_FROM_CONTACT` | `DOELYS <contact@notifications.doelys.com>` |
+| Recrutement | `EMAIL_FROM_RECRUITMENT` | `DOELYS <recrutement@notifications.doelys.com>` |
+| Notifications internes | `EMAIL_FROM_SYSTEM` | `DOELYS <system@notifications.doelys.com>` |
+| Abonnement | `EMAIL_FROM_SUBSCRIPTION` | `DOELYS <newsletter@notifications.doelys.com>` |
+| Newsletter | `EMAIL_FROM_NEWSLETTER` | `DOELYS <newsletter@news.doelys.com>` |
+| Réponses contact | `EMAIL_REPLY_TO_CONTACT` | `contact@doelys.com` |
+| Réponses recrutement | `EMAIL_REPLY_TO_RECRUITMENT` | `recrutement@doelys.com` |
+
+| E-mail | Canal | Reply-To |
+|---|---|---|
+| Accusé et notification de contact | Contact, puis notifications internes | Réponses contact |
+| Accusé, entretien et refus de candidature | Recrutement | Réponses recrutement |
+| Notification de candidature | Notifications internes | Réponses recrutement |
+| Confirmation d’abonnement, désabonnement, campagne et test | Abonnement ou newsletter | Réponses contact |
+
+Changement de comportement : la notification de contact n’a plus le demandeur en Reply-To, et les accusés ne renvoient plus vers `NOTIFICATION_EMAIL`. Les destinataires des notifications restent `NOTIFICATION_EMAIL` et `RECRUITMENT_NOTIFICATION_EMAIL`. `NOTIFICATION_LOCALE` (`fr` par défaut) fixe la langue des notifications internes et de leurs liens. Les signatures affichent l’adresse de réponse du canal.
+
+### Sécurité et confidentialité
+
+- **Valeurs dynamiques :** toutes sont échappées. Les liens passent par `safe_url`, qui n’accepte que `https`, `http` et `mailto`, sans espace ni caractère de contrôle ; les liens des blocs restent validés par les schémas éditoriaux.
+- **Salutation :** le nom saisi (contact) ou le prénom (candidature) n’est affiché que s’il ressemble à un nom. Après normalisation NFC : 40 caractères et quatre mots au plus, uniquement des lettres séparées par une espace, un tiret ou une apostrophe. Sinon « Bonjour, » / « Hello, ». Aucun autre texte saisi n’est repris dans un e-mail adressé au public.
+- **En-têtes :** les objets transactionnels sont fixes. `Email` refuse CR, LF et NUL dans le destinataire, le Reply-To, l’objet, l’expéditeur et les en-têtes ; les expéditeurs sont validés au chargement de la configuration.
+- **Contenu :**
+  - aucune pièce jointe, `Email` n’ayant aucun champ prévu pour en porter ;
+  - aucune image dans les e-mails transactionnels ;
+  - aucun pixel de suivi, aucune réécriture de lien, aucun JavaScript ni police distante.
+- **Notifications internes :** seulement le nom, le type, la date ou le poste, et un lien vers la fiche authentifiée. Elles ne contiennent ni adresse, ni téléphone, ni message, ni lettre, ni poste recherché, ni CV.
+- **Jetons et conservation :** inchangés. Les liens restent à usage unique et le secret est effacé après acceptation ; rien de nouveau n’est stocké.
+
+### Compatibilité et limites
+
+Les gabarits reprennent les techniques des maquettes :
+- tableaux de présentation, styles en ligne, blocs conditionnels pour Outlook et boutons à cellule pleine ;
+- polices système Arial et Georgia ;
+- préheader caché et déclaration `color-scheme: light` ;
+- media queries à 480, 620 et 640 px, reprises des maquettes ;
+- repère `<main>` et, dans la newsletter, la rubrique en titre de premier niveau, pour les technologies d’assistance. Axe contrôle l’aperçu dans les tests navigateur.
+
+Les tests vérifient la structure HTML, l’échappement, les liens et les versions texte. Les exemples ont été contrôlés dans Chromium à 760 et 375 px, sans débordement horizontal.
+
+Un navigateur ne remplace pas un client de messagerie : Gmail, Outlook, Apple Mail, Thunderbird, les applications mobiles et le mode sombre n’ont pas été testés. Certains clients ignorent les media queries ou recolorent les e-mails malgré `color-scheme`. Ces vérifications exigent des envois réels, prévus au lot 7.6.2.
+
+### Exemples pour la recette
+
+`backend/tests/email_samples.py` écrit chaque modèle en FR et EN, avec des variantes (candidature spontanée, nom refusé, valeurs longues et caractères spéciaux). Chaque exemple est produit en HTML, en texte et en `.eml` au format de la capture locale. Le script n’utilise que des données fictives et des domaines réservés, sans base, réseau ni transport. Commande : README [backend](../backend/README.md#review-the-email-templates). La sortie doit rester dans un répertoire ignoré, par exemple `.cache/`.
+
 ## Conventions de maintenance
 
 Les routes FastAPI adaptent HTTP et la validation ; les services portent les permissions, transactions et règles métier ; les modèles et migrations décrivent la persistance. Next.js garde ses relais API exclusivement côté serveur, les contrôles d’origine/CSRF et les vues FR/EN. Le worker reste un processus distinct qui traite l’outbox écrite avec les dossiers métier. Ne pas introduire de couche repository, framework de tâches ou client API généré sans besoin concret.
@@ -491,7 +651,7 @@ Retirer ces contournements seulement après vérification d’une version corrig
 
 Les abonnés sont dans `/{fr,en}/admin/newsletter`, avec recherche, filtres, preuve de consentement et désabonnement. Les campagnes se rédigent dans `/{fr,en}/admin/newsletter/campaigns` : choisir les langues, vérifier l’aperçu, demander un test, puis confirmer l’envoi immédiat ou programmé. L’écran de suivi propose pause/reprise et annulation selon l’état. Le contenu programmé n’est plus modifiable ; déprogrammer avant le lancement pour revenir au brouillon.
 
-Compose active explicitement la capture locale dans le volume privé `mail-capture` du worker, uniquement avec `EMAIL_BACKEND=log` ; la configuration refuse de la combiner à Resend. Pour une recette manuelle, consulter les fichiers `.eml` depuis un terminal local, par exemple `docker compose exec worker sh -c 'ls -lt /var/lib/doelys/mail-capture'`, puis ouvrir le fichier choisi avec un lecteur e-mail local. Il contient les liens fonctionnels de confirmation/désabonnement : ne pas les publier ni les copier dans les journaux. Les fichiers sont privés (0600) ; la règle de 24 heures est appliquée par le nettoyage central seulement s’il est activé. Les tests navigateur n’utilisent pas ce volume : la pile de test a sa propre capture, lue en lecture seule par Playwright et supprimée avec elle. La règle des demandes non confirmées est de 30 jours ; les abonnements actifs sont conservés jusqu’au désabonnement. En développement, ces purges restent désactivées.
+Compose active explicitement la capture locale dans le volume privé `mail-capture` du worker, uniquement avec `EMAIL_BACKEND=log` ; la configuration refuse de la combiner à Resend. Pour une recette manuelle, consulter les fichiers `.eml` depuis un terminal local, par exemple `docker compose exec worker sh -c 'ls -lt /var/lib/doelys/mail-capture'`, puis ouvrir le fichier choisi avec un lecteur e-mail local. Chaque fichier porte l’expéditeur et le Reply-To configurés, ainsi que l’en-tête `X-Doelys-Simulated: 1` ; rien ne quitte la machine. Il contient les liens fonctionnels de confirmation/désabonnement : ne pas les publier ni les copier dans les journaux. Les fichiers sont privés (0600) ; la règle de 24 heures est appliquée par le nettoyage central seulement s’il est activé. Les tests navigateur n’utilisent pas ce volume : la pile de test a sa propre capture, lue en lecture seule par Playwright et supprimée avec elle. La règle des demandes non confirmées est de 30 jours ; les abonnements actifs sont conservés jusqu’au désabonnement. En développement, ces purges restent désactivées.
 
 Conserver `EMAIL_BACKEND=log` en développement et tests. L’outbox distingue `pending`, `sent` (accepté par le fournisseur) et `failed` après abandon des reprises automatiques. Une acceptation n’est pas une preuve de remise au destinataire.
 

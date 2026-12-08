@@ -11,13 +11,14 @@ import httpx2
 import pytest
 from pydantic import ValidationError
 
-from app.config import EmailSettings
+from app.config import DEFAULT_REPLIES, DEFAULT_SENDERS, EmailSettings
 from app.services.emails import (
     CaptureSender,
     Email,
     LogSender,
     RateLimitedError,
     ResendSender,
+    Routing,
     create_sender,
 )
 from app.services.newsletter_render import render_confirmation
@@ -201,7 +202,6 @@ def test_capture_is_only_for_simulated_sending(monkeypatch, tmp_path):
             _env_file=None,
             notification_email="team@example.com",
             email_backend="resend",
-            email_from="no-reply@example.com",
             resend_api_key="test-key",
             email_capture_dir=tmp_path,
         )
@@ -210,7 +210,94 @@ def test_capture_is_only_for_simulated_sending(monkeypatch, tmp_path):
 def test_confirmation_email_holds_the_link_in_both_formats():
     url = "http://localhost:3000/en/newsletter/confirmation?token=" + "t" * 43
     rendered = render_confirmation("en", url)
-    assert rendered.subject == "Confirm your subscription to the DOELYS newsletter"
+    assert rendered.subject == "Confirm your subscription"
     assert f'href="{url}"' in rendered.html
     assert f"Confirm my subscription: {url}" in rendered.text
-    assert "Confirmer mon inscription :" in render_confirmation("fr", url).text
+    # The stated validity is the real lifetime of the link.
+    assert "This link is valid for 48 hours." in rendered.text
+    assert "Confirmer mon abonnement :" in render_confirmation("fr", url).text
+
+
+def test_capture_shows_the_configured_sender_and_marks_the_simulation(tmp_path):
+    email = Email(
+        to="ada@example.com",
+        reply_to="contact@doelys.com",
+        subject="Votre demande",
+        text="Bonjour,",
+        sender=DEFAULT_SENDERS["contact"],
+    )
+    CaptureSender(tmp_path).send(email, "key-4")
+    [path] = tmp_path.glob("*.eml")
+    message = BytesParser(policy=policy.default).parsebytes(path.read_bytes())
+    assert message["From"] == "DOELYS <contact@notifications.doelys.com>"
+    assert message["Reply-To"] == "contact@doelys.com"
+    assert message["X-Doelys-Simulated"] == "1"
+
+
+def test_resend_uses_the_sender_of_each_email():
+    requests = []
+
+    def respond(request):
+        requests.append(json.loads(request.content))
+        return httpx2.Response(200, json={"id": "email-3"})
+
+    sender = ResendSender("test-key", "fallback@example.com", httpx2.MockTransport(respond))
+    sender.send(Email(**{**EMAIL.__dict__, "sender": DEFAULT_SENDERS["newsletter"]}), "key-5")
+    sender.send(EMAIL, "key-6")
+    assert [request["from"] for request in requests] == [
+        "DOELYS <newsletter@news.doelys.com>",
+        "fallback@example.com",
+    ]
+
+
+@pytest.mark.parametrize("field", ["to", "reply_to", "subject", "sender"])
+def test_header_values_cannot_contain_line_breaks(field):
+    values = {
+        "to": "ada@example.com",
+        "reply_to": "contact@doelys.com",
+        "subject": "Votre demande",
+        "text": "Bonjour,",
+        "sender": "DOELYS <contact@notifications.doelys.com>",
+    }
+    injection = "\r\nBcc: victim@example.com"
+    values[field] += injection
+    with pytest.raises(ValueError, match="single line"):
+        Email(**values)
+    with pytest.raises(ValueError, match="single line"):
+        headers = {"X-Test": "a" + injection}
+        Email(**{**values, field: "ok@example.com", "headers": headers})
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "DOELYS <contact@notifications.doelys.com>\r\nBcc: victim@example.com",
+        "DOELYS",
+        "DOELYS <not-an-address>",
+    ],
+)
+def test_sender_addresses_are_validated(value):
+    with pytest.raises(ValidationError):
+        EmailSettings(
+            _env_file=None, notification_email="team@example.com", email_from_contact=value
+        )
+
+
+def test_senders_and_reply_mailboxes_are_configurable():
+    settings = EmailSettings(
+        _env_file=None,
+        notification_email="team@example.com",
+        email_from_newsletter="Lettre DOELYS <lettre@news.example.com>",
+        email_reply_to_recruitment="jobs@example.com",
+    )
+    routing = Routing.from_settings(settings)
+    assert routing.senders == DEFAULT_SENDERS | {
+        "newsletter": "Lettre DOELYS <lettre@news.example.com>"
+    }
+    assert routing.contact_reply_to == DEFAULT_REPLIES["contact"] == "contact@doelys.com"
+    assert routing.recruitment_reply_to == "jobs@example.com"
+    assert routing.recruitment_email == "team@example.com"
+    # Sending addresses never receive replies: they belong to the sending subdomains only.
+    for sender in DEFAULT_SENDERS.values():
+        assert sender.split("@")[1].rstrip(">") in {"notifications.doelys.com", "news.doelys.com"}
+    assert set(DEFAULT_REPLIES.values()) == {"contact@doelys.com", "recrutement@doelys.com"}

@@ -13,6 +13,8 @@ Référence éditoriale consolidée. Conserver les formulations françaises appr
 | Nouvelles interfaces d’administration, contacts et états vides | Propositions FR/EN à valider dans les dictionnaires indiqués ci-dessous |
 | Noms anglais des six catégories de référence | Fournis par le responsable le 7 décembre 2026 ; adresses anglaises validées le même jour |
 | Présentation « À propos de DOELYS » | Français fourni par le responsable le 8 décembre 2026 (lot 6.5) ; anglais proposé à valider |
+| Titres de l’accueil pour l’onglet et les moteurs de recherche, FR/EN | Approuvés par le responsable (lot 7.5) ; voir [métadonnées et partage](#métadonnées-et-partage) |
+| Neuf modèles d’e-mails V1, FR/EN | Maquettes validées par le responsable (lot 7.6.1) ; textes ajoutés proposés, voir [modèles d’e-mails V1](#modèles-de-mails-v1) |
 
 La référence plus ancienne avec « Pourquoi DOELYS ? », « Ce que nous construisons », « Nos réalisations », « Notre approche » et l’expertise « Exploitation » est remplacée sur ce périmètre. La présentation « À propos de DOELYS » en trois paragraphes, fournie par le responsable le 8 décembre 2026, remplace le paragraphe précédent (« Nous abordons chaque projet… »), qui n’est reporté dans aucune autre rubrique.
 
@@ -105,14 +107,44 @@ L’accent visuel porte sur « change. » en français et « change » en anglai
 | Retour en haut de page | Back to top |
 | Visuel de marque Restovaer, produit développé par DOELYS ; ce visuel ne représente pas une capture du logiciel. | Restovaer brand visual. Restovaer is a DOELYS product; this is not a software screenshot. |
 
-## Accusé de réception par e-mail
+## Modèles d’e-mails V1
 
-**Statut : proposé en français et anglais, à valider avant publication.**
+**Statut : textes FR/EN des neuf maquettes V1 validés par le responsable (lot 7.6.1) ; textes ajoutés proposés, listés ci-dessous.**
 
-| | Français | Anglais |
+Les corps, préheaders, libellés et signatures des maquettes sont repris sans réécriture dans `backend/app/services/email_texts.py`. Les objets sont les titres des maquettes sans le préfixe « DOELYS | » ; le nom d’expéditeur affiché reste « DOELYS ».
+
+| Modèle | Objet français | Objet anglais |
 |---|---|---|
-| Objet | Votre demande a bien été reçue | Your request has been received |
-| Message | Bonjour, nous avons bien reçu votre demande. | Hello, we have received your request. |
+| Accusé de contact | Votre demande | Your enquiry |
+| Accusé de candidature | Votre candidature | Your application |
+| Invitation à un entretien (préparé, sans envoi) | Suite à votre candidature | Next steps in your application |
+| Candidature non retenue (préparé, sans envoi) | Suite à votre candidature | Update on your application |
+| Notification interne de contact | Nouvelle demande de contact | New contact request |
+| Notification interne de candidature | Nouvelle candidature | New application |
+| Confirmation d’abonnement | Confirmez votre abonnement | Confirm your subscription |
+| Confirmation de désabonnement (préparé, sans envoi) | Désabonnement confirmé | Unsubscription confirmed |
+| Newsletter | Objet de la campagne | Campaign subject |
+
+**Parties variables :**
+- **Salutation :** « Bonjour {nom}, » / « Hello {name}, » si le nom saisi ressemble à un nom, sinon « Bonjour, » / « Hello, ». Contact : nom complet ; candidature : prénom.
+- **Poste :** intitulé publié de l’offre, en gras.
+- **Durée de validité :** tirée de la durée réelle du lien (48 heures).
+- **Rubrique de la newsletter :** « Perspectives », nom provisoire défini à un seul endroit (`SERIES`).
+
+Les signatures reprennent l’équipe de la maquette, « DOELYS — Think higher. Build better. », l’adresse de réponse du canal et `https://www.doelys.com`.
+
+La newsletter habille les blocs existants de la campagne. Le numéro d’édition, la rubrique « À la une » et les cartes d’articles de la maquette ne sont pas repris : ils demanderaient de nouveaux champs.
+
+**Textes ajoutés, proposés à validation :**
+
+| Usage | Français | Anglais |
+|---|---|---|
+| Accusé, entretien et refus, sans offre | « votre candidature spontanée » (phrases complètes dans `email_texts.py`) | “your unsolicited application” |
+| Notification de contact, à la place d’Organisation et Objet (champs non collectés) | Type ; Demande de contact ; Demande de devis ; Reçue le | Type; Contact request; Quote request; Received |
+| Notification de candidature spontanée | Candidature spontanée | Unsolicited application |
+| Pied d’un envoi de test de newsletter | Envoi de test : le lien de désabonnement de cet e-mail est inactif. | Test send: the unsubscribe link of this email is inactive. |
+
+Les versions texte reprennent les mêmes phrases. Le préfixe `[TEST]` des objets de test est conservé.
 
 ## Textes ajoutés pendant le développement
 
@@ -127,7 +159,23 @@ L’accent visuel porte sur « change. » en français et « change » en anglai
 | Arrêter les animations | Stop animations |
 | Reprendre les animations | Resume animations |
 | (nouvelle fenêtre), lu après « Restovaer » par les lecteurs d'écran | (opens in a new window) |
-| DOELYS — Think higher. Build better., titre de l'accueil dans l'onglet | Identique |
+
+### Métadonnées et partage
+
+Titres de l’accueil dans l’onglet et les résultats de recherche, **approuvés par le responsable** pour le lot 7.5 : seuls ces deux titres changent, sans modification des textes visibles. Ils remplacent « DOELYS — Think higher. Build better. ».
+
+| Français | Anglais |
+|---|---|
+| DOELYS — Conseil et ingénierie des plateformes de données | DOELYS — Data platform consulting and engineering |
+
+L’image de partage provisoire (1200 × 630, fond Marine) reprend la marque provisoire de l’en-tête et la signature validée. Son texte alternatif est « DOELYS — Think higher. Build better. » dans les deux langues. **À valider**, puis à remplacer avec le logo définitif.
+
+Les pages légales n’ont pas de description propre : elles reprennent celle de l’accueil. Propositions FR/EN **à valider, non appliquées** :
+
+| Français | Anglais |
+|---|---|
+| Mentions légales du site DOELYS : éditeur, responsable de la publication et hébergement. | Legal notice for the DOELYS website: publisher, publication manager and hosting. |
+| Comment DOELYS traite les données personnelles collectées sur ce site et comment exercer vos droits. | How DOELYS processes personal data collected on this website and how to exercise your rights. |
 
 ### Formulaire
 
@@ -176,7 +224,7 @@ Les sections vides attendent les informations listées dans les [points ouverts]
 
 Recevez nos analyses, publications et perspectives sur l’ingénierie des données et les évolutions technologiques.
 
-Le formulaire compact est intégré en local. Consentement, résultats, confirmation et désabonnement sont centralisés dans `frontend/content/newsletter-fr.ts` et `newsletter-en.ts` ; les textes d’e-mails sont dans `backend/app/services/newsletter_render.py`. Ces propositions FR/EN doivent être approuvées avant ouverture publique. Version du consentement local : `2026-12-07` ; toute modification de sa formulation exige une nouvelle version.
+Le formulaire compact est intégré en local. Consentement, résultats, confirmation et désabonnement sont centralisés dans `frontend/content/newsletter-fr.ts` et `newsletter-en.ts` ; les textes d’e-mails suivent les [modèles d’e-mails V1](#modèles-de-mails-v1). Ces propositions FR/EN doivent être approuvées avant ouverture publique. Version du consentement local : `2026-12-07` ; toute modification de sa formulation exige une nouvelle version.
 
 | Texte proposé | Français | Anglais |
 |---|---|---|
@@ -218,7 +266,7 @@ Le formulaire commun et les messages FR/EN sont centralisés dans `frontend/cont
 
 Champs obligatoires : Prénom / First name, Nom / Last name, Adresse e-mail / Email address, CV / CV et prise de connaissance des règles de confidentialité. Champs facultatifs : Téléphone / Phone number, Lettre de motivation / Cover letter (texte libre), Profil LinkedIn / LinkedIn profile, Portfolio ou GitHub / Portfolio or GitHub et, pour le spontané, Poste ou domaine recherché / Preferred role or field.
 
-Confirmation : « Votre candidature a bien été reçue. Merci de l’intérêt que vous portez à DOELYS. » / « Your application has been received. Thank you for your interest in DOELYS. » Cette confirmation signifie qu’un dossier a été enregistré, sans promesse de suite de recrutement. Le lot 5.3 reprend cette formulation dans l’accusé de réception par e-mail, sans modifier le texte public.
+Confirmation : « Votre candidature a bien été reçue. Merci de l’intérêt que vous portez à DOELYS. » / « Your application has been received. Thank you for your interest in DOELYS. » Cette confirmation signifie qu’un dossier a été enregistré, sans promesse de suite de recrutement. Depuis le lot 7.6.1, l’accusé de réception par e-mail suit le modèle V1 validé ; le texte public est inchangé.
 
 Après réception, le formulaire et son introduction cèdent la place à cette confirmation. Le dépôt de CV propose une sélection native accessible, le glisser-déposer avec scripts, le nom et la taille du fichier, son remplacement et son retrait. Les nouveaux libellés FR/EN sont centralisés dans le groupe `upload` des mêmes dictionnaires ; les textes déjà validés et les contrôles PDF restent inchangés.
 
@@ -237,7 +285,7 @@ Les libellés, erreurs, confirmations d’effacement et aides du suivi privé FR
 | Retenue | Selected |
 | Non retenue | Not selected |
 
-Les accusés candidats FR/EN et la notification interne sont centralisés dans `backend/app/services/application_emails.py`. L’accusé reprend la confirmation ci-dessus, avec salutation et signature DOELYS. La notification interne « Nouvelle candidature reçue — DOELYS » contient uniquement une invitation à consulter la fiche dans l’administration sécurisée et son lien. Aucun texte saisi par le candidat ni CV n’est repris. Aucun e-mail n’accompagne un changement de statut. Les permissions et événements d’audit ont leurs traductions dans les dictionnaires administratifs existants.
+L’accusé candidat FR/EN et la notification interne suivent les [modèles d’e-mails V1](#modèles-de-mails-v1). La notification interne « Nouvelle candidature » affiche le nom du candidat, le poste de l’offre et le type, avec le lien vers la fiche dans l’administration sécurisée. Aucun autre texte saisi par le candidat ni CV n’est repris. Aucun e-mail n’accompagne un changement de statut. Les permissions et événements d’audit ont leurs traductions dans les dictionnaires administratifs existants.
 
 ### Cadre de l’administration — lot 6.2
 
@@ -308,7 +356,7 @@ Les en-têtes, colonnes, filtres, statuts et messages reprennent les libellés e
 | Nouveaux textes publics : « Sommaire », « À propos » (organisation), « Catégories », « {n} publications », « Exemple de code », « Tableau » | `frontend/content/editorial-fr.ts`, `editorial-en.ts` | FR/EN proposés |
 | Libellés des événements éditoriaux du journal | `frontend/content/admin-fr.ts`, `admin-en.ts` | FR/EN proposés |
 | Newsletter : formulaire, confirmation, désabonnement, abonnés, rédaction/aperçu/test/programmation/suivi des campagnes | `frontend/content/newsletter-fr.ts`, `newsletter-en.ts` | FR/EN proposés, à valider localement puis avant ouverture publique |
-| E-mails newsletter : confirmation, signature, désabonnement et mention d’envoi de test | `backend/app/services/newsletter_render.py` | FR/EN proposés ; même rendu pour aperçu et envoi |
+| E-mails newsletter : confirmation, signature, désabonnement et mention d’envoi de test | `backend/app/services/email_texts.py` | Maquettes V1 validées ; mention d’envoi de test proposée ; même rendu pour aperçu et envoi |
 | Permission « Suppression définitive des publications » / « Permanent deletion of publications » | `frontend/content/admin-fr.ts`, `admin-en.ts` | FR/EN proposés |
 | Catégories de référence | Migrations `0005_add_editorial_publications.py` et `0006_editorial_workspace.py` | Noms français de la feuille de route ; noms anglais fournis par le responsable ; adresses anglaises validées (tableau ci-dessous) |
 
@@ -321,7 +369,7 @@ Les en-têtes, colonnes, filtres, statuts et messages reprennent les libellés e
 | Actualités DOELYS | DOELYS News | `doelys-news` |
 | Retours d’expérience | Lessons Learned | `lessons-learned` |
 | Vitrine, formulaire public, accessibilité et pages légales | `frontend/content/fr.ts`, `en.ts` | Selon les validations et exceptions de ce document |
-| Accusés de réception | `backend/app/services/emails.py` | Textes proposés ci-dessus |
+| Modèles d’e-mails transactionnels | `backend/app/services/email_texts.py` | Voir [modèles d’e-mails V1](#modèles-de-mails-v1) |
 
 La mention « aucun cookie » est remplacée dans les propositions FR/EN par la description des cookies techniques de session, CSRF et préférence administrative. Aucun suivi publicitaire ni mesure d’audience n’est ajouté.
 

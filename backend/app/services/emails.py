@@ -13,27 +13,21 @@ from typing import Protocol
 
 import httpx2
 
-from app.config import EmailSettings, RetentionSettings
-from app.models import OutboxEmail
+from app.config import DEFAULT_REPLIES, DEFAULT_SENDERS, EmailSettings, RetentionSettings
+from app.models import Locale, OutboxEmail
+from app.services.email_design import Rendered
+from app.services.email_templates import contact_acknowledgement, contact_notification
 
 logger = logging.getLogger(__name__)
 
-KIND_LABELS = {"contact": "contact", "quote": "devis"}
+# Written into captured files only when an email has no configured sender.
 SIMULATED_SENDER = "DOELYS <simulated@doelys.invalid>"
 
-# Draft texts, to be approved with the translations in docs/contenus.md.
-# They never include submitted content: anyone can type someone else's address in the form,
-# so echoing the message would let strangers send their own text from the DOELYS domain.
-ACKNOWLEDGEMENTS = {
-    "fr": (
-        "Votre demande a bien été reçue",
-        "Bonjour,\n\nNous avons bien reçu votre demande.\n\nDOELYS\nThink higher. Build better.\n",
-    ),
-    "en": (
-        "Your request has been received",
-        "Hello,\n\nWe have received your request.\n\nDOELYS\nThink higher. Build better.\n",
-    ),
-}
+
+def single_line(value: str, name: str) -> str:
+    if any(character in value for character in "\r\n\0"):
+        raise ValueError(f"Email header {name} must be on a single line")
+    return value
 
 
 @dataclass(frozen=True)
@@ -44,26 +38,88 @@ class Email:
     text: str
     html: str | None = None
     headers: dict[str, str] = field(default_factory=dict)
+    # "Name <address>" of the sending domain; replies go to `reply_to`.
+    sender: str | None = None
+
+    def __post_init__(self) -> None:
+        """No line break may reach a header: it would let a value add headers of its own."""
+        for name in ("to", "reply_to", "subject", "sender"):
+            if (value := getattr(self, name)) is not None:
+                single_line(value, name)
+        for name, value in self.headers.items():
+            single_line(name, "name")
+            single_line(value, name)
 
 
-def build_email(outbox: OutboxEmail, notification_email: str) -> Email:
+@dataclass(frozen=True)
+class Routing:
+    """Where each kind of email comes from, goes to and is answered."""
+
+    notification_email: str
+    recruitment_email: str
+    senders: dict[str, str]
+    contact_reply_to: str
+    recruitment_reply_to: str
+    notification_locale: Locale = "fr"
+
+    @classmethod
+    def from_settings(cls, settings: EmailSettings) -> Routing:
+        return cls(
+            notification_email=settings.notification_email,
+            recruitment_email=settings.recruitment_notification_email
+            or settings.notification_email,
+            senders={
+                channel: getattr(settings, f"email_from_{channel}") for channel in DEFAULT_SENDERS
+            },
+            contact_reply_to=settings.email_reply_to_contact,
+            recruitment_reply_to=settings.email_reply_to_recruitment,
+            notification_locale=settings.notification_locale,
+        )
+
+    @classmethod
+    def defaults(cls, notification_email: str, recruitment_email: str | None = None) -> Routing:
+        return cls(
+            notification_email=notification_email,
+            recruitment_email=recruitment_email or notification_email,
+            senders=dict(DEFAULT_SENDERS),
+            contact_reply_to=DEFAULT_REPLIES["contact"],
+            recruitment_reply_to=DEFAULT_REPLIES["recruitment"],
+        )
+
+    def email(self, channel: str, to: str, reply_to: str, rendered: Rendered, **extra) -> Email:
+        return Email(
+            to=to,
+            reply_to=reply_to,
+            subject=rendered.subject,
+            text=rendered.text,
+            html=rendered.html,
+            sender=self.senders[channel],
+            **extra,
+        )
+
+
+def admin_url(site_url: str, locale: Locale, section: str, record_id: object) -> str:
+    """Authenticated file of a record: the link alone gives no access."""
+    return f"{site_url}/{locale}/admin/{section}/{record_id}"
+
+
+def build_email(outbox: OutboxEmail, routing: Routing, site_url: str) -> Email:
+    """Contact emails. The acknowledgement never repeats the message: anyone can type someone
+    else's address in the form, and the notification leaves address and message in the
+    administration."""
     inquiry = outbox.inquiry
     if outbox.kind == "acknowledgement":
-        subject, text = ACKNOWLEDGEMENTS[inquiry.locale]
-        return Email(to=inquiry.email, reply_to=notification_email, subject=subject, text=text)
-    return Email(
-        to=notification_email,
-        reply_to=inquiry.email,
-        subject=f"Nouvelle demande de {KIND_LABELS[inquiry.kind]} : {inquiry.name}",
-        text=(
-            f"Nom : {inquiry.name}\n"
-            f"E-mail : {inquiry.email}\n"
-            f"Langue : {inquiry.locale}\n"
-            f"Reçue le : {inquiry.created_at:%d/%m/%Y à %H:%M %Z}\n"
-            f"Référence : {inquiry.id}\n\n"
-            f"{inquiry.message}\n"
-        ),
+        rendered = contact_acknowledgement(inquiry.locale, inquiry.name, routing.contact_reply_to)
+        return routing.email("contact", inquiry.email, routing.contact_reply_to, rendered)
+    locale = routing.notification_locale
+    rendered = contact_notification(
+        locale,
+        inquiry.name,
+        inquiry.kind,
+        inquiry.created_at,
+        admin_url(site_url, locale, "inquiries", inquiry.id),
     )
+    return routing.email("system", routing.notification_email, routing.contact_reply_to, rendered)
 
 
 class RateLimitedError(RuntimeError):
@@ -101,7 +157,9 @@ class CaptureSender(LogSender):
     def send(self, email: Email, idempotency_key: str) -> str:
         # Keep ASCII URL headers intact (RFC 8058); a long token must not become an encoded word.
         message = EmailMessage(policy=SMTP.clone(max_line_length=998))
-        message["From"] = SIMULATED_SENDER
+        # The configured sender, so that a review can check it; nothing leaves the machine.
+        message["From"] = email.sender or SIMULATED_SENDER
+        message["X-Doelys-Simulated"] = "1"
         message["To"] = email.to
         message["Reply-To"] = email.reply_to
         message["Subject"] = email.subject
@@ -148,7 +206,7 @@ class ResendSender:
 
     def send(self, email: Email, idempotency_key: str) -> str:
         body = {
-            "from": self._sender,
+            "from": email.sender or self._sender,
             "to": [email.to],
             "reply_to": email.reply_to,
             "subject": email.subject,
@@ -181,7 +239,8 @@ def retry_after(headers: Mapping[str, str]) -> float:
 
 def create_sender(settings: EmailSettings) -> EmailSender:
     if settings.email_backend == "resend":
-        return ResendSender(settings.resend_api_key.get_secret_value(), settings.email_from)
+        # Each email carries its sender; the system address is only a fallback.
+        return ResendSender(settings.resend_api_key.get_secret_value(), settings.email_from_system)
     if settings.email_capture_dir is not None:
         return CaptureSender(settings.email_capture_dir)
     return LogSender()

@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.config import DEFAULT_SENDERS
 from app.models import OutboxEmail
 from app.worker import MAX_ATTEMPTS, process_next, retry_delay, retry_failed
 
@@ -48,12 +49,21 @@ def test_notifies_the_team_and_acknowledges_the_customer(engine, inquiry, payloa
 
     sent = {email.to: email for email, _ in sender.sent}
     assert set(sent) == {TEAM, payload["email"]}
-    assert sent[TEAM].reply_to == payload["email"]
-    assert payload["name"] in sent[TEAM].subject
-    assert payload["message"] in sent[TEAM].text
-    # Submitted content must never reach an address that the sender may not own.
-    assert payload["name"] not in sent[payload["email"]].text
-    assert payload["message"] not in sent[payload["email"]].text
+    notification, acknowledgement = sent[TEAM], sent[payload["email"]]
+    # Each email leaves from its sending address; replies go to the professional mailbox.
+    assert notification.sender == DEFAULT_SENDERS["system"]
+    assert acknowledgement.sender == DEFAULT_SENDERS["contact"]
+    assert notification.reply_to == acknowledgement.reply_to == "contact@doelys.com"
+    assert notification.subject == "Nouvelle demande de contact"
+    assert acknowledgement.subject == "Votre demande"
+    # The notification links to the authenticated file; address and message stay there.
+    assert f"/fr/admin/inquiries/{inquiry['id']}" in notification.text
+    assert payload["name"] in notification.text
+    for body in (notification.text, notification.html, acknowledgement.text, acknowledgement.html):
+        assert payload["message"] not in body
+    assert payload["email"] not in notification.text + notification.html
+    # Only a name that looks like a name greets the customer; no other submitted text.
+    assert acknowledgement.text.startswith(f"Bonjour {payload['name']},")
     for email in emails(engine):
         assert (email.status, email.attempts) == ("sent", 1)
         assert email.provider_id == f"provider-{email.id}"
@@ -65,7 +75,7 @@ def test_acknowledges_in_the_language_of_the_inquiry(client, engine, payload):
     sender = FakeSender()
     drain(engine, sender)
 
-    assert "Your request has been received" in {email.subject for email, _ in sender.sent}
+    assert "Your enquiry" in {email.subject for email, _ in sender.sent}
 
 
 def test_retries_later_with_the_same_key(engine, inquiry):

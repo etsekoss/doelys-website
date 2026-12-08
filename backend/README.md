@@ -25,6 +25,16 @@ pytest          # Uses its own "doelys_test" database on a local server, removed
 
 Real ClamAV integration checks additionally require `RUN_CLAMAV_TESTS=1` and a reachable local scanner in the isolated test network. They are disabled by default in the native invocation above and in the current backend CI job. The CI also compares the FastAPI OpenAPI schema with `docs/api/openapi.json` at the repository root.
 
+## Review the email templates
+
+Writes every template in French and English with fictitious data, as HTML, plain text and simulated `.eml` files. Rendering only: no database, network or transport. Choose an ignored directory:
+
+```sh
+python tests/email_samples.py ../.cache/email-samples
+```
+
+A browser shows the layout only: rendering in real mail clients (Gmail, Outlook, Apple Mail, Thunderbird, mobile, dark mode) requires actual sends and is not covered by these checks.
+
 ## Change the database
 
 Edit `app/models.py`, then generate and review the migration:

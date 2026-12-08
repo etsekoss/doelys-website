@@ -27,9 +27,12 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 7.3.1 | Audit de sécurité et confidentialité, corrections locales et vérifications isolées | Validé par le responsable ; configuration de production encore ouverte |
 | 7.3.2 | Cycle de vie des données personnelles | Choix techniques et fonctionnalités validés par le responsable ; purges désactivées en développement |
 | 7.3.3 | Politique de confidentialité FR/EN | Choix techniques et fonctionnalités validés par le responsable ; décisions juridiques et publication à valider avant production |
-| 7.4 | Architecture, qualité du code et maintenabilité | Audit et corrections localisées réalisés ; validation finale du responsable attendue ; aucune refonte ou évolution métier |
+| 7.4 | Architecture, qualité du code et maintenabilité | Validé et commité par le responsable |
+| 7.5 | SEO technique, partage, données structurées, accessibilité WCAG 2.2 AA et performances | Audit et corrections localisées réalisés ; validation du responsable attendue ; aucune évolution métier ni refonte graphique |
+| 7.6.1 | Système de modèles d’e-mails : neuf modèles V1 FR/EN, versions texte, expéditeurs et adresses de réponse configurables, exemples de recette | Réalisé en local, sans envoi réel ; validation du responsable attendue |
+| 7.6.2 | Transport réel avec Resend | Non commencé |
 
-Le lot 7.3 est validé et commité dans `44e0537`. La migration `0013` est appliquée à la base de développement après sauvegarde locale vérifiée par restauration isolée. Les purges restent désactivées et les e-mails simulés. L’inventaire juridique demeure dans les [points ouverts](#avant-mise-en-ligne) et dans [l’architecture](architecture.md#informations-juridiques-avant-publication).
+Le lot 7.6.1 est décrit dans [l’architecture](architecture.md#modèles-de-mails--lot-761) et les [contenus](contenus.md#modèles-de-mails-v1) : aucun déclencheur, type d’outbox ni migration n’est ajouté, et aucun e-mail réel n’est envoyé. Le lot 7.4 est validé et commité dans `8da3654`. Le lot 7.5 est décrit dans [l’architecture](architecture.md#référencement-partage-et-accessibilité--lot-75) ; seuls les titres de l’accueil ont changé parmi les textes, avec l’accord du responsable. Le lot 7.3 est validé et commité dans `44e0537`. La migration `0013` est appliquée à la base de développement après sauvegarde locale vérifiée par restauration isolée. Les purges restent désactivées et les e-mails simulés. L’inventaire juridique demeure dans les [points ouverts](#avant-mise-en-ligne) et dans [l’architecture](architecture.md#informations-juridiques-avant-publication).
 
 Chaque module doit être administrable et vérifié avant d’être considéré comme terminé. Les tests pertinents accompagnent chaque évolution ; ils ne sont pas reportés à la recette finale.
 
@@ -146,6 +149,8 @@ Généraliser l’outbox par migration additive en préservant les anciennes lig
 
 Validation : absence de consentement, jetons expirés/rejoués, réinscription, doublons et concurrence, désabonnement, reprise du worker, panne du fournisseur sans faux message de confirmation et conservation des e-mails de contact. Tester le transport avec un faux serveur local, jamais un destinataire réel.
 
+Tous les e-mails suivent les [modèles V1 validés](contenus.md#modèles-de-mails-v1). Leur rendu dans les vrais clients de messagerie sera vérifié avec le transport réel (lot 7.6.2).
+
 ## Carrières, candidatures et CV
 
 Le lot 5.1 est limité à la page Carrières publique (introduction et arguments fournis par le responsable, opportunités publiées, pages individuelles) et à la gestion FR/EN des offres : création, rédaction Tiptap, aperçu privé, publication, clôture, archivage/restauration, recherche/filtres et suppression d’une archive par un administrateur. Le rôle recruteur peut gérer les offres sans pouvoir les supprimer définitivement. Une traduction est publiée seulement après son approbation explicite. Les brouillons et offres clôturées/archivées ne sont pas publics ; restaurer ne republie rien. Aucune offre réelle ou fictive n’est ajoutée par défaut.
@@ -196,6 +201,13 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
 - Fournir les profils sociaux officiels, premiers articles/auteurs et offres réelles. Aucun contenu fictif ne doit devenir public.
 - Préciser puis valider les consentements et confirmations newsletter/candidatures avant ouverture des modules.
 - Fournir le logo final, la police définitive et les captures réelles de Restovaer si disponibles. Le visuel de marque actuel ne constitue pas une capture du produit.
+- Valider ou remplacer l’image de partage provisoire et, le cas échéant, les descriptions proposées pour les pages légales (voir [métadonnées et partage](contenus.md#métadonnées-et-partage)). Le logo définitif permettra d’ajouter `logo` aux données `Organization` et un `favicon.ico`. Dans les e-mails, il remplacera le logotype texte à un seul endroit (`brand_mark`).
+- Modèles d’e-mails (voir [contenus](contenus.md#modèles-de-mails-v1)) :
+  - valider les textes ajoutés : variante de candidature spontanée, libellés de la notification de contact, type « Candidature spontanée » et mention d’envoi de test ;
+  - confirmer les objets, repris des titres des maquettes sans « DOELYS | », et le nom d’expéditeur « DOELYS » commun à tous les canaux ;
+  - arrêter le nom de la rubrique « Perspectives », provisoire ;
+  - la maquette anglaise écrit « enquiry » (anglais britannique), alors que la référence est l’anglais américain (« inquiry ») : la formulation validée est conservée jusqu’à décision ;
+  - « pour le poste de {intitulé} » donne « de Architecte… » devant une voyelle : choisir entre élision automatique (« d’ »), reformulation ou intitulés adaptés. Le texte validé est conservé tel quel.
 
 ### Fonctionnement à préciser
 
@@ -203,7 +215,23 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
 
 - Le backend accepte le type `quote`, mais les champs propres à une demande de devis ne sont pas définis. Le formulaire public reste un contact.
 - Les limites retenues sont celles du cahier des charges : nom de 2 à 120 caractères et message de 10 à 3 000 caractères. La V9 conserve des valeurs différentes ; harmoniser cette référence lors d’une révision autorisée.
-- Sans JavaScript, la page 404 localisée reste blanche malgré le statut 404 et `noindex`. Une solution doit préserver les deux langues sans recopier toutes les routes ni introduire une option expérimentale sans justification.
+- Sans JavaScript, la page 404 localisée reste blanche malgré le statut 404 et `noindex` ; avec JavaScript, elle s’affiche normalement. Diagnostic du lot 7.5 :
+  - la mise en page racine vit sous `app/[locale]/` ;
+  - un `notFound()` levé dans une route existante rend le gabarit d’erreur de Next.js, sans mise en page côté serveur ;
+  - l’option expérimentale `globalNotFound`, essayée dans un build jetable, ne couvre pas ce cas ;
+  - une mise en page racine au-dessus de `[locale]` est incompatible avec `next/root-params`, utilisé par les dictionnaires.
+
+  La correction est donc structurelle et demande une décision. Le risque SEO est faible (404 et `noindex` corrects), mais le contenu n’est lisible qu’avec JavaScript.
+- Offres d’emploi : publier des données `JobPosting` exigerait de nouveaux champs structurés validés (pays et région, télétravail et pays autorisés, type de contrat normalisé, date de fin de diffusion, rémunération facultative). Le lieu et le contrat actuels sont en texte libre ; seule une donnée `BreadcrumbList` est publiée.
+- Langue par défaut : le proxy et `x-default` renvoient vers le français les visiteurs d’une autre langue. Le positionnement international pourrait justifier l’anglais ; c’est une décision commerciale.
+- Performance mobile de l’accueil : LCP de laboratoire de 2,6 à 2,7 s (objectif 2,5 s), dû à l’animation d’entrée validée du texte d’introduction. Réduire son délai ou ne pas animer ce paragraphe relève de la direction artistique ; à décider, puis à confirmer par les données de terrain après la mise en ligne.
+- E-mails préparés sans déclencheur : l’invitation à un entretien, le refus de candidature et la confirmation de désabonnement sont seulement rendus. Décider s’ils doivent être envoyés, et par quelle action explicite. Un changement de statut ne doit jamais suffire.
+- Newsletter : le numéro d’édition, la rubrique « À la une » et les cartes d’articles de la maquette exigeraient de nouveaux champs ou un lien avec les publications. Seul l’habillage des blocs existants est livré.
+- Tests navigateur intermittents, sans modification du code concerné dans les lots 7.5 et 7.6.1 :
+  - `applications.spec.ts` (« receives an offer application securely ») clique sur l’envoi avant l’hydratation du formulaire : la validation native du navigateur s’applique et les erreurs attendues n’apparaissent pas. La confirmation sans JavaScript peut aussi dépasser 10 secondes avec l’analyse antivirus.
+  - Dans WebKit, l’espace de rédaction (lot 7.5) échoue parfois sous charge.
+
+  Correction proposée, à autoriser : attendre l’attribut `novalidate` posé à l’hydratation avant de cliquer, et allonger le délai de la confirmation sans JavaScript.
 - Recherche globale et notifications de la maquette : préciser leur fonctionnement (périmètre, sources, droits, rafraîchissement) avant tout développement. Elles ne sont pas affichées.
 - Rubriques « Utilisateurs et permissions » et « Paramètres » de la maquette : aucun module correspondant n’existe ; elles ne sont pas affichées. Les badges de compteurs de la navigation ne sont pas développés : leur besoin reste à confirmer, les mêmes compteurs figurant dans « À traiter ».
 - Libellé « Médiathèque » de la maquette : « Médias » est conservé, comme sur la page existante, jusqu’à décision.
@@ -220,7 +248,8 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
 - Compléter éditeur, responsable de publication, hébergeur, droits des personnes et durées de conservation des contacts/empreintes réseau. Définir aussi la conservation des événements de sécurité et des dossiers candidats.
 - Valider les propositions de confidentialité FR/EN, désormais complétées et explicites sur les cookies techniques de session/CSRF et la préférence administrative. Le contact des droits est privacy@doelys.com.
 - Arrêter hébergement, domaine/`SITE_URL`, HTTPS, secrets et sauvegarde/restauration de la base avec la clé de chiffrement administrateur. Le proxy doit ajouter l’adresse du visiteur à la fin de `X-Forwarded-For`.
-- Configurer domaine vérifié Resend, expéditeur et destinataires professionnels ; prévoir la validation des événements de remise, rebond et plainte. Aucun envoi réel en développement.
+- Compiler le frontend public avec `SITE_URL=https://www.doelys.com` et `SITE_INDEXING_ENABLED=true` ; toute autre instance reste non indexable. Après publication, suivre le [contrôle et le suivi](architecture.md#suivi-après-la-mise-en-ligne) dans Search Console et Bing Webmaster Tools.
+- Configurer domaine vérifié Resend, expéditeur et destinataires professionnels ; prévoir la validation des événements de remise, rebond et plainte. Aucun envoi réel en développement. Les expéditeurs par canal et les adresses de réponse sont configurables depuis le lot 7.6.1. Il reste à vérifier les domaines d’envoi et les boîtes contact@ et recrutement@, puis le rendu dans Gmail, Outlook, Apple Mail, Thunderbird, sur mobile et en mode sombre (lot 7.6.2).
 - La politique initiale des durées est validée et centralisée : voir [cycle de vie](architecture.md#cycle-de-vie-et-commandes-opérateur). Valider la finalité/base des candidatures non retenues, la liste d’opposition minimale, les catégories encore sans échéance et les dates historiques inconnues. Organiser gels, rotation des journaux externes, sauvegardes de 30 jours et réconciliation après restauration avant activation.
 - Confirmer identité juridique du responsable et adresse sociale, bases juridiques par finalité, prestataires/contrats/pays, formalités IPDCP et transferts, établissements et publics visés pour l’article 3 du RGPD, procédure des droits et réclamations. Les textes proposés restent non publiables sans validation ; aucune conformité juridique n’est déduite des tests.
 - Arrêter la configuration de production distincte : secrets forts, authentification PostgreSQL et droits séparés, HTTPS/HSTS, stockage et réseau du scanner, restrictions et ressources des conteneurs. Valider séparément une éventuelle CSP stricte (effet sur le rendu) et la politique des API navigateur inutilisées. Aucun changement structurel ou déploiement n’est compris dans le lot 7.3.

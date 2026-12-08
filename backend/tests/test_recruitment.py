@@ -18,6 +18,7 @@ from test_careers import offer as offer
 from test_careers import publish
 from test_worker import FakeSender
 
+from app.config import DEFAULT_SENDERS
 from app.models import (
     APPLICATION_STATUSES,
     AdminUser,
@@ -236,21 +237,36 @@ def test_notifications_language_recipient_no_attachment_and_no_replay(
         message for message in messages if str(message["To"]) == payload["email"]
     )
     assert str(acknowledgement["Subject"]) == (
-        "Votre candidature a bien été reçue"
-        if locale == "fr"
-        else "Your application has been received"
+        "Votre candidature" if locale == "fr" else "Your application"
     )
+    assert str(acknowledgement["From"]) == DEFAULT_SENDERS["recruitment"]
     internal = next(message for message in messages if str(message["To"]) == "jobs@example.com")
-    assert "/fr/admin/applications/" in internal.get_content()
+    assert str(internal["From"]) == DEFAULT_SENDERS["system"]
     for message in messages:
+        assert str(message["Reply-To"]) == "recrutement@doelys.com"
+        assert message["X-Doelys-Simulated"] == "1"
         assert not list(message.iter_attachments())
-        assert (
-            payload["first_name"] not in message.get_content()
-            and payload["email"] not in message.get_content()
-        )
-        assert "<script>" not in message.get_content()
+    text, html = bodies(acknowledgement)
+    # The applicant is greeted by first name, with the published offer title.
+    assert text.startswith("Bonjour Ada," if locale == "fr" else "Hello Ada,")
+    assert "<strong>" in html
+    # The internal notification links to the authenticated file, without contact details.
+    text, html = bodies(internal)
+    assert "/fr/admin/applications/" in text and "/fr/admin/applications/" in html
+    assert "Ada Lovelace" in text
+    for message in messages:
+        for body in bodies(message):
+            assert payload["email"] not in body
+            assert "<script" not in body
     with Session(engine) as session:
         assert set(session.scalars(select(OutboxEmail.status))) == {"sent"}
+
+
+def bodies(message):
+    """Plain text and HTML versions of a captured email."""
+    return tuple(
+        message.get_body(preferencelist=(kind,)).get_content() for kind in ("plain", "html")
+    )
 
 
 def test_retry_error_does_not_store_personal_data(engine, application):

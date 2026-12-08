@@ -20,7 +20,13 @@ from app.db import get_engine
 from app.models import NewsletterCampaign, OutboxEmail
 from app.services import campaigns
 from app.services.application_emails import compose as compose_application
-from app.services.emails import EmailSender, RateLimitedError, build_email, create_sender
+from app.services.emails import (
+    EmailSender,
+    RateLimitedError,
+    Routing,
+    build_email,
+    create_sender,
+)
 from app.services.newsletter_emails import compose
 from app.services.retention import run as run_retention
 
@@ -51,8 +57,11 @@ def process_next(
     notification_email: str,
     campaign_pause: float = 0.0,
     recruitment_email: str | None = None,
+    routing: Routing | None = None,
 ) -> Processed | None:
     """Send the next due email. Return None when there is nothing to send.
+
+    `routing` gives senders and reply mailboxes; by default, those of the configuration defaults.
 
     Contact and confirmation emails go before campaign emails; a paused campaign waits.
     The row stays locked while sending: other workers skip it, and a crash releases it.
@@ -75,12 +84,13 @@ def process_next(
         if outbox is None:
             return None
 
+        routing = routing or Routing.defaults(notification_email, recruitment_email)
         if outbox.application_id is not None:
-            email = compose_application(session, outbox, recruitment_email or notification_email)
+            email = compose_application(session, outbox, routing)
         elif outbox.inquiry_id is not None:
-            email = build_email(outbox, notification_email)
+            email = build_email(outbox, routing, campaigns.site_url())
         else:
-            email = compose(session, outbox, notification_email)
+            email = compose(session, outbox, routing)
         if email is None:
             outbox.status = "skipped"
             outbox.completed_at = func.now()
@@ -157,6 +167,7 @@ def main() -> None:
     settings = EmailSettings()
     campaigns.site_url()  # Links need the public address: fail now rather than when sending.
     sender = create_sender(settings)
+    routing = Routing.from_settings(settings)
     campaign_pause = settings.campaign_send_interval_ms / 1000
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -178,6 +189,7 @@ def main() -> None:
             settings.notification_email,
             campaign_pause,
             settings.recruitment_notification_email,
+            routing,
         )
         if processed is None:
             stop.wait(POLL_SECONDS)

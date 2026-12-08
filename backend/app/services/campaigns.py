@@ -10,7 +10,7 @@ from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, selectinload
 
-from app.config import SiteSettings
+from app.config import ReplySettings, SiteSettings
 from app.models import (
     AdminAuditEvent,
     CampaignStatus,
@@ -53,6 +53,7 @@ LAUNCH_BATCH = 1000
 # States in which the frozen emails may reach someone: their images must stay reachable.
 DELIVERABLE: tuple[CampaignStatus, ...] = ("scheduled", "sending", "paused", "sent")
 get_site_settings = cache(SiteSettings)
+get_reply_settings = cache(ReplySettings)
 
 
 def site_url() -> str:
@@ -273,7 +274,12 @@ def preview(
         content = content_of(version_of(campaign, locale))
     base = site_url()
     rendered = render_campaign(
-        content, locale, base, f"{base}/{locale}/newsletter/{UNSUBSCRIBE_PATHS[locale]}", media
+        content,
+        locale,
+        base,
+        f"{base}/{locale}/newsletter/{UNSUBSCRIBE_PATHS[locale]}",
+        media,
+        get_reply_settings().email_reply_to_contact,
     )
     return EmailPreview(
         subject=rendered.subject,

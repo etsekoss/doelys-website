@@ -1,4 +1,8 @@
-"""Minimal recruitment emails: never echo candidate content or attach documents."""
+"""Recruitment emails: never echo free text written by the applicant nor attach documents.
+
+Only the application itself enqueues emails. Status changes (interview, rejection) send nothing:
+their templates exist in `email_templates`, but no business event uses them yet.
+"""
 
 from functools import cache
 
@@ -6,21 +10,10 @@ from sqlalchemy.orm import Session
 
 from app.config import SiteSettings
 from app.models import JobApplication, OutboxEmail
-from app.services.emails import Email
+from app.services.email_templates import application_acknowledgement, application_notification
+from app.services.emails import Email, Routing, admin_url
 
 settings = cache(SiteSettings)
-ACKNOWLEDGEMENTS = {
-    "fr": (
-        "Votre candidature a bien été reçue",
-        "Bonjour,\n\nVotre candidature a bien été reçue. "
-        "Merci de l’intérêt que vous portez à DOELYS.\n\nDOELYS\nThink higher. Build better.\n",
-    ),
-    "en": (
-        "Your application has been received",
-        "Hello,\n\nYour application has been received. "
-        "Thank you for your interest in DOELYS.\n\nDOELYS\nThink higher. Build better.\n",
-    ),
-}
 
 
 def enqueue(session: Session, application: JobApplication):
@@ -34,18 +27,26 @@ def enqueue(session: Session, application: JobApplication):
     )
 
 
-def compose(session: Session, outbox: OutboxEmail, recipient: str) -> Email | None:
+def compose(session: Session, outbox: OutboxEmail, routing: Routing) -> Email | None:
     application = session.get(JobApplication, outbox.application_id, with_for_update=True)
     if application is None or application.document_state != "clean":
         return None
+    # The title of the published offer at the time of the application; empty when unsolicited.
+    position = application.offer_title if application.kind == "offer" else None
     if outbox.kind == "application_acknowledgement":
-        subject, text = ACKNOWLEDGEMENTS[application.locale]
-        return Email(to=application.email, reply_to=recipient, subject=subject, text=text)
-    url = f"{settings().site_url}/fr/admin/applications/{application.id}"
-    return Email(
-        to=recipient,
-        reply_to=recipient,
-        subject="Nouvelle candidature reçue — DOELYS",
-        text="Une nouvelle candidature a été reçue.\n\n"
-        f"Consultez sa fiche dans l’administration sécurisée :\n{url}\n\nDOELYS\n",
+        rendered = application_acknowledgement(
+            application.locale, application.first_name, position, routing.recruitment_reply_to
+        )
+        return routing.email(
+            "recruitment", application.email, routing.recruitment_reply_to, rendered
+        )
+    locale = routing.notification_locale
+    rendered = application_notification(
+        locale,
+        f"{application.first_name} {application.last_name}",
+        position,
+        admin_url(settings().site_url, locale, "applications", application.id),
+    )
+    return routing.email(
+        "system", routing.recruitment_email, routing.recruitment_reply_to, rendered
     )

@@ -1,7 +1,9 @@
+from email.utils import parseaddr
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import AnyHttpUrl, EmailStr, Field, SecretStr, model_validator
+from email_validator import validate_email
+from pydantic import AfterValidator, AnyHttpUrl, EmailStr, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -76,13 +78,51 @@ class NewsletterSettings(Settings):
     resend_webhook_secret: SecretStr | None = None
 
 
-class EmailSettings(Settings):
+# Professional mailboxes that receive replies, and one sending address per kind of email.
+# Sending addresses never receive mail: replies always go to the professional mailboxes.
+DEFAULT_REPLIES = {"contact": "contact@doelys.com", "recruitment": "recrutement@doelys.com"}
+DEFAULT_SENDERS = {
+    "contact": "DOELYS <contact@notifications.doelys.com>",
+    "recruitment": "DOELYS <recrutement@notifications.doelys.com>",
+    "system": "DOELYS <system@notifications.doelys.com>",
+    "subscription": "DOELYS <newsletter@notifications.doelys.com>",
+    "newsletter": "DOELYS <newsletter@news.doelys.com>",
+}
+
+
+class ReplySettings(Settings):
+    """Reply mailboxes, also shown in signatures: the API reads them for previews."""
+
+    email_reply_to_contact: EmailStr = DEFAULT_REPLIES["contact"]
+    email_reply_to_recruitment: EmailStr = DEFAULT_REPLIES["recruitment"]
+
+
+def sender_address(value: str) -> str:
+    """A sender such as "DOELYS <contact@notifications.doelys.com>", on a single line."""
+    _, address = parseaddr(value)
+    if any(character in value for character in "\r\n") or not address or "@" not in address:
+        raise ValueError("Invalid sender address")
+    validate_email(address, check_deliverability=False)
+    return value.strip()
+
+
+Sender = Annotated[str, AfterValidator(sender_address)]
+
+
+class EmailSettings(ReplySettings):
     """Only the worker loads these, so the API never holds the Resend key."""
 
     email_backend: Literal["log", "resend"] = "log"
     notification_email: EmailStr
     recruitment_notification_email: EmailStr | None = None
-    email_from: str | None = None
+    # Internal notifications: language of the text and of the administration links.
+    notification_locale: Literal["fr", "en"] = "fr"
+    # Sending addresses; their domains are configured at the provider, outside this project.
+    email_from_contact: Sender = DEFAULT_SENDERS["contact"]
+    email_from_recruitment: Sender = DEFAULT_SENDERS["recruitment"]
+    email_from_system: Sender = DEFAULT_SENDERS["system"]
+    email_from_subscription: Sender = DEFAULT_SENDERS["subscription"]
+    email_from_newsletter: Sender = DEFAULT_SENDERS["newsletter"]
     resend_api_key: SecretStr | None = None
     # Pause between two campaign emails, below the provider's rate limit.
     campaign_send_interval_ms: int = Field(default=600, ge=0, le=60_000)
@@ -91,8 +131,8 @@ class EmailSettings(Settings):
 
     @model_validator(mode="after")
     def require_resend_values(self) -> Self:
-        if self.email_backend == "resend" and not (self.email_from and self.resend_api_key):
-            raise ValueError("EMAIL_FROM and RESEND_API_KEY are required to send with Resend")
+        if self.email_backend == "resend" and not self.resend_api_key:
+            raise ValueError("RESEND_API_KEY is required to send with Resend")
         if self.email_backend == "resend" and self.email_capture_dir is not None:
             raise ValueError("EMAIL_CAPTURE_DIR is for simulated sending only")
         return self
