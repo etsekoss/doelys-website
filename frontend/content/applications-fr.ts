@@ -1,0 +1,22 @@
+export const applicationsFr = {
+  title: "Votre candidature", apply: "Postuler", spontaneous: "Candidature spontanée",
+  intro: "Présentez-nous votre parcours et joignez votre CV. Aucun compte n’est nécessaire.",
+  required: "Les champs marqués d’un astérisque (*) sont obligatoires.",
+  fields: { first_name: "Prénom", last_name: "Nom", email: "Adresse e-mail", phone: "Téléphone", cover_letter: "Lettre de motivation", linkedin: "Profil LinkedIn", portfolio: "Portfolio ou GitHub", desired_role: "Poste ou domaine recherché", cv: "CV", privacy: "Confidentialité" },
+  optional: "facultatif", cvHint: "Un seul fichier PDF, de 5 Mo maximum. Les PDF chiffrés, avec pièces jointes ou contenu actif ne sont pas acceptés.",
+  upload: { choose: "Sélectionner un PDF", drop: "ou glissez-déposez votre CV ici", replace: "Remplacer le fichier", remove: "Retirer le fichier", empty: "Aucun fichier sélectionné.", bytes: "octets", kilobytes: "Ko", megabytes: "Mo" },
+  privacy: "J’ai pris connaissance des règles de confidentialité relatives au traitement de ma candidature.",
+  privacyLink: "Consulter les règles de confidentialité",
+  contact: "Contact",
+  privacyNotice: "DOELYS utilise les informations de ce formulaire et votre CV pour recevoir et examiner votre candidature. L’accès est limité aux personnes autorisées au recrutement. Les champs obligatoires sont nécessaires au traitement de votre demande. Vous pouvez demander l’accès à vos données, leur rectification ou leur effacement à privacy@doelys.com. Aucun accord pour recevoir des communications commerciales n’est demandé.",
+  privacyPending: "Politique en cours de validation juridique : la durée des candidatures non retenues est fixée à 12 mois après clôture, sous réserve d’une finalité et d’une base juridique justifiées.",
+  submit: "Envoyer ma candidature", pending: "Envoi en cours…",
+  received: "Votre candidature a bien été reçue. Merci de l’intérêt que vous portez à DOELYS.",
+  closed: "Ce parcours de candidature n’est plus disponible. Consultez nos opportunités actuelles.",
+  failure: "Votre candidature n’a pas pu être enregistrée. Réessayez dans quelques instants.",
+  tooMany: "Vous avez effectué trop de tentatives. Réessayez plus tard.",
+  check: "Vérifiez les champs signalés ci-dessous.", back: "Retour aux opportunités",
+  errors: { required: "Renseignez ce champ.", email: "Saisissez une adresse e-mail valide.", link: "Saisissez une URL complète commençant par https:// ou http://.", invalid: "Vérifiez ce champ et sa longueur.", privacy: "Confirmez votre prise de connaissance des règles de confidentialité.", cv: "Joignez un fichier PDF valide de 5 Mo maximum, non chiffré et sans contenu actif.", unsafe: "Ce fichier a été refusé par le contrôle de sécurité. Joignez un autre PDF." },
+  settingsHint: "Activez cette option pour afficher le formulaire de candidature spontanée sur la page Carrières.", settingsSave: "Enregistrer le réglage", settingsSaved: "Le réglage a été enregistré.",
+};
+export type ApplicationsContent = typeof applicationsFr;

@@ -1,0 +1,71 @@
+import type { DashboardContent } from "./dashboard-fr";
+
+/** English proposals, to be approved. */
+export const dashboardEn: DashboardContent = {
+  title: "Overview",
+  lead: "Follow DOELYS activity and reach the main actions quickly.",
+  period: {
+    label: "Displayed period",
+    options: { 7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days" },
+  },
+  metrics: {
+    title: "Key figures",
+    inquiries: { label: "Contact requests", scope: "Received in the last {days} days" },
+    publications: { label: "Published publications", scope: "Currently online", none: "None new in the last {days} days" },
+    subscribers: { label: "Active subscribers", scope: "Currently subscribed to the newsletter", none: "No new subscriber in the last {days} days" },
+    offers: { label: "Active openings", scope: "Currently published and open" },
+    applications: { label: "Applications received", scope: "Received in the last {days} days" },
+    compared: "vs previous {days} days",
+    nonePrevious: "None in the previous {days} days",
+    added: "in the last {days} days",
+  },
+  pending: {
+    title: "To do",
+    inquiries: "Contact requests awaiting reply",
+    applications: "Applications to review",
+    drafts: "Publication drafts",
+  },
+  chart: {
+    title: "Overall activity",
+    description: "Number of activities over the {period}.",
+    series: {
+      inquiries: "New contact requests",
+      publications: "New publications",
+      subscribers: "New confirmed subscriptions",
+      applications: "New applications",
+    },
+    short: { inquiries: "Requests", publications: "Publications", subscribers: "Subscribers", applications: "Applications" },
+    legend: "Show or hide a series",
+    isolate: "Double-click a series (or Shift + Enter) to show it alone; repeat to show all again.",
+    plot: "Daily activity chart. Use the left and right arrow keys to move between days.",
+    empty: "No activity recorded in this period.",
+    noSeries: "No series displayed. Select a series in the legend.",
+    table: "Show the data",
+    caption: "Daily activity over the {period}",
+    date: "Date",
+  },
+  recent: {
+    title: "Latest activity",
+    empty: "No activity recorded yet.",
+    kinds: {
+      inquiry: "New contact request",
+      quote: "New quote request",
+      application: "New application",
+      publication: "Publication published",
+      offer: "Opening published",
+      subscriber: "New newsletter subscriber",
+      campaign: "Campaign sent",
+    },
+    spontaneous: "Spontaneous application",
+    untitled: "Untitled",
+    today: "Today",
+    yesterday: "Yesterday",
+  },
+  actions: {
+    title: "Quick actions",
+    lead: "Reach the most common actions.",
+    publication: "Create a publication",
+    campaign: "Create a campaign",
+    offer: "Create an opening",
+  },
+};

@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@import "./styles/base.css" layer(components);
+@import "./styles/header.css" layer(components);
+@import "./styles/opening.css" layer(components);
+@import "./styles/sections.css" layer(components);
+@import "./styles/contact.css" layer(components);
+@import "./styles/footer.css" layer(components);
+@import "./styles/editorial.css" layer(components);
+@import "./styles/admin.css" layer(components);
+@import "./styles/careers.css" layer(components);
+@import "./styles/admin-ui.css" layer(components);
+
+/* Design tokens of the approved direction: Marine & Arctic Blue. */
+@theme static {
+  --color-*: initial;
+  --color-navy: #071321;
+  --color-navy-2: #0b2137;
+  --color-arctic: #2e90de;
+  --color-arctic-bright: #76c7ff;
+  --color-arctic-deep: #0f65a5;
+  --color-paper: #f3f7fa;
+  --color-white: #fff;
+  --color-ink: #111e2d;
+  --color-muted: #5f7182;
+  --color-line: #d7e2ec;
+
+  --font-sans:
+    var(--font-jakarta), "Segoe UI", system-ui, Arial, sans-serif;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root {
+  --section-space: clamp(56px, 6vw, 88px);
+  --gutter: clamp(20px, 5vw, 72px);
+  --panel: radial-gradient(
+    120% 150% at 0% 0%,
+    #12395d 0%,
+    var(--color-navy) 62%
+  );
+}
