@@ -175,6 +175,64 @@ def test_unsafe_content_is_refused(client, admin, campaign, fr):
     assert save(client, admin, campaign, fr=fr).status_code == 422
 
 
+@pytest.mark.parametrize("language", ["fr", "en"])
+@pytest.mark.parametrize("field", ["subject", "preheader"])
+@pytest.mark.parametrize("control", ["\t", "\r\n", "\x00", "\x0b", "\x7f"])
+def test_monoline_controls_remain_rejected_by_the_api(
+    client, admin, campaign, language, field, control
+):
+    versions = {
+        "fr": {"enabled": True, "content": content()},
+        "en": {"enabled": True, "content": content(subject="Data news")},
+    }
+    versions[language]["content"][field] = f"Before{control}after"
+    response = client.put(
+        f"{ADMIN}/campaigns/{campaign['id']}",
+        headers=admin,
+        json={"expected_revision": campaign["revision"], "name": "Monoline test", **versions},
+    )
+    assert response.status_code == 422
+    assert {
+        "field": f"{language}.content.{field}",
+        "code": "string_pattern_mismatch",
+    } in response.json()["fields"]
+
+
+@pytest.mark.parametrize("language", ["fr", "en"])
+@pytest.mark.parametrize(
+    "preview", ["", "  Évolution  des données — été\u00a0: العربية 中文 👩‍💻  "]
+)
+def test_unicode_and_empty_preview_survive_save_and_simulated_editorial_send(
+    client, admin, campaign, engine, language, preview
+):
+    subject = "  Évolution  des données — été 👩‍💻  "
+    versions = {
+        "fr": {"enabled": language == "fr", "content": content(subject=subject)},
+        "en": {"enabled": language == "en", "content": content(subject=subject)},
+    }
+    versions[language]["content"]["preheader"] = preview
+    saved = client.put(
+        f"{ADMIN}/campaigns/{campaign['id']}",
+        headers=admin,
+        json={"expected_revision": campaign["revision"], "name": "Unicode test", **versions},
+    )
+    assert saved.status_code == 200
+    version = next(item for item in saved.json()["versions"] if item["locale"] == language)
+    assert version["content"]["subject"] == subject
+    assert version["content"]["preheader"] == preview
+    queued = client.post(
+        f"{ADMIN}/campaigns/{campaign['id']}/test",
+        headers=admin,
+        json={"locale": language, "address": "simulated@example.com"},
+    )
+    assert queued.status_code == 202
+    sender = FakeSender()
+    drain(engine, sender)
+    [(email, _)] = sender.sent
+    assert email.subject == f"[TEST] {subject}"
+    assert email.to == "simulated@example.com" and email.html and email.text
+
+
 def test_preview_escapes_text_and_marks_the_unsubscribe_link(client, admin, campaign, image):
     campaign = save(client, admin, campaign, fr=content(image=image)).json()
     url = f"{ADMIN}/campaigns/{campaign['id']}/preview/fr"

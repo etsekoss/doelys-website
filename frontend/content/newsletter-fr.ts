@@ -76,6 +76,7 @@ export const newsletterFr = {
     workspace: {
       title: "Campagne", back: "Campagnes", region: "Actions de la campagne", contentLanguage: "Version",
       save: "Enregistrer", saved: "La campagne a été enregistrée.", preview: "Aperçu", test: "Envoyer un test",
+      validationError: "Enregistrement suspendu : corrigez les champs signalés. Votre saisie est conservée.",
       schedule: "Programmer l’envoi", moreActions: "Autres actions",
       unschedule: "Déprogrammer", pause: "Mettre en pause", resume: "Reprendre l’envoi", cancel: "Annuler la campagne", remove: "Supprimer",
       send: "Envoyer cette version", sendHint: "Les abonnés de cette langue ne reçoivent la campagne que si cette case est cochée.",
@@ -100,6 +101,7 @@ export const newsletterFr = {
         image: "{language} : l’image du bloc {number} n’existe plus.",
         scheduledAt: "Choisissez une date à venir, dans moins d’un an.",
         invalid: "Une valeur n’est pas valide.",
+        singleLine: "{language} : « {field} » doit tenir sur une seule ligne de 200 caractères maximum, sans caractères de contrôle.",
       },
       conflictTitle: "Cette campagne a changé entre-temps",
       conflictText: "Une autre session l’a modifiée ou programmée. Rechargez-la pour voir son état actuel.",

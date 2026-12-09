@@ -23,6 +23,7 @@ export function useAutosave({ serialize, persist, enabled, leaveMessage }: {
   const current = useRef(state), baseline = useRef<string | null>(null), inFlight = useRef<Promise<boolean> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined), firstChange = useRef<number | null>(null);
   const attempts = useRef(0), leaving = useRef(false);
+  const rejected = useRef<string | null>(null);
   const update = useCallback((next: SaveState) => { current.current = next; setState(next); }, []);
   const serializeRef = useRef(serialize), persistRef = useRef(persist);
   const scheduleRef = useRef<(delay?: number) => void>(() => {});
@@ -35,6 +36,10 @@ export function useAutosave({ serialize, persist, enabled, leaveMessage }: {
     while (inFlight.current) await inFlight.current;
     if (!enabled || stopped(current.current.kind)) return !pending();
     const json = serializeRef.current();
+    // A validation rejection is deterministic. Blur, visibility and queued flushes must not
+    // resend it; a different document can be tried without discarding the person's edits.
+    if (json === rejected.current) return false;
+    rejected.current = null;
     if (json === baseline.current) {
       firstChange.current = null;
       if (current.current.kind !== "saved") update({ kind: "saved", at: new Date() });
@@ -44,6 +49,7 @@ export function useAutosave({ serialize, persist, enabled, leaveMessage }: {
     const attempt = (async () => {
       const result = await persistRef.current(json);
       if (result.ok) {
+        rejected.current = null;
         baseline.current = json;
         attempts.current = 0;
         if (serializeRef.current() !== json) { update({ kind: "dirty" }); scheduleRef.current(); }
@@ -56,7 +62,11 @@ export function useAutosave({ serialize, persist, enabled, leaveMessage }: {
       else {
         update({ kind: "error", status: result.status });
         // Network and server failures are retried with an increasing delay.
-        if (result.status !== 422) scheduleRef.current(Math.min(30_000, 3000 * 2 ** attempts.current++));
+        if (result.status === 422) {
+          rejected.current = json;
+          clearTimeout(timer.current);
+          if (serializeRef.current() !== json) scheduleRef.current();
+        } else scheduleRef.current(Math.min(30_000, 3000 * 2 ** attempts.current++));
       }
       return false;
     })();
@@ -73,6 +83,9 @@ export function useAutosave({ serialize, persist, enabled, leaveMessage }: {
 
   const markDirty = useCallback(() => {
     if (!enabled || baseline.current === null || stopped(current.current.kind)) return;
+    if (serializeRef.current() === rejected.current) return;
+    rejected.current = null;
+    attempts.current = 0;
     firstChange.current ??= Date.now();
     if (current.current.kind !== "saving") update({ kind: "dirty" });
     schedule();
@@ -81,6 +94,7 @@ export function useAutosave({ serialize, persist, enabled, leaveMessage }: {
   /** Accept the given document as saved, after loading or after resolving a conflict. */
   const reset = useCallback((json: string, next: SaveState = { kind: "saved", at: null }) => {
     baseline.current = json;
+    rejected.current = null;
     firstChange.current = null;
     update(next);
   }, [update]);

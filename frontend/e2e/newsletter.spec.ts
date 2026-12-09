@@ -173,6 +173,96 @@ for (const [locale, texts, editorTexts] of [["fr", newsletterFr, editorialFr], [
     } finally { await context.close(); }
   });
 
+  test(`normalizes newsletter lines and pauses rejected autosaves in ${locale}`, async ({ page, context }, info) => {
+    test.skip(!process.env.ADMIN_E2E_CREDENTIALS, "Run scripts/test-admin.ps1 for temporary local accounts");
+    test.setTimeout(180_000);
+    const account = fixture(info.project.name, locale, "campaigns");
+    await login(page, context, locale, account);
+    let phase: "pass" | "validation" | "network" = "pass", rejected = 0, network = 0;
+    await page.route(`**/${locale}/admin/newsletter/operations`, async route => {
+      const body = route.request().postDataJSON();
+      if (body.action !== "save") return route.continue();
+      if (phase === "validation") {
+        rejected++;
+        return route.fulfill({ status: 422, json: { ok: false, status: 422, code: "validation_error",
+          fields: [{ field: `${locale}.content.preheader`, code: "string_pattern_mismatch" }] } });
+      }
+      if (phase === "network" && ++network === 1)
+        return route.fulfill({ status: 503, json: { ok: false, status: 503, fields: [] } });
+      return route.continue();
+    });
+    await page.goto(`/${locale}/admin/newsletter/campaigns`);
+    await page.getByRole("button", { name: t.campaignList.create, exact: true }).click();
+    await expect(page.locator(".editor-content").first()).toBeVisible();
+    const tab = (language: "fr" | "en") => page.getByRole("tab", { name: t.languages[language] });
+    const panel = page.getByRole("tabpanel");
+    if (locale === "en") {
+      await panel.getByLabel(w.send, { exact: true }).uncheck();
+      await tab("en").click();
+      await panel.getByLabel(w.send, { exact: true }).check();
+    }
+    const subject = panel.getByLabel(w.subject, { exact: true });
+    const preview = panel.getByLabel(w.preheader, { exact: true });
+    const paste = async (field: typeof subject, text: string) => {
+      await field.evaluate((element: HTMLInputElement, text) => {
+        element.focus(); element.setSelectionRange(0, element.value.length);
+        const data = new DataTransfer(); data.setData("text/plain", text);
+        element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }));
+      }, text);
+    };
+    const normalized = "  Évolution plateformes DOELYS 👩‍💻  ";
+    await paste(subject, "  Évolution\tplateformes\r\nDOELYS 👩‍💻  ");
+    await paste(preview, "Été\t2026\nNouvelles");
+    await expect(subject).toHaveValue(normalized);
+    await expect(preview).toHaveValue("Été 2026 Nouvelles");
+    await panel.locator(".editor-content").fill("Une newsletter de test isolée.");
+    await page.getByRole("button", { name: w.save, exact: true }).click();
+    await expect(page.locator(".workspace-save")).toHaveClass(/save-saved/);
+
+    phase = "validation";
+    await preview.fill("À corriger — saisie conservée");
+    await expect(preview).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator(".workspace-save")).toHaveText(w.validationError);
+    await expect(preview).toHaveAccessibleDescription(new RegExp("200"));
+    const errorId = (await preview.getAttribute("aria-describedby"))!.split(" ").at(-1)!;
+    await expect(page.locator(`[id="${errorId}"]`)).toBeVisible();
+    for (let index = 0; index < 3; index++)
+      await page.getByRole("button", { name: w.save, exact: true }).click();
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+      Reflect.deleteProperty(document, "visibilityState");
+    });
+    await page.waitForTimeout(4500);
+    expect(rejected).toBe(1);
+    await expect(preview).toHaveValue("À corriger — saisie conservée");
+
+    phase = "network";
+    await preview.fill("Correction été — données");
+    await expect.poll(() => network, { timeout: 15_000 }).toBe(2);
+    await expect(page.locator(".workspace-save")).toHaveClass(/save-saved/);
+    await expect(preview).not.toHaveAttribute("aria-invalid", "true");
+    const cleared = page.waitForResponse(response => response.url().endsWith(`/admin/newsletter/operations`)
+      && response.request().postDataJSON()?.action === "save"
+      && response.request().postDataJSON()[locale].content.preheader === "" && response.status() === 200);
+    await preview.fill("");
+    await cleared;
+    await page.reload();
+    await expect(preview).toHaveValue("");
+    await expect(subject).toHaveValue(normalized);
+    await page.getByRole("button", { name: w.test, exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: t.testDialog.title, exact: true });
+    const address = `${account.username}-regression@example.com`;
+    await dialog.getByLabel(t.testDialog.address, { exact: true }).fill(address);
+    await dialog.getByRole("button", { name: t.testDialog.submit, exact: true }).click();
+    const captured = await waitForEmail(address, email => email.subject.includes("Évolution plateformes"));
+    expect(captured.headers["x-doelys-simulated"]).toBe("1");
+    // The mailbox helper trims whitespace at the end of MIME header values.
+    expect(captured.subject).toBe(`[TEST] ${normalized.trimEnd()}`);
+    expect(captured.html).toContain("Une newsletter de test isolée.");
+    expect(captured.text).toContain("Une newsletter de test isolée.");
+  });
+
   test.describe.serial(`newsletter administration in ${locale}`, () => {
     test(`subscribes, confirms, writes, previews, tests, schedules and sends a campaign in ${locale}`, async ({ page, context }, info) => {
       test.skip(!process.env.ADMIN_E2E_CREDENTIALS, "Run scripts/test-admin.ps1 for temporary local accounts");

@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import type { EditorialContent } from "@/content/editorial-fr";
 import type { NewsletterContent } from "@/content/newsletter-fr";
 import { blocksToDoc, docToBlocks, plainText } from "@/lib/editorial-document";
 import type { EditorialBlock, EditorialMedia } from "@/lib/editorial-types";
 import type { Locale } from "@/lib/locales";
+import { normalizeNewsletterLine } from "@/lib/newsletter-line";
 import {
   adminDateTime, campaignImageSrc, emptyCampaignContent, instantToParis, parisToInstant,
   type Audience, type Campaign, type CampaignStats, type EmailPreview,
@@ -70,12 +71,20 @@ function campaignIssues(fields: Record<Locale, Fields>, blocks: Record<Locale, E
 
 /** Message of an issue returned by the API. */
 function serverIssue(issue: FieldIssue, texts: Texts): Issue {
+  // Schema validation includes `.content`; business validation already uses the UI paths.
+  const field = issue.field.replace(/^(fr|en)\.content\./, "$1.");
   const t = texts.workspace.issues;
-  const match = /^(fr|en)\.(subject|blocks)(?:\.(\d+)(?:\.(alt|media_id))?)?$/.exec(issue.field);
+  const line = /^(fr|en)\.(subject|preheader)$/.exec(field);
+  if (line && issue.code !== "required") {
+    const [, language, name] = line;
+    return { field, text: t.singleLine.replace("{language}", texts.languages[language as Locale])
+      .replace("{field}", name === "subject" ? texts.workspace.subject : texts.workspace.preheader) };
+  }
+  const match = /^(fr|en)\.(subject|blocks)(?:\.(\d+)(?:\.(alt|media_id))?)?$/.exec(field);
   if (match) {
     const [, language, kind, index, detail] = match, number = String(Number(index) + 1);
     const text = kind === "subject" ? t.subject : index === undefined ? t.blocks : detail === "alt" ? t.alt : detail === "media_id" ? t.image : t.block;
-    return { field: issue.field, text: text.replace("{language}", texts.languages[language as Locale]).replace("{number}", number) };
+    return { field, text: text.replace("{language}", texts.languages[language as Locale]).replace("{number}", number) };
   }
   return { field: issue.field, text: issue.field === "languages" ? t.languages : issue.field === "scheduled_at" ? t.scheduledAt : t.invalid };
 }
@@ -116,7 +125,7 @@ export function CampaignWorkspace({ locale, csrf, initial, audience: initialAudi
   const applyInfo = useCallback((next: Campaign) => { setInfo(next); revision.current = next.revision; }, []);
   const persist = useCallback(async (json: string) => {
     const result = await newsletterOperate<{ campaign: Campaign }>(locale, csrf, { action: "save", id, revision: revision.current, ...JSON.parse(json) });
-    if (result.ok) applyInfo(result.campaign);
+    if (result.ok) { applyInfo(result.campaign); setServerIssues([]); }
     else if (result.status === 422) setServerIssues(result.fields.map(issue => serverIssue(issue, texts)));
     return result;
   }, [applyInfo, csrf, id, locale, texts]);
@@ -209,8 +218,21 @@ export function CampaignWorkspace({ locale, csrf, initial, audience: initialAudi
     return () => document.removeEventListener("keydown", shortcut);
   }, []);
 
-  const setField = (language: Locale, key: keyof Fields, value: string | boolean) =>
-    setFields(current => ({ ...current, [language]: { ...current[language], [key]: value } }));
+  const setField = (language: Locale, key: keyof Fields, value: string | boolean) => {
+    const next = typeof value === "string" ? normalizeNewsletterLine(value) : value;
+    if (next === fields[language][key]) return;
+    setServerIssues(current => current.filter(issue => issue.field !== `${language}.${key}`));
+    setFields(current => ({ ...current, [language]: { ...current[language], [key]: next } }));
+  };
+  const pasteLine = (event: ClipboardEvent<HTMLInputElement>, language: Locale, key: "subject" | "preheader") => {
+    const value = event.clipboardData.getData("text/plain"), normalized = normalizeNewsletterLine(value);
+    if (value === normalized) return;
+    // Text inputs strip newlines before onChange; handle paste first to retain word separation.
+    event.preventDefault();
+    const input = event.currentTarget, start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? start;
+    setField(language, key, input.value.slice(0, start) + normalized + input.value.slice(end));
+    requestAnimationFrame(() => input.setSelectionRange(start + normalized.length, start + normalized.length));
+  };
   const blocks = useMemo(() => ({
     fr: editorFr && version >= 0 ? docToBlocks(editorFr.getJSON()) : startBlocks.fr,
     en: editorEn && version >= 0 ? docToBlocks(editorEn.getJSON()) : startBlocks.en,
@@ -262,7 +284,8 @@ export function CampaignWorkspace({ locale, csrf, initial, audience: initialAudi
     <div className="workspace-bar" role="region" aria-label={w.region}>
       <a className="admin-back" href={`/${locale}/admin/newsletter/campaigns`}><AdminIcon name="arrowLeft" />{w.back}</a>
       <span className={`status-chip campaign-${info.status}`}>{texts.campaignStatuses[info.status]}</span>
-      <p className={`workspace-save save-${autosave.state.kind}`} role="status" aria-live="polite">{editable ? saveLabel(autosave.state, editorTexts, locale) : ""}</p>
+      <p className={`workspace-save save-${autosave.state.kind}`} role="status" aria-live="polite">{editable ?
+        autosave.state.kind === "error" && autosave.state.status === 422 ? w.validationError : saveLabel(autosave.state, editorTexts, locale) : ""}</p>
       <div className="workspace-actions">
         {editable && <button type="button" className="button admin-secondary" disabled={busy || savingStopped}
           aria-keyshortcuts="Control+S Meta+S" onClick={() => void saveNow()}>{w.save}</button>}
@@ -306,6 +329,8 @@ export function CampaignWorkspace({ locale, csrf, initial, audience: initialAudi
         </div>
         {languages.map(language => {
           const current = fields[language], panelEditor = language === "fr" ? editorFr : editorEn, prefix = `${tabsId}-${language}`;
+          const subjectIssue = visibleIssues.find(issue => issue.field === `${language}.subject`);
+          const preheaderIssue = visibleIssues.find(issue => issue.field === `${language}.preheader`);
           return <div key={language} role="tabpanel" id={`${tabsId}-panel-${language}`} aria-labelledby={`${tabsId}-tab-${language}`}
             hidden={tab !== language} lang={language} className="campaign-panel">
             <label className="editorial-check campaign-enable">
@@ -316,14 +341,18 @@ export function CampaignWorkspace({ locale, csrf, initial, audience: initialAudi
             <div className="admin-field">
               <label htmlFor={`${prefix}-subject`}>{w.subject}</label>
               <input id={`${prefix}-subject`} value={current.subject} maxLength={200} readOnly={!editable} placeholder={w.subjectPlaceholder}
-                onChange={event => setField(language, "subject", event.target.value.replace(/[\r\n]/g, " "))}
-                aria-invalid={visibleIssues.some(issue => issue.field === `${language}.subject`) || undefined} />
+                onChange={event => setField(language, "subject", event.target.value)} onPaste={event => pasteLine(event, language, "subject")}
+                aria-invalid={!!subjectIssue || undefined} aria-describedby={subjectIssue ? `${prefix}-subject-error` : undefined} />
+              {subjectIssue && <p id={`${prefix}-subject-error`} className="form-error">{subjectIssue.text}</p>}
             </div>
             <div className="admin-field">
               <label htmlFor={`${prefix}-preheader`}>{w.preheader}</label>
               <input id={`${prefix}-preheader`} value={current.preheader} maxLength={200} readOnly={!editable}
-                onChange={event => setField(language, "preheader", event.target.value.replace(/[\r\n]/g, " "))} aria-describedby={`${prefix}-preheader-hint`} />
+                onChange={event => setField(language, "preheader", event.target.value)} onPaste={event => pasteLine(event, language, "preheader")}
+                aria-invalid={!!preheaderIssue || undefined}
+                aria-describedby={`${prefix}-preheader-hint${preheaderIssue ? ` ${prefix}-preheader-error` : ""}`} />
               <p id={`${prefix}-preheader-hint`} className="admin-hint">{w.preheaderHint}</p>
+              {preheaderIssue && <p id={`${prefix}-preheader-error`} className="form-error">{preheaderIssue.text}</p>}
             </div>
             {panelEditor ? <>
               {tab === language && editable && <>

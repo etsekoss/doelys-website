@@ -78,6 +78,7 @@ export const newsletterEn: NewsletterContent = {
     workspace: {
       title: "Campaign", back: "Campaigns", region: "Campaign actions", contentLanguage: "Version",
       save: "Save", saved: "The campaign has been saved.", preview: "Preview", test: "Send a test",
+      validationError: "Saving paused: correct the highlighted fields. Your changes are preserved.",
       schedule: "Schedule sending", moreActions: "More actions",
       unschedule: "Unschedule", pause: "Pause", resume: "Resume sending", cancel: "Cancel the campaign", remove: "Delete",
       send: "Send this version", sendHint: "Subscribers of this language receive the campaign only if this box is ticked.",
@@ -102,6 +103,7 @@ export const newsletterEn: NewsletterContent = {
         image: "{language}: the image of block {number} no longer exists.",
         scheduledAt: "Choose a coming date, less than a year ahead.",
         invalid: "A value is invalid.",
+        singleLine: "{language}: “{field}” must be a single line of up to 200 characters, without control characters.",
       },
       conflictTitle: "This campaign has changed in the meantime",
       conflictText: "Another session edited or scheduled it. Reload it to see its current state.",
