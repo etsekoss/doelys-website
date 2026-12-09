@@ -102,7 +102,7 @@ services:
       SITE_INDEXING_ENABLED: ${SITE_INDEXING_ENABLED:-false}
       NODE_OPTIONS: --max-old-space-size=384
     ports: ["127.0.0.1:3030:3000"]
-    networks: [web]
+    networks: [web, ingress]
     init: true
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
@@ -145,6 +145,7 @@ volumes:
 
 networks:
   web: { internal: true }
+  ingress: {}
   data: { internal: true }
   scanner: { internal: true }
   mail-egress:
