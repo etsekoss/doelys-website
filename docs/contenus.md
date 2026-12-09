@@ -9,7 +9,8 @@ Référence éditoriale consolidée. Conserver les formulations françaises appr
 | Signature, accroche et textes inchangés de Restovaer/contact | Validations conservées du 5 décembre 2026 ; exceptions ci-dessous |
 | Textes français de l’évolution éditoriale du 6 décembre 2026 | Fournis/approuvés par le responsable ; remplacent les formulations antérieures correspondantes |
 | Anglais de cette évolution | Propositions à valider avant publication |
-| Nouveaux textes techniques, formulaires, 404 et pages légales | Propositions FR/EN à valider |
+| Nouveaux textes techniques, formulaires et 404 | Propositions FR/EN à valider |
+| Pages juridiques (lot 9) | Français fourni par le responsable intégré sans réécriture ; traduction anglaise proposée pour validation locale ; réserves juridiques internes maintenues |
 | Nouvelles interfaces d’administration, contacts et états vides | Propositions FR/EN à valider dans les dictionnaires indiqués ci-dessous |
 | Noms anglais des six catégories de référence | Fournis par le responsable le 7 décembre 2026 ; adresses anglaises validées le même jour |
 | Présentation « À propos de DOELYS » | Français fourni par le responsable le 8 décembre 2026 (lot 6.5) ; anglais proposé à valider |
@@ -197,24 +198,13 @@ Les pages légales n’ont pas de description propre : elles reprennent celle de
 
 ### Pages légales
 
-Les sections vides attendent les informations listées dans les [points ouverts](roadmap.md#points-ouverts).
+Le lot 9 remplace intégralement les anciens contenus provisoires par les textes français fournis par le responsable : sept sections pour les mentions légales et treize pour la confidentialité, dont un tableau de huit durées prévues. Le français est conservé sans réécriture ; l’équivalent anglais américain est proposé pour validation locale. Les valeurs rendues sont centralisées dans les objets `legal` de `frontend/content/fr.ts` et `en.ts`, sans dupliquer ici les pages entières.
 
-| Français | Anglais |
-|---|---|
-| À compléter avant la mise en ligne. | To be completed before launch. |
-| Éditeur du site | Site publisher |
-| Responsable de la publication | Publication manager |
-| Hébergement | Hosting |
-| Données collectées | Data we collect |
-| Lorsque vous nous contactez, nous enregistrons votre nom, votre adresse e-mail, votre message, la langue du site et la date de votre demande. Nous conservons aussi un code calculé à partir de votre adresse IP, sans enregistrer l’adresse elle-même. | When you contact us, we store your name, email address, message, site language, and the date of your request. We also keep a code derived from your IP address, without storing the address itself. |
-| Utilisation | How we use it |
-| Ces données servent uniquement à traiter votre demande et à protéger le formulaire contre les abus. Elles ne sont utilisées à aucune fin publicitaire. | We use this data only to handle your request and protect the form from abuse. It is never used for advertising. |
-| Destinataires | Recipients |
-| Votre demande est transmise à DOELYS par e-mail. Le service Resend assure l’envoi de ces messages. | Your request is sent to DOELYS by email. Resend delivers these messages. |
-| Durée de conservation | Retention period |
-| Vos droits | Your rights |
-| Cookies | Cookies |
-| Ce site n’utilise ni cookie ni outil de mesure d’audience. | This site uses no cookies and no audience measurement. |
+Routes conservées : `/fr/mentions-legales`, `/en/legal-notice`, `/fr/confidentialite` et `/en/privacy-policy`. Les liens du footer et des formulaires restent inchangés. Les adresses de contact, les sites indiqués et le renvoi des mentions légales à la politique sont cliquables. Les mentions provisoires et encadrés de validation sont retirés de ces pages publiques ; les règles de référencement ne changent pas.
+
+DOELYS est présentée comme un projet en phase de constitution. Aucune identité personnelle du fondateur, immatriculation, adresse sociale ou personnalité juridique de DOELYS n’est ajoutée. Le RCS publié concerne uniquement OVH SAS, selon les informations fournies. Le texte relatif à Resend et aux transferts conserve les conditions de la source ; il ne certifie pas les garanties contractuelles en place.
+
+**Réserves internes maintenues :** identité officielle de l’éditeur et du responsable du traitement, constitution juridique, bases par finalité, formalités réglementaires, garanties des transferts internationaux et application effective des durées de conservation. Leur inventaire reste dans les [points ouverts](roadmap.md#points-ouverts) et les précisions techniques/juridiques dans [architecture.md](architecture.md#informations-juridiques-avant-publication). L’intégration n’est pas une validation de conformité. Les durées sont présentées comme prévues ; aucune purge n’est activée et aucune donnée n’est modifiée dans ce lot. La version enregistrée de prise de connaissance des candidatures reste inchangée.
 
 ## Newsletter
 

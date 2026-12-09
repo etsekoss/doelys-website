@@ -232,6 +232,26 @@ button {
   }
 }
 
+.legal-page {
+  p { margin-block: 12px; white-space: pre-line; overflow-wrap: anywhere; }
+  h3 { margin: 24px 0 6px; font-size: 18px; font-weight: 650; }
+  ul { margin-block: 14px; padding-left: 24px; list-style: disc; color: var(--color-muted); }
+  li + li { margin-top: 6px; }
+}
+
+.legal-table {
+  margin-block: 20px;
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: 15px; overflow-wrap: anywhere; }
+  th, td { padding: 14px 16px; vertical-align: top; }
+  thead { background: var(--color-paper); }
+  th { font-weight: 650; }
+  td { color: var(--color-muted); }
+  tbody tr { border-top: 1px solid var(--color-line); }
+}
+
 /* Information the project owner still has to provide. */
 .to-complete {
   padding: 10px 16px;

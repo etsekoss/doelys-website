@@ -138,33 +138,203 @@ export const en: Content = {
   },
 
   legal: {
-    pending: "To be completed before launch.",
-    notice: {
-      slug: "legal-notice",
-      title: "Legal notice",
-      sections: [
-        { title: "Site publisher", text: "" },
-        { title: "Publication manager", text: "" },
-        { title: "Hosting", text: "" },
-      ],
+    "notice": {
+      "slug": "legal-notice",
+      "title": "Legal notice",
+      "introduction": [],
+      "sections": [
+        {
+          "title": "About this website",
+          "text": "The website https://www.doelys.com presents DOELYS, a consulting and engineering project specializing in data platforms.\n\nIts purpose is to present its areas of expertise, products, publications, and development plans.\n\nDOELYS is currently in the process of being established.\n\nFor any correspondence relating to the website: contact@doelys.com."
+        },
+        {
+          "title": "Hosting",
+          "text": "The website is hosted by OVHcloud.\n\nOVH SAS\n2, rue Kellermann\n59100 Roubaix — France\nRCS Lille Métropole: 424 761 419\nhttps://www.ovhcloud.com"
+        },
+        {
+          "title": "Intellectual property",
+          "text": "The texts, illustrations, photographs, graphic elements, logos, publications, and software components on this website are protected by applicable intellectual property provisions.\n\nAny reproduction, public display, modification, distribution, or use of these materials requires prior authorization from their respective rights holders, unless otherwise permitted by law or license.\n\nThird-party trademarks and content remain the property of their respective owners."
+        },
+        {
+          "title": "Use of the website",
+          "text": "The information presented on this website is provided for informational purposes and may be updated at any time.\n\nDOELYS endeavors to ensure the accuracy of the information published and the availability of the website.\n\nThe content presented does not, in itself, constitute a contractual commitment."
+        },
+        {
+          "title": "External links",
+          "text": "The website may contain links to third-party websites, products, or services. These have their own terms of use and privacy policies."
+        },
+        {
+          "title": "Personal data protection",
+          "text": "The arrangements for collecting, processing, and protecting personal data are described in our privacy policy.\n\nAny request relating to your personal data may be sent to privacy@doelys.com."
+        },
+        {
+          "title": "Contact",
+          "text": "For any question about the website or its content:\n\ncontact@doelys.com"
+        }
+      ]
     },
-    privacy: {
-      contact: "privacy@doelys.com",
-      slug: "privacy-policy",
-      title: "Privacy policy",
-      sections: [
-        {"title":"Working draft — approval required before publication","text":"This policy describes processing on the DOELYS website and the initial retention policy. The controller’s full legal identity, detailed legal bases, providers and processing locations still require approval before publication. No claim of legal compliance is made."},
-        {"title":"Data controller","text":"DOELYS determines the purposes and means of the processing described here. For questions or requests concerning your data: privacy@doelys.com. The full legal name, registered address and other identification details remain to be confirmed."},
-        {"title":"Contact requests","text":"We collect your name, email address, message, request type and language, date and status. A derived network fingerprint protects the form against abuse; the raw IP address is not stored in the contact record. This information is used to reply and, at your request, prepare a possible contractual relationship. Pre-contractual steps at your request are the proposed basis for exchanges preparing a contract; the basis for other enquiries requires approval. Closed requests are erased 12 calendar months after their latest closure. Open requests remain necessary for their handling."},
-        {"title":"Newsletter and unsubscribing","text":"We process your email address, language, consent request and confirmation, dates and subscription status, and technical anti-abuse fingerprints. Subscription requires your agreement and email confirmation; the confirmation link expires after 48 hours and works once. Unconfirmed records are erased 30 days after the latest subscription request. Active subscriptions are kept until you unsubscribe, using the link in each newsletter. No open tracking is implemented. Following unsubscription or exclusion, the profile and associated emails are erased at the next cleanup; only the address, exclusion or objection reason and date are kept to prevent unwanted mail. Subscribing again after unsubscribing requires fresh agreement and confirmation. The justification and retention of the do-not-send list still require approval."},
-        {"title":"Recruitment and CVs","text":"Without creating an account, you provide first name, last name, email, a PDF CV and acknowledgement of the notice; phone, cover letter, professional links and desired role are optional according to the application route. The offer, language, dates, status, internal notes and history support recruitment follow-up. CVs are scanned locally for security, stored privately and accessible only to authorized administrators and recruiters. No automated profile analysis or automated recruitment decision is implemented. Pre-contractual steps at your request are the proposed basis for reviewing your application; this qualification requires approval. For unsuccessful applications, the selected period is 12 calendar months after the latest closure, subject to a justified purpose and legal basis. Automatic erasure remains blocked until this justification is approved. No talent pool is created by default. Active files and the handling of successful applications require separate follow-up."},
-        {"title":"Administration, security and technical cookies","text":"Administrative accounts use a username, role, hashed password, encrypted factor, recovery codes and sessions. Audit events record the actor, action, resource and date without copying messages or notes. Expired or revoked sessions are erased 7 days after access actually ends, including through inactivity; audit events are erased 12 calendar months after the event. Technical access logs are retained for 30 days after the UTC daily segment closes. They may include connection information, without search parameters. Session and CSRF cookies secure administration; an administrative navigation preference may be kept for one year. No advertising cookie or audience measurement tool is integrated. Legal bases for security processing remain to be specified."},
-        {"title":"Emails, cleanup and backups","text":"Completed transactional email history is erased 90 days after sending or processing ends; messages still pending are not removed under this deadline. Local simulated-email captures are retained for 24 hours after writing. Anti-abuse counters are cleaned according to their technical window, generally 24 hours; contact fingerprints follow the contact record. Cleanup is periodic and may be suspended for a documented preservation obligation or dispute. Unknown historical dates are not invented. Destructive cleanup is disabled in development. The backup policy provides for 30 days after creation; production implementation and handling copies after restoration remain to be established."},
-        {"title":"Recipients, processors and transfers","text":"Contacts are restricted to administrators, newsletters to administrators and authorized communications personnel, and applications to administrators and recruiters. Authorized operators provide operations and security support. CVs are never attached to internal notifications. In the local environment, emails are simulated only; real sending through Resend is not enabled. Future hosting, email and backup providers, their processing countries, safeguards and any transfers must be identified and approved before production. No data location is assumed."},
-        {"title":"Your rights and contact","text":"You may request information about processing, access, correction, objection or erasure under applicable law at privacy@doelys.com. Identity checks will be limited to what is necessary. Erasure may be deferred where a documented preservation obligation or dispute justifies it. Where processing relies on consent, you may withdraw it for the future; newsletter messages retain an unsubscribe option. If the GDPR applies, additional rights, including restriction and portability where provided for, will also be considered. You may contact Togo’s Instance de protection des données à caractère personnel (IPDCP) and, where applicable, the competent GDPR supervisory authority."},
-        {"title":"Applicable framework and outstanding confirmations","text":"Togolese Law No. 2019-014 of 29 October 2019 is the framework examined, including information, legitimacy of processing, retention and individual rights. IPDCP formalities and transfer conditions must be checked against the selected processing activities and providers. GDPR applicability must be assessed against DOELYS establishments and activities targeting individuals in the European Union or monitoring their behaviour. Mere accessibility of the website from the European Union does not establish applicability. This analysis and the French and English wording remain subject to approval before publication."},
+    "privacy": {
+      "slug": "privacy-policy",
+      "title": "Privacy policy",
+      "contact": "privacy@doelys.com",
+      "reference": "privacy policy",
+      "introduction": [
+        "DOELYS pays particular attention to respecting privacy and protecting personal data.",
+        "This policy describes how personal data is collected, used, retained, and protected when you use our website."
       ],
-    },
+      "sections": [
+        {
+          "title": "1. Scope",
+          "text": "This policy covers the processing of personal data on the website https://www.doelys.com, including browsing, contact requests, newsletter subscriptions, and job applications."
+        },
+        {
+          "title": "2. Data protection contact",
+          "text": "If you have any questions about the processing of your personal data or wish to exercise your rights, you can contact us at:\n\nprivacy@doelys.com"
+        },
+        {
+          "title": "3. Personal data collected",
+          "text": "The data collected depends on the features you use and the information you choose to provide to us.",
+          "subsections": [
+            {
+              "title": "Browsing",
+              "text": "Certain technical information relating to your connection and your use of the website may be processed to ensure its operation, availability, and security."
+            },
+            {
+              "title": "Contact requests",
+              "text": "When you use our contact form, the information processed includes your name, email address, the nature of your request, and the content of your message.\n\nAdditional information relating to the handling and follow-up of your request may also be recorded."
+            },
+            {
+              "title": "Newsletter",
+              "text": "When you subscribe to our newsletter, the data processed includes your email address, language preference, and information relating to your consent and subscription."
+            },
+            {
+              "title": "Recruitment",
+              "text": "When you submit an application, the information processed may include your identity, contact details, résumé, professional background, motivation, and any additional information you choose to provide."
+            }
+          ]
+        },
+        {
+          "title": "4. Purposes of processing",
+          "text": "Personal data is used to:",
+          "items": [
+            "Respond to contact requests and follow up on them;",
+            "Identify the needs expressed and prepare potential collaborations;",
+            "Manage newsletter subscriptions and distribution;",
+            "Review applications and follow up on recruitment;",
+            "Administer, maintain, and secure the website;",
+            "Prevent abuse and fraudulent use;",
+            "Comply with applicable legal obligations."
+          ],
+          "after": [
+            "Personal data is not sold to third parties."
+          ]
+        },
+        {
+          "title": "5. Legal bases for processing",
+          "text": "Depending on its nature and purpose, processing may be based on your consent, pre-contractual steps taken at your request, legitimate interests relating to the operation and security of the website, or compliance with a legal obligation, subject to the conditions set out in the applicable regulations.\n\nNewsletter subscriptions are based on your agreement, confirmed by email. You may withdraw that agreement at any time."
+        },
+        {
+          "title": "6. Data retention",
+          "text": "Personal data is intended to be retained for as long as necessary to fulfill the purposes for which it is collected.\n\nOur retention policy provides for the following periods:",
+          "table": {
+            "headers": [
+              "Data",
+              "Planned retention period"
+            ],
+            "rows": [
+              [
+                "Closed contact requests",
+                "12 months"
+              ],
+              [
+                "Unconfirmed newsletter subscriptions",
+                "30 days"
+              ],
+              [
+                "Active subscriptions",
+                "Until unsubscription"
+              ],
+              [
+                "Unsuccessful applications",
+                "12 months after closure, where retention is justified"
+              ],
+              [
+                "Technical logs",
+                "30 days"
+              ],
+              [
+                "Administrative audit logs",
+                "12 months"
+              ],
+              [
+                "Expired administrative sessions",
+                "7 days"
+              ],
+              [
+                "Transactional email history",
+                "90 days after processing ends"
+              ]
+            ]
+          },
+          "after": [
+            "Requests and applications in progress are retained for as long as necessary to process them.",
+            "Additional retention may be necessary to comply with a legal obligation, handle a complaint, or establish, exercise, or defend legal rights.",
+            "After you unsubscribe, information strictly necessary to honor your objection may be retained to prevent further unsolicited messages."
+          ]
+        },
+        {
+          "title": "7. Data recipients",
+          "text": "Access to personal data is limited to authorized individuals, according to their responsibilities and the needs of the processing concerned.\n\nData may also be processed by technical service providers necessary for the operation of the website.\n\nRésumés and documents submitted as part of recruitment are stored in a private area with restricted access."
+        },
+        {
+          "title": "8. Service providers and international transfers",
+          "text": "DOELYS uses, in particular, the following service providers:",
+          "subsections": [
+            {
+              "title": "OVHcloud",
+              "text": "Website hosting, storage of application data, and business email."
+            },
+            {
+              "title": "Resend — Plus Five Five, Inc.",
+              "text": "Delivery of transactional emails and newsletters.\n\nThe use of Resend involves, in particular, data processing and storage operations in the United States. Its data processing agreement provides for contractual mechanisms governing international transfers, including standard contractual clauses where applicable.\n\nFurther information about service providers and safeguards for international transfers may be requested at privacy@doelys.com."
+            }
+          ]
+        },
+        {
+          "title": "9. Cookies and similar technologies",
+          "text": "The website uses cookies and technical mechanisms necessary for its operation and security.\n\nIn particular, they enable authenticated sessions to be managed, administrative areas to be protected, and certain navigation preferences to be retained.\n\nThe website currently uses no advertising cookies or integrated audience measurement tools."
+        },
+        {
+          "title": "10. Data security",
+          "text": "Technical and organizational measures are implemented to protect personal data against unauthorized access, loss, alteration, and accidental disclosure.\n\nThese measures include encrypted communications, restricted access, enhanced authentication for administrative accounts, and protection of submitted documents.\n\nNo recruitment decision is made solely on the basis of automated processing."
+        },
+        {
+          "title": "11. Your rights",
+          "text": "Under the applicable regulations, you may have, in particular, the following rights:",
+          "items": [
+            "The right of access;",
+            "The right to rectification;",
+            "The right to erasure;",
+            "The right to object;",
+            "The right to restriction of processing;",
+            "The right to data portability, where applicable;",
+            "The right to withdraw your consent."
+          ],
+          "after": [
+            "To exercise your rights, you may send your request to privacy@doelys.com.",
+            "You may also lodge a complaint with the competent personal data protection authority."
+          ]
+        },
+        {
+          "title": "12. Changes to this policy",
+          "text": "This policy may be updated to reflect changes to the website, the services offered, processing practices, and applicable regulations.\n\nThe updated version is available on this page."
+        },
+        {
+          "title": "13. Contact",
+          "text": "For any question relating to the protection of your personal data:\n\nprivacy@doelys.com"
+        }
+      ]
+    }
   },
 
   notFound: {

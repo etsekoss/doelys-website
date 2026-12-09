@@ -107,20 +107,24 @@ test("anonymous administration and newsletter-token pages are never cached", asy
   assert.match(tokenPage.headers.get("x-robots-tag"), /noindex/);
 });
 
-for (const [locale, slug, heading, draft] of [
-  ["fr", "confidentialite", "Politique de confidentialité", "Version de travail"],
-  ["en", "privacy-policy", "Privacy policy", "Working draft"],
+for (const [locale, slug, heading, count] of [
+  ["fr", "confidentialite", "Politique de confidentialité", 13],
+  ["en", "privacy-policy", "Privacy policy", 13],
+  ["fr", "mentions-legales", "Mentions légales", 7],
+  ["en", "legal-notice", "Legal notice", 7],
 ]) {
-  test(`serves the complete ${locale} privacy draft with rights contact and equivalent sections`, async () => {
+  test(`serves the complete ${locale} legal page ${slug} without provisional notices`, async () => {
     const response = await fetch(`${baseUrl}/${locale}/${slug}`);
     assert.equal(response.status, 200);
     const html = await response.text();
     assert.ok(html.includes(heading));
-    assert.ok(html.includes(draft));
+    assert.doesNotMatch(html, /Version de travail|Working draft|À compléter avant|To be completed before/);
     assert.match(html, /href="mailto:privacy@doelys\.com"/);
-    assert.equal((html.match(/<h2>/g) ?? []).length, 10);
-    assert.match(html, /2019-014/);
-    for (const days of ["12", "30", "7", "90", "24", "48"]) assert.ok(html.includes(days));
+    assert.equal((html.match(/<h2>/g) ?? []).length, count);
+    if (count === 13) {
+      assert.match(html, /<table>/);
+      assert.equal((html.match(/scope="row"/g) ?? []).length, 8);
+    } else assert.match(html, /424 761 419/);
     assert.doesNotMatch(html, /Ce site n’utilise ni cookie|This site uses no cookies/);
   });
 }

@@ -1,5 +1,18 @@
 import type { Locale } from "@/lib/locales";
 
+export type LegalSection = {
+  title: string; text: string;
+  subsections?: { title: string; text: string }[];
+  items?: string[];
+  table?: { headers: string[]; rows: string[][] };
+  after?: string[];
+};
+type LegalDocument = { slug: string; title: string; introduction: string[]; sections: LegalSection[] };
+export type LegalContent = {
+  notice: LegalDocument;
+  privacy: LegalDocument & { contact: string; reference: string };
+};
+
 // Editorial sources and approval status: see docs/contenus.md.
 export const fr = {
   locale: "fr" as Locale,
@@ -138,64 +151,204 @@ export const fr = {
   },
 
   legal: {
-    pending: "À compléter avant la mise en ligne.",
-    notice: {
-      slug: "mentions-legales",
-      title: "Mentions légales",
-      sections: [
-        { title: "Éditeur du site", text: "" },
-        { title: "Responsable de la publication", text: "" },
-        { title: "Hébergement", text: "" },
+    "notice": {
+      "introduction": [],
+      "sections": [
+        {
+          "title": "Présentation du site",
+          "text": "Le site https://www.doelys.com présente DOELYS, un projet de conseil et d’ingénierie spécialisé dans les plateformes de données.\n\nIl a pour vocation de présenter ses expertises, ses produits, ses publications et ses perspectives de développement.\n\nDOELYS est actuellement en phase de constitution.\n\nPour toute correspondance relative au site : contact@doelys.com."
+        },
+        {
+          "title": "Hébergement",
+          "text": "Le site est hébergé par OVHcloud.\n\nOVH SAS\n2, rue Kellermann\n59100 Roubaix — France\nRCS Lille Métropole : 424 761 419\nhttps://www.ovhcloud.com"
+        },
+        {
+          "title": "Propriété intellectuelle",
+          "text": "Les textes, illustrations, photographies, éléments graphiques, logos, publications et composants logiciels présents sur ce site sont protégés par les dispositions applicables en matière de propriété intellectuelle.\n\nToute reproduction, représentation, modification, diffusion ou exploitation de ces éléments est soumise à l’autorisation préalable de leurs titulaires, sauf disposition légale ou licence contraire.\n\nLes marques et contenus appartenant à des tiers demeurent la propriété de leurs titulaires respectifs."
+        },
+        {
+          "title": "Utilisation du site",
+          "text": "Les informations présentées sur ce site ont une vocation informative et peuvent être actualisées à tout moment.\n\nDOELYS s’efforce d’assurer l’exactitude des informations publiées ainsi que la disponibilité du site.\n\nLes contenus présentés ne constituent pas, à eux seuls, un engagement contractuel."
+        },
+        {
+          "title": "Liens externes",
+          "text": "Le site peut contenir des liens vers des sites, produits ou services tiers. Ces derniers disposent de leurs propres conditions d’utilisation et politiques de confidentialité."
+        },
+        {
+          "title": "Protection des données personnelles",
+          "text": "Les modalités de collecte, de traitement et de protection des données personnelles sont décrites dans notre politique de confidentialité.\n\nToute demande relative à vos données personnelles peut être adressée à privacy@doelys.com."
+        },
+        {
+          "title": "Contact",
+          "text": "Pour toute question concernant le site ou ses contenus :\n\ncontact@doelys.com"
+        }
       ],
+      "slug": "mentions-legales",
+      "title": "Mentions légales"
     },
-    privacy: {
-      contact: "privacy@doelys.com",
-      slug: "confidentialite",
-      title: "Politique de confidentialité",
-      sections: [
-        {
-          title: "Version de travail à valider avant publication",
-          text: "Cette politique décrit les traitements du site DOELYS et la politique initiale de conservation. L’identité juridique complète du responsable, les bases juridiques détaillées, les prestataires et les lieux de traitement doivent encore être validés avant publication. Aucune conformité juridique n’est affirmée.",
-        },
-        {
-          title: "Responsable du traitement",
-          text: "DOELYS détermine les finalités et les moyens des traitements présentés ici. Pour toute question ou demande relative à vos données : privacy@doelys.com. La dénomination juridique complète, l’adresse sociale et les autres informations d’identification restent à confirmer.",
-        },
-        {
-          title: "Demandes de contact",
-          text: "Nous collectons votre nom, votre adresse e-mail, votre message, le type et la langue de votre demande, sa date et son statut. Une empreinte réseau calculée protège le formulaire contre les abus, sans conservation de l’adresse IP brute dans le dossier. Ces données servent à vous répondre et à préparer, à votre demande, une éventuelle relation contractuelle. Les mesures précontractuelles prises à votre demande constituent la base envisagée pour les échanges préparant un contrat ; la base des autres demandes doit être validée. Les demandes clôturées sont effacées après 12 mois calendaires depuis leur dernière clôture. Les demandes encore actives restent nécessaires à leur traitement.",
-        },
-        {
-          title: "Newsletter et désabonnement",
-          text: "Nous traitons votre adresse e-mail, votre langue, votre demande de consentement et sa confirmation, les dates et l’état de l’abonnement ainsi que des empreintes techniques anti-abus. L’inscription repose sur votre accord et une confirmation par e-mail ; le lien de confirmation est valable 48 heures et ne fonctionne qu’une fois. Sans confirmation, le dossier est effacé après 30 jours depuis la dernière demande d’inscription. Un abonnement actif est conservé jusqu’au désabonnement, possible depuis chaque newsletter. Aucun suivi d’ouverture n’est mis en place. Après désabonnement ou exclusion, le profil et les e-mails associés sont effacés au prochain nettoyage ; seuls l’adresse, le motif d’opposition ou d’exclusion et sa date sont conservés pour empêcher les envois indésirables. Une nouvelle inscription après désabonnement exige un nouvel accord et une nouvelle confirmation. La justification et la durée de la liste d’opposition restent à valider.",
-        },
-        {
-          title: "Recrutement et CV",
-          text: "Sans création de compte, vous fournissez prénom, nom, e-mail, CV PDF et prise de connaissance de la notice ; téléphone, motivation, liens professionnels et poste recherché sont facultatifs selon le parcours. L’offre, la langue, les dates, le statut, les notes internes et l’historique servent au suivi du recrutement. Le CV est analysé localement pour la sécurité, stocké dans un espace privé et accessible uniquement aux administrateurs et recruteurs autorisés. Aucune analyse automatique du profil ni décision de recrutement automatisée n’est mise en œuvre. Les mesures précontractuelles prises à votre demande constituent la base envisagée pour l’examen de votre candidature ; cette qualification reste à valider. Pour les candidatures non retenues, la durée retenue est de 12 mois calendaires après la dernière clôture, sous réserve d’une finalité et d’une base juridique justifiées. Leur purge automatique reste bloquée tant que cette justification n’est pas validée. Aucun vivier de candidats n’est constitué par défaut. Les dossiers actifs et le devenir des candidatures retenues nécessitent un suivi distinct.",
-        },
-        {
-          title: "Administration, sécurité et cookies techniques",
-          text: "Les comptes administratifs utilisent un identifiant, un rôle, un mot de passe haché, un facteur chiffré, des codes de récupération et des sessions. Les événements d’audit enregistrent l’acteur, l’action, la ressource et la date, sans copie des messages ni des notes. Les sessions expirées ou révoquées sont effacées après 7 jours depuis la fin effective de l’accès, y compris par inactivité ; les événements d’audit après 12 mois calendaires depuis l’événement. Les journaux d’accès techniques sont conservés 30 jours depuis la fin du segment journalier UTC. Ils peuvent inclure des informations de connexion, sans paramètres de recherche. Les cookies de session et de protection CSRF sécurisent l’administration ; une préférence de navigation administrative peut être conservée un an. Aucun cookie publicitaire ni outil de mesure d’audience n’est intégré. Les bases juridiques des traitements de sécurité restent à préciser.",
-        },
-        {
-          title: "E-mails, nettoyage et sauvegardes",
-          text: "L’historique des e-mails transactionnels terminés est effacé après 90 jours depuis l’envoi ou la fin du traitement ; les messages encore en attente ne sont pas supprimés au titre de cette échéance. Les captures locales d’e-mails simulés sont conservées 24 heures depuis leur écriture. Les compteurs anti-abus sont nettoyés selon leur fenêtre technique, généralement 24 heures ; les empreintes des contacts suivent le dossier. Les purges sont périodiques et peuvent être suspendues pour une obligation de conservation ou un litige documenté. Les dates historiques inconnues ne sont pas inventées. En développement, les purges sont désactivées. La politique de sauvegarde prévoit 30 jours depuis la création ; sa mise en œuvre de production et le traitement des copies après restauration restent à mettre en place.",
-        },
-        {
-          title: "Destinataires, sous-traitants et transferts",
-          text: "Les contacts sont réservés aux administrateurs, la newsletter aux administrateurs et personnes autorisées à la communication, les candidatures aux administrateurs et recruteurs. Les opérateurs habilités interviennent pour l’exploitation et la sécurité. Les CV ne sont jamais joints aux notifications internes. Dans l’environnement local, les e-mails sont uniquement simulés ; aucun envoi réel via Resend n’est activé. Les futurs prestataires d’hébergement, de messagerie et de sauvegarde, leurs pays de traitement, leurs garanties et les éventuels transferts doivent être identifiés et validés avant mise en production. Aucune localisation des données n’est présumée.",
-        },
-        {
-          title: "Vos droits et votre contact",
-          text: "Vous pouvez demander des informations sur les traitements, l’accès à vos données, leur rectification, votre opposition ou leur effacement dans les conditions prévues par le droit applicable, à privacy@doelys.com. La vérification de votre identité sera limitée au nécessaire. L’effacement peut être différé lorsqu’une obligation de conservation ou un litige documenté le justifie. Lorsque le traitement repose sur votre consentement, vous pouvez le retirer pour l’avenir ; le désabonnement newsletter reste accessible dans les messages. Si le RGPD s’applique, les droits supplémentaires, notamment limitation et portabilité lorsqu’elles sont prévues, seront également pris en compte. Vous pouvez saisir l’Instance de protection des données à caractère personnel (IPDCP) au Togo et, si applicable, l’autorité compétente au titre du RGPD.",
-        },
-        {
-          title: "Cadre applicable et points à confirmer",
-          text: "La loi togolaise n° 2019-014 du 29 octobre 2019 constitue le cadre examiné, notamment pour l’information, la légitimité des traitements, la conservation et les droits des personnes. Les formalités auprès de l’IPDCP et les conditions de transferts doivent être vérifiées selon les traitements et prestataires retenus. L’applicabilité du RGPD doit être appréciée selon l’établissement de DOELYS et les activités visant des personnes dans l’Union européenne ou suivant leur comportement. La seule accessibilité du site depuis l’Union européenne ne suffit pas à la conclure. Cette analyse et les formulations françaises et anglaises restent soumises à validation avant publication.",
-        },
+    "privacy": {
+      "introduction": [
+        "DOELYS accorde une attention particulière au respect de la vie privée et à la protection des données personnelles.",
+        "La présente politique décrit les modalités de collecte, d’utilisation, de conservation et de protection des données personnelles dans le cadre de l’utilisation de notre site internet."
       ],
-    },
-  },
+      "sections": [
+        {
+          "title": "1. Champ d’application",
+          "text": "Cette politique concerne les traitements de données personnelles réalisés sur le site https://www.doelys.com, notamment dans le cadre de la navigation, des demandes de contact, des inscriptions à la newsletter et des candidatures."
+        },
+        {
+          "title": "2. Contact relatif à la protection des données",
+          "text": "Pour toute question concernant le traitement de vos données personnelles ou pour exercer vos droits, vous pouvez nous contacter à l’adresse suivante :\n\nprivacy@doelys.com"
+        },
+        {
+          "title": "3. Données personnelles collectées",
+          "text": "Les données collectées dépendent des fonctionnalités que vous utilisez et des informations que vous choisissez de nous communiquer.",
+          "subsections": [
+            {
+              "title": "Navigation",
+              "text": "Certaines informations techniques relatives à votre connexion et à votre utilisation du site peuvent être traitées afin d’assurer son fonctionnement, sa disponibilité et sa sécurité."
+            },
+            {
+              "title": "Demandes de contact",
+              "text": "Lorsque vous utilisez notre formulaire de contact, les informations traitées comprennent votre nom, votre adresse électronique, la nature de votre demande et le contenu de votre message.\n\nDes informations complémentaires relatives au traitement et au suivi de votre demande peuvent également être enregistrées."
+            },
+            {
+              "title": "Newsletter",
+              "text": "Dans le cadre d’une inscription à notre newsletter, les données traitées comprennent votre adresse électronique, votre préférence linguistique et les informations relatives à votre consentement et à votre abonnement."
+            },
+            {
+              "title": "Recrutement",
+              "text": "Lorsque vous transmettez une candidature, les informations traitées peuvent comprendre votre identité, vos coordonnées, votre curriculum vitæ, votre parcours professionnel, votre motivation et les renseignements complémentaires que vous choisissez de communiquer."
+            }
+          ]
+        },
+        {
+          "title": "4. Finalités des traitements",
+          "text": "Les données personnelles sont utilisées pour :",
+          "items": [
+            "Répondre aux demandes de contact et assurer leur suivi ;",
+            "Identifier les besoins exprimés et préparer d’éventuelles collaborations ;",
+            "Gérer les abonnements et la diffusion de la newsletter ;",
+            "Examiner les candidatures et assurer le suivi du recrutement ;",
+            "Administrer, maintenir et sécuriser le site ;",
+            "Prévenir les abus et les utilisations frauduleuses ;",
+            "Répondre aux obligations légales applicables."
+          ],
+          "after": [
+            "Les données personnelles ne sont pas commercialisées auprès de tiers."
+          ]
+        },
+        {
+          "title": "5. Fondements des traitements",
+          "text": "Selon leur nature et leur finalité, les traitements peuvent reposer sur votre consentement, les démarches précontractuelles effectuées à votre demande, les intérêts légitimes liés au fonctionnement et à la sécurité du site ou le respect d’une obligation légale, dans les conditions prévues par la réglementation applicable.\n\nL’inscription à la newsletter repose sur votre accord, confirmé par courrier électronique. Vous pouvez retirer cet accord à tout moment."
+        },
+        {
+          "title": "6. Conservation des données",
+          "text": "Les données personnelles ont vocation à être conservées pendant la durée nécessaire à la réalisation des finalités pour lesquelles elles sont collectées.\n\nNotre politique de conservation prévoit les durées suivantes :",
+          "table": {
+            "headers": [
+              "Données",
+              "Durée de conservation prévue"
+            ],
+            "rows": [
+              [
+                "Demandes de contact clôturées",
+                "12 mois"
+              ],
+              [
+                "Inscriptions non confirmées à la newsletter",
+                "30 jours"
+              ],
+              [
+                "Abonnements actifs",
+                "Jusqu’au désabonnement"
+              ],
+              [
+                "Candidatures non retenues",
+                "12 mois après clôture, lorsqu’une conservation est justifiée"
+              ],
+              [
+                "Journaux techniques",
+                "30 jours"
+              ],
+              [
+                "Journaux d’audit administratif",
+                "12 mois"
+              ],
+              [
+                "Sessions administratives expirées",
+                "7 jours"
+              ],
+              [
+                "Historique des courriers électroniques transactionnels",
+                "90 jours après la fin du traitement"
+              ]
+            ]
+          },
+          "after": [
+            "Les demandes et candidatures en cours sont conservées pendant la durée nécessaire à leur traitement.",
+            "Une conservation supplémentaire peut être nécessaire pour respecter une obligation légale, traiter une réclamation ou assurer la défense de droits.",
+            "Après un désabonnement, les informations strictement nécessaires au respect de votre opposition peuvent être conservées afin d’éviter tout nouvel envoi non sollicité."
+          ]
+        },
+        {
+          "title": "7. Destinataires des données",
+          "text": "L’accès aux données personnelles est limité aux personnes habilitées, selon leurs responsabilités et les besoins liés au traitement concerné.\n\nLes données peuvent également être traitées par les prestataires techniques nécessaires au fonctionnement du site.\n\nLes curriculum vitæ et les documents transmis dans le cadre du recrutement sont conservés dans un espace privé dont l’accès est restreint."
+        },
+        {
+          "title": "8. Prestataires et transferts internationaux",
+          "text": "DOELYS utilise notamment les services des prestataires suivants :",
+          "subsections": [
+            {
+              "title": "OVHcloud",
+              "text": "Hébergement du site, stockage des données applicatives et messagerie professionnelle."
+            },
+            {
+              "title": "Resend — Plus Five Five, Inc.",
+              "text": "Transmission des courriers électroniques transactionnels et des newsletters.\n\nL’utilisation de Resend implique notamment des opérations de traitement et de stockage de données aux États-Unis. Son accord de traitement des données prévoit des mécanismes contractuels encadrant les transferts internationaux, notamment des clauses contractuelles types lorsque celles-ci sont applicables.\n\nDes informations complémentaires concernant les prestataires et les garanties relatives aux transferts internationaux peuvent être demandées à privacy@doelys.com."
+            }
+          ]
+        },
+        {
+          "title": "9. Cookies et technologies similaires",
+          "text": "Le site utilise des cookies et mécanismes techniques nécessaires à son fonctionnement et à sa sécurité.\n\nIls permettent notamment de gérer les sessions authentifiées, de protéger les espaces administratifs et de conserver certaines préférences de navigation.\n\nLe site n’utilise actuellement aucun cookie publicitaire ni dispositif intégré de mesure d’audience."
+        },
+        {
+          "title": "10. Sécurité des données",
+          "text": "Des mesures techniques et organisationnelles sont mises en œuvre afin de protéger les données personnelles contre les accès non autorisés, la perte, l’altération et la divulgation accidentelle.\n\nCes mesures comprennent notamment le chiffrement des communications, la restriction des accès, l’authentification renforcée des comptes administratifs et la protection des documents transmis.\n\nAucune décision de recrutement n’est prise exclusivement sur la base d’un traitement automatisé."
+        },
+        {
+          "title": "11. Vos droits",
+          "text": "Conformément à la réglementation applicable, vous pouvez notamment disposer des droits suivants :",
+          "items": [
+            "Droit d’accès ;",
+            "Droit de rectification ;",
+            "Droit à l’effacement ;",
+            "Droit d’opposition ;",
+            "Droit à la limitation du traitement ;",
+            "Droit à la portabilité des données, lorsqu’il est applicable ;",
+            "Droit de retirer votre consentement."
+          ],
+          "after": [
+            "Pour exercer vos droits, vous pouvez adresser votre demande à privacy@doelys.com.",
+            "Vous pouvez également introduire une réclamation auprès de l’autorité compétente en matière de protection des données personnelles."
+          ]
+        },
+        {
+          "title": "12. Modification de la politique",
+          "text": "La présente politique peut être actualisée afin de tenir compte des évolutions du site, des services proposés, des pratiques de traitement et de la réglementation applicable.\n\nLa version actualisée est disponible sur cette page."
+        },
+        {
+          "title": "13. Contact",
+          "text": "Pour toute question relative à la protection de vos données personnelles :\n\nprivacy@doelys.com"
+        }
+      ],
+      "slug": "confidentialite",
+      "title": "Politique de confidentialité",
+      "contact": "privacy@doelys.com",
+      "reference": "politique de confidentialité"
+    }
+  } as LegalContent,
 
   notFound: {
     title: "Page introuvable",
