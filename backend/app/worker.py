@@ -255,6 +255,8 @@ def main() -> None:
     logger.info("Worker started with the %s email backend", settings.email_backend)
     scheduled_at = cleaned_at = 0.0
     while not stop.is_set():
+        if settings.worker_heartbeat_path is not None:
+            settings.worker_heartbeat_path.touch()
         moment = time.monotonic()
         if moment - cleaned_at >= HOUSEKEEPING_SECONDS:
             housekeeping(engine, sender)

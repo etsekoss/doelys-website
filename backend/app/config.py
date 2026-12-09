@@ -134,6 +134,8 @@ class EmailSettings(ReplySettings):
     resend_send_interval_ms: int = Field(default=1000, ge=1000, le=60_000)
     # Pause between two campaign emails, below the provider's rate limit.
     campaign_send_interval_ms: int = Field(default=600, ge=0, le=60_000)
+    # Optional liveness marker for the production container healthcheck.
+    worker_heartbeat_path: Path | None = None
     # Development only: simulated emails are also written to this directory.
     email_capture_dir: Path | None = None
 

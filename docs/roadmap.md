@@ -32,6 +32,7 @@ Le socle reste Next.js / FastAPI / PostgreSQL / Docker Compose / worker / Resend
 | 7.6.1 | Système de modèles d’e-mails : neuf modèles V1 FR/EN, versions texte, expéditeurs et adresses de réponse configurables, exemples de recette | Réalisé en local, sans envoi réel ; validation du responsable attendue |
 | 7.6.2 | Transport Resend : deux clés par domaine, reprises durables, budget partagé et webhooks signés | Implémenté localement avec API simulée ; migration 0014 appliquée après sauvegarde vérifiée, activation réelle et validation du responsable attendues |
 | 7.6.4 | Corrections de recette newsletter : normalisation monoligne FR/EN, erreurs par champ et arrêt des sauvegardes répétées après 422 | Corrections locales ; validation du responsable attendue ; tests et envois exclusivement simulés dans les environnements isolés |
+| Préparation de production | Compose autonome, images, secrets par service, PostgreSQL SCRAM, Nginx/HTTPS et procédures d’exploitation | Préparé et vérifié localement dans une pile isolée ; aucune connexion au VPS ni publication ; opérations serveur réservées au propriétaire |
 
 Le lot 7.6.1 est décrit dans [l’architecture](architecture.md#modèles-de-mails--lot-761) et les [contenus](contenus.md#modèles-de-mails-v1) : aucun déclencheur, type d’outbox ni migration n’est ajouté, et aucun e-mail réel n’est envoyé. Le lot 7.4 est validé et commité dans `8da3654`. Le lot 7.5 est décrit dans [l’architecture](architecture.md#référencement-partage-et-accessibilité--lot-75) ; seuls les titres de l’accueil ont changé parmi les textes, avec l’accord du responsable. Le lot 7.3 est validé et commité dans `44e0537`. La migration `0013` est appliquée à la base de développement après sauvegarde locale vérifiée par restauration isolée. Les purges restent désactivées et les e-mails simulés. L’inventaire juridique demeure dans les [points ouverts](#avant-mise-en-ligne) et dans [l’architecture](architecture.md#informations-juridiques-avant-publication).
 
@@ -216,13 +217,7 @@ Retirer les questions une fois tranchées et mettre à jour la référence conce
 
 - Le backend accepte le type `quote`, mais les champs propres à une demande de devis ne sont pas définis. Le formulaire public reste un contact.
 - Les limites retenues sont celles du cahier des charges : nom de 2 à 120 caractères et message de 10 à 3 000 caractères. La V9 conserve des valeurs différentes ; harmoniser cette référence lors d’une révision autorisée.
-- Sans JavaScript, la page 404 localisée reste blanche malgré le statut 404 et `noindex` ; avec JavaScript, elle s’affiche normalement. Diagnostic du lot 7.5 :
-  - la mise en page racine vit sous `app/[locale]/` ;
-  - un `notFound()` levé dans une route existante rend le gabarit d’erreur de Next.js, sans mise en page côté serveur ;
-  - l’option expérimentale `globalNotFound`, essayée dans un build jetable, ne couvre pas ce cas ;
-  - une mise en page racine au-dessus de `[locale]` est incompatible avec `next/root-params`, utilisé par les dictionnaires.
-
-  La correction est donc structurelle et demande une décision. Le risque SEO est faible (404 et `noindex` corrects), mais le contenu n’est lisible qu’avec JavaScript.
+- 404 sans JavaScript : le défaut natif Next.js 16.5.0 demeure hors du proxy, mais le vhost de production fourni le contourne pour les documents publics avec une page de secours interne réutilisant les textes et composants existants (404 réelle, FR/EN, `noindex`). Les routes privées, mutations et médias ne sont pas interceptés. La mise en ligne exige ce vhost ; retirer le secours seulement après correction amont et nouvelle recette. Aucun déplacement de la racine `[locale]`, patch de dépendance ni option expérimentale n’est engagé.
 - Offres d’emploi : publier des données `JobPosting` exigerait de nouveaux champs structurés validés (pays et région, télétravail et pays autorisés, type de contrat normalisé, date de fin de diffusion, rémunération facultative). Le lieu et le contrat actuels sont en texte libre ; seule une donnée `BreadcrumbList` est publiée.
 - Langue par défaut : le proxy et `x-default` renvoient vers le français les visiteurs d’une autre langue. Le positionnement international pourrait justifier l’anglais ; c’est une décision commerciale.
 - Performance mobile de l’accueil : LCP de laboratoire de 2,6 à 2,7 s (objectif 2,5 s), dû à l’animation d’entrée validée du texte d’introduction. Réduire son délai ou ne pas animer ce paragraphe relève de la direction artistique ; à décider, puis à confirmer par les données de terrain après la mise en ligne.

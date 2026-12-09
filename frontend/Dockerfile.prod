@@ -1,0 +1,22 @@
+FROM node:24-slim AS dependencies
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+
+FROM dependencies AS builder
+COPY . .
+ARG SITE_URL=https://www.doelys.com
+ARG SITE_INDEXING_ENABLED=false
+ENV NEXT_TELEMETRY_DISABLED=1 DOELYS_STANDALONE=true
+ENV SITE_URL=$SITE_URL SITE_INDEXING_ENABLED=$SITE_INDEXING_ENABLED
+ENV NODE_OPTIONS=--max-old-space-size=1536
+RUN mkdir -p public && npm run build
+
+FROM node:24-slim AS runtime
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
+WORKDIR /app
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=builder --chown=node:node /app/public ./public
+USER node
+CMD ["node", "server.js"]

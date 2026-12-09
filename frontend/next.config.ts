@@ -18,6 +18,7 @@ const contentSecurityPolicy = [
 const indexingEnabled = process.env.SITE_INDEXING_ENABLED === "true";
 
 const nextConfig: NextConfig = {
+  output: process.env.DOELYS_STANDALONE === "true" ? "standalone" : undefined,
   poweredByHeader: false,
   logging: {
     // Keep personal query values, private routes and newsletter tokens out of development logs.

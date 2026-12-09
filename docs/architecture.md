@@ -72,7 +72,7 @@ La V9 reste la référence d’identité, complétée par les compositions et le
 
 Les animations partagent une horloge et ne tournent que lorsqu’elles sont visibles. Elles sont arrêtées sous 821 px, en préférence de mouvement réduit ou sur un appareil détecté trop lent ; une image fixe les remplace. La commande utilisateur reste disponible là où les animations sont actives.
 
-Les formulaires fonctionnent sans JavaScript : contact sur une page dédiée, connexion rendue côté serveur, POST natifs pour déconnexion et traitement des contacts. Les pages privées attendent leurs données sans imposer de chargement dépendant des scripts. La limitation de la 404 sans scripts est suivie dans les [points ouverts](roadmap.md#points-ouverts). `cacheComponents` n’est pas activé : cette option avait perturbé les réponses 404.
+Les formulaires fonctionnent sans JavaScript : contact sur une page dédiée, connexion rendue côté serveur, POST natifs pour déconnexion et traitement des contacts. Les pages privées attendent leurs données sans imposer de chargement dépendant des scripts. La 404 sans scripts utilise en production le secours interne du vhost fourni, décrit dans la [procédure de déploiement](#configuration-et-déploiement-de-production) ; le défaut natif Next.js reste suivi dans les [points ouverts](roadmap.md#points-ouverts). `cacheComponents` n’est pas activé : cette option avait perturbé les réponses 404.
 
 ## Données, API et sécurité
 
@@ -361,11 +361,144 @@ L’applicabilité du RGPD dépend des faits : établissement dans l’Union, ac
 
 Restent à fournir/valider : dénomination juridique et adresse du responsable, bases et finalité après rejet, prestataires/contrats/pays et transferts, formalités IPDCP, procédure des droits et réclamations, durées des catégories non couvertes et texte FR/EN final. Aucune adresse sociale, immatriculation, localisation de données ni durée légale n’est inventée.
 
-### Configuration de production à arrêter
+### Configuration et déploiement de production
 
-`compose.yaml` est une configuration de développement : HTTP local explicitement autorisé, jeton technique connu, PostgreSQL en `trust` avec un compte propriétaire et ports liés à la boucle locale. Ces valeurs ne conviennent pas à la production. La future configuration doit séparer les droits de migration, API et worker, fournir des secrets privés, HTTPS, sauvegardes chiffrées et procédures d’effacement/restauration, borner ressources et délais, et vérifier les montages persistants et le réseau ClamAV. Aucun serveur de production n’est consulté ici.
+La configuration autonome est `compose.prod.yaml` ; ne jamais la superposer à `compose.yaml`. Cible : Ubuntu 24.04, `/home/ubuntu/apps/doelys`, `https://www.doelys.com` ; seul `127.0.0.1:3030` est publié. Le projet Compose `doelys-prod` possède ses propres réseaux et volumes ; aucun service ni volume RESTOVAER, Workspace ou Umami n’est référencé. Ne jamais utiliser un nettoyage Docker global sur ce VPS.
 
-La CSP bloque objets, changement de base et encadrement, mais autorise encore les scripts en ligne ; aucune XSS exploitable n’en découle à elle seule. Une [CSP par nonce](https://nextjs.org/docs/app/guides/content-security-policy) impliquerait de revoir le rendu statique/dynamique et demande validation. HSTS doit être défini avec la terminaison HTTPS et le domaine réel ; `Permissions-Policy` et les restrictions de conteneur (`no-new-privileges`, capacités, système de fichiers et ressources) restent des durcissements à décider avec l’hébergement. Les avis applicatifs npm/Python ne couvrent pas les paquets système des futures images de production.
+Le frontend utilise `frontend/Dockerfile.prod`, une compilation Next.js **standalone** avec Node 24, sans serveur de développement ni dépendances de test dans l’image finale. `SITE_URL` et `SITE_INDEXING_ENABLED` sont fixés à la compilation ; changer l’indexation exige donc de reconstruire le frontend. L’API, le worker et Alembic utilisent exactement la même image backend, étiquetée par `DOELYS_IMAGE_TAG`. PostgreSQL 18 possède une image légère incluant le bootstrap : aucun code source n’est monté dans la pile de production. Les services applicatifs sont exécutés sans privilèges ; les capacités sont retirées et `no-new-privileges` est activé. PostgreSQL et ClamAV conservent les droits nécessaires à leurs entrypoints officiels.
+
+PostgreSQL utilise SCRAM-SHA-256, sans port hôte. Le compte `postgres` est réservé au bootstrap et aux opérations de base ; `doelys_owner` possède les objets et exécute les migrations, sans être superutilisateur ; `doelys_api` et `doelys_worker` disposent des opérations de données nécessaires, sans création d’objets ni administration de rôles. Le bootstrap n’est exécuté que sur un volume vide ; changer un mot de passe dans un fichier ne modifie pas un rôle existant. Les migrations terminent avec succès avant API/worker ; le frontend attend une API saine et l’API attend le scanner.
+
+Réseaux internes distincts : frontend/API, données, API/antivirus. Seuls le worker et ClamAV ont chacun un réseau de sortie pour Resend et FreshClam. L’entrypoint ClamAV d’origine conserve l’analyse **et** les mises à jour des signatures ; son volume reste inscriptible et persistant. Le scanner n’accède ni aux CV sur disque ni au réseau des données. La recette locale utilise des signatures copiées dans un volume jetable et des réseaux sans Internet ; elle ne prouve pas l’accès au CDN FreshClam sur le VPS.
+
+Volumes persistants : PostgreSQL (`/var/lib/postgresql`, disposition PG18), médias éditoriaux, CV privés, journaux d’accès, captures simulées éventuelles et signatures antivirus. La capture personnelle `.eml` est initialement désactivée en production, même en mode `log`. Les logs Docker tournent à 10 Mo × 3 fichiers par conteneur. Le worker publie un marqueur de vie temporaire seulement si `WORKER_HEARTBEAT_PATH` est configuré ; sa fraîcheur est vérifiée par le healthcheck. Un conteneur « unhealthy » nécessite une alerte/intervention : Docker ne le redémarre pas automatiquement pour ce seul motif.
+
+Les plafonds mémoire cumulent environ **4,6 Gio** en fonctionnement, plus 256 Mio pendant une migration ; ClamAV en représente 3 Gio pour permettre le rechargement des signatures. Ils ne constituent pas une réservation ni une garantie de capacité. **Avant démarrage sur le VPS**, contrôler `free -h`, `df -h` et `docker stats --no-stream`, la charge des trois applications existantes et la place des sauvegardes. Construire les images successivement, en période de faible charge ; ne pas lancer de build si la marge mémoire est insuffisante. Ne pas réduire arbitrairement la mémoire ClamAV pour faire entrer la pile dans le serveur.
+
+#### Transfert et secrets — opérations manuelles du propriétaire
+
+Les commandes de cette section sont destinées au **terminal Bash du propriétaire**, sur le VPS ou depuis WSL selon l’indication. Elles ne sont pas exécutées par l’agent. Vérifier auparavant le DNS A de `doelys.com` et `www.doelys.com` ; ne publier un AAAA que si IPv6 fonctionne. Ne pas remplacer les autres vhosts ni modifier leurs ports.
+
+Depuis un poste avec rsync, transférer la version validée, sans effacement distant. Les inclusions précèdent les exclusions pour conserver les modèles, jamais les secrets :
+
+```bash
+rsync -av --include='.env.example' --exclude='.env' --exclude='.env.*' \
+  --exclude='.git/' --exclude='node_modules/' --exclude='.next/' \
+  --exclude='.cache/' --exclude='.venv/' --exclude='__pycache__/' \
+  --exclude='backups/' --exclude='logs/' --exclude='*.eml' --exclude='*.dump' \
+  --exclude='*.key' --exclude='*.pem' ./ ubuntu@VPS:/home/ubuntu/apps/doelys/
+```
+
+Ne transférer aucun volume, export SQL ni compte de développement. Sur le VPS :
+
+```bash
+cd /home/ubuntu/apps/doelys
+umask 077
+cp -n deploy/.env.example .env.prod
+for service in database migration api worker frontend; do
+  cp -n "deploy/env/$service/.env.example" "deploy/env/$service/.env"
+  chmod 600 "deploy/env/$service/.env"
+done
+chmod 600 .env.prod
+```
+
+Remplacer tous les `REPLACE_*` dans un éditeur privé ; aucun secret dans une commande, capture, ticket ou historique partagé. `openssl rand -hex 32` génère chaque nouveau mot de passe PostgreSQL et le jeton interne : quatre mots de passe **distincts**, recopiés dans les URL du rôle correspondant ; utiliser l’hexadécimal évite les erreurs d’encodage d’URL. Générer une nouvelle clé Fernet avec la bibliothèque `cryptography` de l’image backend, sans réutiliser celle du développement. La conserver hors du VPS dans un coffre sécurisé ; sa perte empêche de déchiffrer les facteurs TOTP.
+
+| Fichier privé | Secrets autorisés |
+|---|---|
+| `deploy/env/database/.env` | Bootstrap PostgreSQL et mots de passe des trois rôles ; rien d’applicatif |
+| `deploy/env/migration/.env` | URL PostgreSQL du propriétaire de schéma, seulement |
+| `deploy/env/frontend/.env` | Jeton interne API, identique à celui de l’API ; aucun accès PostgreSQL/TOTP/Resend |
+| `deploy/env/api/.env` | URL du rôle API, jeton interne, clé Fernet ; secret webhook Resend quand activé |
+| `deploy/env/worker/.env` | URL du rôle worker ; deux clés d’envoi Resend quand activé ; aucun jeton interne, secret webhook ou clé Fernet |
+
+Les valeurs sont injectées **au lancement**, jamais pendant les builds. Les fichiers ne sont pas copiés dans les images et restent ignorés par Git. L’administrateur Docker de l’hôte peut voir les environnements : restreindre le groupe Docker aux opérateurs de confiance. Éviter `docker compose config` sans `--quiet`, `docker inspect` complet, `env` et toute journalisation des fichiers privés.
+
+Choisir un tag de livraison unique dans `.env.prod`. Conserver initialement `EMAIL_BACKEND=log`, `EMAIL_CAPTURE_DIR=` vide, `RETENTION_PURGE_ENABLED=false` et `SITE_INDEXING_ENABLED=false`. L’URL publique est HTTPS et `ADMIN_ALLOW_LOCAL_HTTP=false` ; les cookies `__Host-` Secure/HttpOnly et les contrôles d’origine/CSRF existants restent actifs.
+
+#### Construction, migrations et premier administrateur
+
+Utiliser systématiquement cette fonction dans le terminal VPS pour éviter le Compose de développement :
+
+```bash
+dc() { docker compose --project-name doelys-prod --env-file .env.prod -f compose.prod.yaml "$@"; }
+dc config --quiet
+dc build db
+dc build api
+dc build frontend
+# Une fois l’image backend construite : générer la nouvelle clé, puis la saisir dans api/.env.
+dc run --rm --no-deps --entrypoint python api -c \
+  'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'
+# Vérifier les fichiers privés et l’absence de REPLACE_* avant ce démarrage.
+dc up -d --wait --wait-timeout 900
+dc ps
+dc exec api python -m app.admin create production-admin --role admin
+```
+
+La création est interactive : mot de passe fort, authentificateur TOTP, vérification du code et codes de récupération à conserver dans le coffre. Ne pas rediriger cette commande vers un journal et ne pas créer de compte de démonstration. La base et tous les stockages métier sont initialement vides. Si le bootstrap PostgreSQL échoue, diagnostiquer le volume et les rôles avant de recommencer : un répertoire déjà initialisé ne rejoue pas le script. Ne jamais lancer `down -v` pour « réparer » une production contenant des données.
+
+#### Nginx et certificats
+
+`deploy/nginx/doelys-http.conf` est le vhost temporaire ACME, qui répond 503 en dehors du challenge. Il ne rend pas l’administration accessible en HTTP. `deploy/nginx/doelys.conf` est le vhost HTTPS final ; il attend le certificat couvrant **les deux domaines** sous le nom Certbot `doelys.com` :
+
+```bash
+sudo install -d -m 755 /var/www/doelys-acme
+sudo install -m 644 deploy/nginx/doelys-http.conf /etc/nginx/sites-available/doelys
+sudo ln -s /etc/nginx/sites-available/doelys /etc/nginx/sites-enabled/doelys
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot certonly --webroot -w /var/www/doelys-acme --cert-name doelys.com \
+  -d doelys.com -d www.doelys.com
+sudo install -m 644 deploy/nginx/doelys.conf /etc/nginx/sites-available/doelys
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Vérifier que le lien/vhost `doelys` n’existe pas déjà avant de l’installer ; sauvegarder son ancienne version s’il existe. La configuration ne touche aucun autre site. Conserver le mécanisme de renouvellement Certbot existant et vérifier son rechargement Nginx après renouvellement ; `certbot renew --dry-run` relève de la recette manuelle du serveur. Aucun certificat ni DNS réel n’est créé pendant la préparation locale.
+
+Le proxy transmet Host et schéma HTTPS, **remplace** l’adresse de transfert par l’adresse du visiteur vue par Nginx et conserve les corps bruts et en-têtes Svix. La limite HTTP est de 12 Mio pour laisser passer les enveloppes des CV et médias de 5 Mio ; les limites applicatives inférieures restent actives. Les réponses ne sont pas mises en cache et le streaming Next.js n’est pas tamponné. HTTP et le domaine sans www redirigent en 308 vers `https://www.doelys.com`, chemin et paramètres conservés. HSTS commence à un jour, sans `includeSubDomains` ; le prolonger demande une vérification des sous-domaines. Les accès Nginx ne sont pas journalisés ; le fichier d’erreurs critiques doit rester restreint et être couvert par la rotation Nginx existante, au plus trente jours.
+
+**404 sans JavaScript :** le défaut Next.js 16.5.0 est reproduit sur les routes inconnues (statut 404 mais corps vide). Le vhost final applique un secours uniquement aux documents publics GET/HEAD : réponse originale 404 remplacée par `app/[locale]/error-response/page.tsx`, qui réutilise intégralement le composant et les textes 404 existants, avec le statut **404**, la bonne langue et `noindex`. Cette route est `internal` dans Nginx. Les routes administratives, newsletter, candidatures, médias et réponses de mutation restent hors de l’interception ; leurs codes et corps sont conservés. Le port frontend ne doit jamais être exposé directement. Sans ce vhost, le défaut natif de Next reste présent ; retirer le contournement seulement après une correction amont et une recette serveur. Aucun patch de dépendance ni option Next expérimentale n’est utilisé pour ce défaut.
+
+#### Activation après recette de production
+
+Vérifier FR/EN, connexion TOTP, médias, CV, formulaires, 404, sauvegarde/restauration et signatures. Les pages légales restent des brouillons tant que les informations et arbitrages juridiques recensés ne sont pas validés. L’image de marque et les contenus anglais gardent leurs réserves de validation.
+
+Pour Resend, renseigner **uniquement** dans le fichier worker les deux clés restreintes aux domaines respectifs, les budgets journaliers/mensuels et la cadence allouée avec RESTOVAER. Garder la capture vide. Après décision explicite, passer `EMAIL_BACKEND=resend` et recréer le worker (`dc up -d --no-deps worker`). Configurer côté Resend le webhook HTTPS `https://www.doelys.com/webhooks/resend` pour remise, échec, rebond et plainte ; placer son secret seulement dans le fichier API et recréer l’API. Ne pas afficher les clés ni journaliser les corps d’événements. L’absence de secret garde la réception refusée, et non ouverte. Faire ensuite un essai réel contrôlé par le propriétaire ; l’agent n’en effectue aucun.
+
+Ne pas activer les purges pendant la recette. Leur activation exige simulation, validation des catégories, gels et bases juridiques puis modification volontaire du fichier worker. L’indexation ne sera activée qu’après validation des contenus, HTTPS et canonical : modifier `.env.prod`, choisir un nouveau tag, reconstruire le frontend et le recréer. Les procédures de suivi SEO restent dans la section correspondante.
+
+#### Sauvegarde, restauration et retour arrière — DOELYS uniquement
+
+Prévoir une sauvegarde quotidienne chiffrée hors du VPS, conservation initiale de trente jours, contrôle d’intégrité et restauration périodique isolée. Avec 46 Gio disponibles, dimensionner la rétention selon la taille réelle des CV/médias ; ne pas conserver trente copies volumineuses sur ce seul disque. Les clés Fernet, fichiers privés, version livrée et configuration Nginx doivent être conservés séparément dans le coffre chiffré. PostgreSQL, médias et CV doivent former un même point cohérent ; un dump seul ne sauvegarde pas les documents.
+
+Exemple Bash local au VPS, sous `umask 077`, dans une fenêtre de maintenance annoncée :
+
+```bash
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+backup="/home/ubuntu/backups/doelys/$stamp"
+mkdir -p "$backup"
+dc stop frontend api worker
+dc exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -h127.0.0.1 -Upostgres -d "$POSTGRES_DB" -Fc' > "$backup/database.dump"
+image=$(dc images -q api | head -n 1)
+docker run --rm --network none --user root --volumes-from "$(dc ps -aq api)":ro \
+  -v "$backup:/backup" --entrypoint tar "$image" \
+  -czf /backup/files.tar.gz -C /var/lib/doelys editorial applications access-logs
+docker run --rm --network none --user root --volumes-from "$(dc ps -aq worker)":ro \
+  -v "$backup:/backup" --entrypoint tar "$image" \
+  -czf /backup/captures.tar.gz -C /var/lib/doelys mail-capture
+sudo chown "$(id -u):$(id -g)" "$backup/files.tar.gz" "$backup/captures.tar.gz"
+dc up -d --wait
+sha256sum "$backup"/* > "$backup/SHA256SUMS"
+```
+
+Vérifier chaque code de sortie et redémarrer les services même si une étape de sauvegarde échoue ; ne jamais considérer une archive partielle comme valide. Chiffrer ces exports avant copie hors site avec l’outil de sauvegarde retenu ; aucune infrastructure de sauvegarde distante n’est créée ici. Les signatures ClamAV sont persistantes mais régénérables ; leur archivage n’est pas nécessaire à la restitution des données métier.
+
+Restaurer d’abord dans une **pile DOELYS dédiée et vide**, jamais sur le volume d’une autre application : démarrer uniquement `db` pour créer les rôles, puis restaurer le dump sous `doelys_owner` avec `pg_restore --single-transaction --exit-on-error --clean --if-exists --no-owner`. Les rôles doivent garder leurs noms pour restaurer les ACL et privilèges par défaut ; ne pas utiliser `--no-acl`. `--clean` n’est autorisé ici que sur la destination de restauration vide, jamais sur une base en service. Fournir le mot de passe depuis les variables privées du conteneur, jamais comme argument ou URL imprimée. Créer sans les démarrer les conteneurs API/worker pour préparer les volumes (`dc create api worker`), puis extraire les archives avec un conteneur utilitaire `--network none --user root --volumes-from ID` et le backup monté en lecture seule (`tar -xzf … -C /var/lib/doelys`). Ce conteneur utilitaire n’hérite pas du retrait de capacités des applications : il peut restaurer les propriétaires des fichiers privés. Vérifier ensuite propriétaires, empreintes, version Alembic et cohérence des documents. Réinjecter la **clé Fernet d’origine** avant tout accès administrateur. Ne démarrer le worker qu’après avoir vérifié son mode d’envoi. Valider restauration, accès et téléchargements avant bascule.
+
+Pour une mise à jour : sauvegarder le point cohérent, conserver l’ancien tag et les images, transférer les fichiers validés sans écraser les `.env`, construire le nouveau tag, arrêter frontend/API/worker puis exécuter `dc run --rm migrate` et `dc up -d --wait`. Une migration déjà marquée réussie doit être relancée pour chaque livraison ; ne pas se fier au seul ancien conteneur `migrate` terminé. Contrôler santé, formulaires et journaux avant réouverture.
+
+Retour arrière : si le schéma reste compatible, reprendre l’ancien tag et son source de livraison sans reconstruire ni supprimer les volumes, puis recréer les services applicatifs. Si la migration n’est pas compatible, rester en maintenance et restaurer **ensemble** base, documents et secrets du point précédent, dans une nouvelle pile validée avant bascule. Ne pas faire d’`alembic downgrade`, de suppression de volume ou de `docker system prune` à l’aveugle. Les envois déjà acceptés par Resend ne sont pas annulables ; rapprocher l’outbox et la fenêtre d’idempotence avant de reprendre un ancien état.
+
+La CSP bloque objets, changement de base et encadrement, mais autorise encore les scripts en ligne ; aucune XSS exploitable n’en découle à elle seule. Une [CSP par nonce](https://nextjs.org/docs/app/guides/content-security-policy) impliquerait de revoir le rendu statique/dynamique et demande validation. Le vhost fourni prépare HSTS à un jour ; son prolongement et `Permissions-Policy` restent à décider. Les restrictions applicatives de conteneur (`no-new-privileges`, capacités, ressources) sont prévues dans le Compose de production ; rendre les systèmes de fichiers entièrement non inscriptibles exigerait de distinguer les caches Next.js et fichiers temporaires. Les avis applicatifs npm/Python ne couvrent pas les paquets système des images de production : maintenir aussi les images de base.
 
 ## Référencement, partage et accessibilité — lot 7.5
 

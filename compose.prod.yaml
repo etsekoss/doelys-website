@@ -1,0 +1,151 @@
+# Standalone production stack. Always select it explicitly with -f compose.prod.yaml.
+name: doelys-prod
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-backend: &backend
+  image: doelys-backend:${DOELYS_IMAGE_TAG:?Set a unique release tag}
+  build: { context: ./backend }
+  init: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  logging: *logging
+  stop_grace_period: 30s
+
+services:
+  db:
+    image: doelys-postgres:${DOELYS_IMAGE_TAG:?Set a unique release tag}
+    build: { context: ./deploy/postgres }
+    env_file: [./deploy/env/database/.env]
+    volumes:
+      - db:/var/lib/postgresql
+    networks: [data]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.50
+    shm_size: 128m
+    logging: *logging
+    healthcheck:
+      test: [CMD-SHELL, 'PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -Atqc "SELECT 1" >/dev/null']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  migrate:
+    <<: *backend
+    env_file: [./deploy/env/migration/.env]
+    command: [alembic, upgrade, head]
+    networks: [data]
+    restart: "no"
+    mem_limit: 256m
+    cpus: 0.50
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    env_file: [./deploy/env/api/.env]
+    command: [uvicorn, app.main:app, --host, 0.0.0.0, --port, "8000", --no-proxy-headers]
+    volumes:
+      - editorial-media:/var/lib/doelys/editorial
+      - application-files:/var/lib/doelys/applications
+      - access-logs:/var/lib/doelys/access-logs
+    networks: [web, data, scanner]
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.75
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      clamav: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    <<: *backend
+    env_file: [./deploy/env/worker/.env]
+    command: [python, -m, app.worker]
+    volumes:
+      - mail-capture:/var/lib/doelys/mail-capture
+      - application-files:/var/lib/doelys/applications
+      - access-logs:/var/lib/doelys/access-logs
+    networks: [data, mail-egress]
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.25
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, python, -c, "from pathlib import Path; import time; assert time.time()-Path('/tmp/doelys-worker-heartbeat').stat().st_mtime < 120"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  frontend:
+    image: doelys-frontend:${DOELYS_IMAGE_TAG:?Set a unique release tag}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      args:
+        SITE_URL: https://www.doelys.com
+        SITE_INDEXING_ENABLED: ${SITE_INDEXING_ENABLED:-false}
+    env_file: [./deploy/env/frontend/.env]
+    environment:
+      SITE_URL: https://www.doelys.com
+      SITE_INDEXING_ENABLED: ${SITE_INDEXING_ENABLED:-false}
+      NODE_OPTIONS: --max-old-space-size=384
+    ports: ["127.0.0.1:3030:3000"]
+    networks: [web]
+    init: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.75
+    logging: *logging
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/fr',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+
+  clamav:
+    image: clamav/clamav:1.4.7
+    # Keep the image's entrypoint: it runs clamd AND the freshclam updater.
+    volumes: [clamav-signatures:/var/lib/clamav]
+    networks: [scanner, signature-egress]
+    restart: unless-stopped
+    mem_limit: 3g
+    cpus: 0.75
+    logging: *logging
+    healthcheck:
+      test: [CMD, clamdcheck.sh]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10m
+
+volumes:
+  db:
+  editorial-media:
+  application-files:
+  mail-capture:
+  access-logs:
+  clamav-signatures:
+
+networks:
+  web: { internal: true }
+  data: { internal: true }
+  scanner: { internal: true }
+  mail-egress:
+  signature-egress:
